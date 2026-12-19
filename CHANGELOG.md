@@ -7,7 +7,272 @@ the project adheres to [Semantic Versioning](https://semver.org/).
 
 This file is generated from the Conventional Commits history by `scripts/git/changelog.ps1`; do not edit it by hand.
 
-## [0.195.4](https://github.com/louisfifre/deckle/compare/v0.159.3...v0.195.4) — 2026-12-14
+## [0.202.0] — 2026-12-17
+
+### Added
+
+- **vad:** Judge one window at a time and load a second VAD for a concurrent caller
+- **transcription:** Cut a dictation on Silero alone, with a cut silence and a paragraph pause
+- **transcription:** Set the cut silence and the paragraph pause on Dictation > General
+- **self-check:** Accept on-demand targets
+- **self-check:** Open the tray menu on demand and measure where it lands
+- **anytype:** Open the projects widget on In progress and drop the start page from the project-management plan
+- **home:** Cover the plant gallery with the plant's photo
+- **hud:** Check the HUD and transcript panel themes at each show and system switch, and repair a missed one
+- **rewrite-settings:** Group the dictation steps in one panel under their switch
+- **rewrite-settings:** Say a step's length in words too
+- **voice-settings:** Put audio preprocessing first under Voice
+- **voice-settings:** Say what the voice level decides
+- **ambient-settings:** Keep the lamp list closed by default
+- **ambient-settings:** Open the live preview from the section titles
+- **hud:** Draw the topic separator as smaller, lighter, wider-spaced dots
+- **audio:** Let the level feed hand over frames and keep the last seconds heard
+- **transcription:** Open Dictation General with a framed segmentation panel
+- **transcription:** Reduce the model section to the encoder precision, the models folder and the GPU switch
+- **audio-views:** Make Listen the one microphone test, with its verdict and Play back
+- **catalog:** Add the Lexicon section registry and glyph
+- **settings:** Add the Lexicon page composed from lent sections
+- **settings:** Gather the lexicon, excluded words and lexical domains on a root Lexicon page
+- **audio:** Compute a take's level envelope as the voice meter's bar draws it
+- **transcription:** Replace each lexicon word's heard forms with the word
+- **hud:** Fade the HUD out on hide and cross-fade its content between a message and another state
+- **audio-views:** Show the take's level raw and after pre-processing while it plays back
+- **transcription:** Run each dictation rewrite as a detached job so a new dictation can start while it runs
+- **settings:** Move the dictation recordings from Diagnostics to Dictation General
+- **catalog:** Let a settings section carry header actions beside its link
+- **ambient:** Keep fine tuning profiles in the Ambient settings
+- **ambient-settings:** Save, apply and delete fine tuning profiles from badges
+- **transcription-views:** Edit the forms each word is heard as on the Lexicon page
+- **hud:** Let an overlay card stay pinned under a key until it is unpinned
+- **app:** Show each rewrite still running as its own card while recording, and keep the tray mark until the last one ends
+- **diagnostics:** Add the Verbose operation-cancelled detail event and drop the three constants nothing emits
+- **anytype:** Emit the cancellation detail on the supervise, reconcile and lease paths
+- **anytype-mcp:** Emit the cancellation detail on tool-call cancellation and host drain timeout
+- **diagnostics:** Let ExceptionTypeName.Of name an absent exception
+- **autocorrect:** Give the stop event its outcome
+- **anytype:** Show the epic type as Projet and the project type as Sujet
+- **anytype:** Name the epic and project types Projet and Sujet in the MCP surface
+- **anytype-mcp:** Rename the tools to the Projet and Sujet names, keep the former names as aliases
+
+### Changed
+
+- **agents:** Keep only the mandatory comments
+- **build:** Keep only the mandatory comments
+- **logo:** Keep only the mandatory comments
+- **native-browser-adblock:** Keep only the mandatory comments
+- **native-shell-taskbar-native:** Keep only the mandatory comments
+- **native:** Keep only the mandatory comments
+- **native-deckle-playback-ffi:** Keep only the mandatory comments
+- **native-deckle-playback-ffmpeg:** Keep only the mandatory comments
+- **native-deckle-playback:** Keep only the mandatory comments
+- **scripts-bench:** Keep only the mandatory comments
+- **scripts:** Keep only the mandatory comments
+- **scripts-lib:** Keep only the mandatory comments
+- **scripts-maintenance:** Keep only the mandatory comments
+- **scripts-release:** Keep only the mandatory comments
+- **scripts-setup:** Keep only the mandatory comments
+- **scripts-tests:** Keep only the mandatory comments
+- **anytype-gateway:** Keep only the mandatory comments
+- **anytype-mcp:** Keep only the mandatory comments
+- **anytype:** Keep only the mandatory comments
+- **app:** Keep only the mandatory comments
+- **audio-views:** Keep only the mandatory comments
+- **audio:** Keep only the mandatory comments
+- **autocorrect-lab:** Keep only the mandatory comments
+- **autocorrect-views:** Keep only the mandatory comments
+- **autocorrect:** Keep only the mandatory comments
+- **browser-adblock:** Keep only the mandatory comments
+- **browser-app:** Keep only the mandatory comments
+- **browser-views:** Keep only the mandatory comments
+- **browser:** Keep only the mandatory comments
+- **catalog-themes:** Keep only the mandatory comments
+- **catalog:** Keep only the mandatory comments
+- **composition:** Keep only the mandatory comments
+- **contributions:** Keep only the mandatory comments
+- **core:** Keep only the mandatory comments
+- **diagnostics-logging-views:** Keep only the mandatory comments
+- **diagnostics-logging:** Keep only the mandatory comments
+- **diagnostics-telemetry:** Keep only the mandatory comments
+- **diagnostics:** Keep only the mandatory comments
+- **foldermap:** Keep only the mandatory comments
+- **folders-app:** Keep only the mandatory comments
+- **folders-cli:** Keep only the mandatory comments
+- **folders-views:** Keep only the mandatory comments
+- **folders:** Keep only the mandatory comments
+- **home:** Keep only the mandatory comments
+- **hosting:** Keep only the mandatory comments
+- **hud:** Keep only the mandatory comments
+- **inference-onnx:** Keep only the mandatory comments
+- **input-precisionscroll:** Keep only the mandatory comments
+- **input-trackpad:** Keep only the mandatory comments
+- **input:** Keep only the mandatory comments
+- **install:** Keep only the mandatory comments
+- **installer:** Keep only the mandatory comments
+- **lighting-ambient-views:** Keep only the mandatory comments
+- **lighting-ambient:** Keep only the mandatory comments
+- **lighting:** Keep only the mandatory comments
+- **llm-rewrite-views:** Keep only the mandatory comments
+- **llm-rewrite:** Keep only the mandatory comments
+- **llm:** Keep only the mandatory comments
+- **localization:** Keep only the mandatory comments
+- **mail-app:** Keep only the mandatory comments
+- **mail-hub:** Keep only the mandatory comments
+- **mail-sorting:** Keep only the mandatory comments
+- **mail:** Keep only the mandatory comments
+- **modules:** Keep only the mandatory comments
+- **movies-app:** Keep only the mandatory comments
+- **movies-views:** Keep only the mandatory comments
+- **movies:** Keep only the mandatory comments
+- **notifications:** Keep only the mandatory comments
+- **orchestration:** Keep only the mandatory comments
+- **paste-views:** Keep only the mandatory comments
+- **paste:** Keep only the mandatory comments
+- **projects-app:** Keep only the mandatory comments
+- **projects-views:** Keep only the mandatory comments
+- **projects:** Keep only the mandatory comments
+- **security:** Keep only the mandatory comments
+- **settings:** Keep only the mandatory comments
+- **setup:** Keep only the mandatory comments
+- **shell-foreground:** Keep only the mandatory comments
+- **shell-taskbar-harness:** Keep only the mandatory comments
+- **shell-taskbar:** Keep only the mandatory comments
+- **shell-taskbarcover:** Keep only the mandatory comments
+- **shell-traymenu:** Keep only the mandatory comments
+- **shell-windowchrome:** Keep only the mandatory comments
+- **shell:** Keep only the mandatory comments
+- **transcription-parakeet:** Keep only the mandatory comments
+- **transcription-views:** Keep only the mandatory comments
+- **transcription:** Keep only the mandatory comments
+- **vad:** Keep only the mandatory comments
+- **vision:** Keep only the mandatory comments
+- **anytype-mcp-tests:** Keep only the mandatory comments
+- **anytype-tests:** Keep only the mandatory comments
+- **app-tests:** Keep only the mandatory comments
+- **audio-tests:** Keep only the mandatory comments
+- **audio-views-tests:** Keep only the mandatory comments
+- **autocorrect-tests:** Keep only the mandatory comments
+- **autocorrect-views-tests:** Keep only the mandatory comments
+- **browser-adblock-tests:** Keep only the mandatory comments
+- **browser-app-tests:** Keep only the mandatory comments
+- **browser-tests:** Keep only the mandatory comments
+- **catalog-tests:** Keep only the mandatory comments
+- **contributions-tests:** Keep only the mandatory comments
+- **core-tests:** Keep only the mandatory comments
+- **diagnostics-logging-tests:** Keep only the mandatory comments
+- **diagnostics-telemetry-tests:** Keep only the mandatory comments
+- **diagnostics-tests:** Keep only the mandatory comments
+- **foldermap-tests:** Keep only the mandatory comments
+- **folders-app-tests:** Keep only the mandatory comments
+- **folders-cli-tests:** Keep only the mandatory comments
+- **folders-tests:** Keep only the mandatory comments
+- **home-tests:** Keep only the mandatory comments
+- **hosting-tests:** Keep only the mandatory comments
+- **hud-tests:** Keep only the mandatory comments
+- **inference-onnx-tests:** Keep only the mandatory comments
+- **input-precisionscroll-tests:** Keep only the mandatory comments
+- **input-tests:** Keep only the mandatory comments
+- **input-trackpad-tests:** Keep only the mandatory comments
+- **install-tests:** Keep only the mandatory comments
+- **lighting-ambient-tests:** Keep only the mandatory comments
+- **lighting-tests:** Keep only the mandatory comments
+- **llm-rewrite-tests:** Keep only the mandatory comments
+- **llm-tests:** Keep only the mandatory comments
+- **mail-app-tests:** Keep only the mandatory comments
+- **mail-hub-tests:** Keep only the mandatory comments
+- **mail-sorting-tests:** Keep only the mandatory comments
+- **mail-tests:** Keep only the mandatory comments
+- **modules-tests:** Keep only the mandatory comments
+- **movies-app-tests:** Keep only the mandatory comments
+- **movies-tests:** Keep only the mandatory comments
+- **notifications-tests:** Keep only the mandatory comments
+- **orchestration-tests:** Keep only the mandatory comments
+- **paste-tests:** Keep only the mandatory comments
+- **projects-app-tests:** Keep only the mandatory comments
+- **projects-tests:** Keep only the mandatory comments
+- **security-tests:** Keep only the mandatory comments
+- **settings-tests:** Keep only the mandatory comments
+- **setup-tests:** Keep only the mandatory comments
+- **shell-foreground-tests:** Keep only the mandatory comments
+- **shell-taskbar-tests:** Keep only the mandatory comments
+- **shell-taskbarcover-tests:** Keep only the mandatory comments
+- **shell-tests:** Keep only the mandatory comments
+- **shell-traymenu-tests:** Keep only the mandatory comments
+- **shell-windowchrome-tests:** Keep only the mandatory comments
+- **testsupport:** Keep only the mandatory comments
+- **transcription-parakeet-tests:** Keep only the mandatory comments
+- **transcription-tests:** Keep only the mandatory comments
+- **transcription-views-tests:** Keep only the mandatory comments
+- **vad-tests:** Keep only the mandatory comments
+- **vision-tests:** Keep only the mandatory comments
+- **catalog:** Remove the pause strip, which only the cut curve drew
+- Leave the comments of files other branches are changing
+- **scripts:** Keep only the comments a tool or an outside constraint needs
+- **app:** Keep only the comments a tool or an outside constraint needs
+- **audio:** Keep only the comments a tool or an outside constraint needs
+- **autocorrect:** Keep only the comments a tool or an outside constraint needs
+- **browser:** Keep only the comments a tool or an outside constraint needs
+- **catalog:** Keep only the comments a tool or an outside constraint needs
+- **composition:** Keep only the comments a tool or an outside constraint needs
+- **core:** Keep only the comments a tool or an outside constraint needs
+- **folders:** Keep only the comments a tool or an outside constraint needs
+- **hosting:** Keep only the comments a tool or an outside constraint needs
+- **hud:** Keep only the comments a tool or an outside constraint needs
+- **ambient:** Keep only the comments a tool or an outside constraint needs
+- **llm:** Keep only the comments a tool or an outside constraint needs
+- **shell:** Keep only the comments a tool or an outside constraint needs
+- **transcription:** Keep only the comments a tool or an outside constraint needs
+- **anytype:** Keep only the comments a tool or an outside constraint needs
+- **app:** Keep only the comments a tool or an outside constraint needs
+- **audio:** Keep only the comments a tool or an outside constraint needs
+- **settings:** Keep only the comments a tool or an outside constraint needs
+- **transcription:** Keep only the comments a tool or an outside constraint needs
+- Drop the comments the night's branches added
+- **diagnostics:** Compute every exception type name through ExceptionTypeName
+- **diagnostics:** Name the cause fields of the provider events after the doctrine
+- **diagnostics:** Give the provider event fields their unit suffix
+- **observability:** Name each template label after its payload
+- **hud:** Give each reveal geometry value its own pair
+- **taskbar-cover:** Give each layout rectangle value its own pair
+- **ambient:** Delete the PushGroup event nothing calls
+- **taskbar:** Name the native engine message in its events
+- **app:** Name the startup milestones pair after its payload
+- **transcription:** Name the decode params pair after its payload
+- **transcription:** Compute ex_type of the rewrite jobs with ExceptionTypeName
+- **rewrite-settings:** Drop the typed-text rewrite wiring the page no longer reads
+- **anytype-mcp:** Log the gestures under the new tool names
+
+### Fixed
+
+- **transcription:** Keep a take uncut when voice detection fails during it
+- **audio:** The voice level no longer answers a search for the segmenter
+- **transcription:** Give the bare word-start token no lexicon bonus
+- **folders:** Measure the navigation buttons' gap against 2 DIP rounded to the pixel
+- **hud:** Keep the Mica theme following a system switch when WinUI passes no target
+- **tray-menu:** Keep the tray anchor on the icon while the menu shows
+- **self-check:** Let the on-demand tray-menu target show on the desktop
+- **tray-menu:** Pin the anchor to the rect it is given, at least one pixel wide
+- **release:** Read GitHub from the remote named github
+- **autocorrect:** Leave typed-text rewriting off by default
+- **tray:** Show only the app's name in the tray icon's tooltip
+- **release:** Send the Deckle release's commits and repository name through github
+- **hud:** Add a warning for a HUD surface a window landed above
+- **hud:** Reassert the HUD only when a window sits above it, from that window's creation
+- **transcription:** Say only what FP16 saves in the encoder precision description
+- **transcription:** Keep the speech model folder on Dictation General
+- **hud:** Drop the shell shadow from the main HUD as the overlay does
+- **transcription:** Give the heard-forms event its own id beside the rewrite job events
+- **anytype:** Unescape every markdown-escaped ASCII punctuation so subtask finds a line with brackets
+- **anytype:** Keep the exception out of the API request error code
+- **taskbar:** Report the HRESULT of an engine start exception apart from the Win32 error
+- **browser:** Bring the browser view templates to the log doctrine
+- **input:** Log a failed input host start as an error
+- **input:** Tag the host stop timeout as a milestone
+- **mail-hub:** Keep the navigation's items when the rail is rebuilt
+- **rewrite-settings:** Keep the step remove buttons inside the panel when rewriting while speaking
+- **rewrite-settings:** Save prompt line breaks as \n and mend saved ones
+- **rewrite-settings:** Hide the typed-text rewrite section until it has its own steps
+
+## [0.195.4] — 2026-12-14
 
 ### Added
 
@@ -386,7 +651,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **hud:** Make the clock digits follow a light/dark theme switch
 - **hud:** Keep the HUD above windows shown or brought forward while it shows
 
-## [0.159.3](https://github.com/louisfifre/deckle/compare/v0.135.1...v0.159.3) — 2026-11-27
+## [0.159.3] — 2026-11-27
 
 ### Added
 
@@ -656,7 +921,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **taskbar-cover:** Keep a strip per app that Windows never hides, and follow Task view's window
 - **taskbar-cover:** Look at the foreground again for 250 ms after it changes, so Task view is never missed
 
-## [0.135.1](https://github.com/louisfifre/deckle/compare/v0.120.1...v0.135.1) — 2026-11-18
+## [0.135.1] — 2026-11-18
 
 ### Added
 
@@ -834,7 +1099,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **paste:** Move the Paste to folder window itself instead of through Windows' move loop
 - **paste:** Drop the system stroke around the Paste to folder window
 
-## [0.120.1](https://github.com/louisfifre/deckle/compare/v0.96.0...v0.120.1) — 2026-11-13
+## [0.120.1] — 2026-11-13
 
 ### Added
 
@@ -1108,7 +1373,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **diagnostics:** Delete no trace archive when the retention cap cannot be read
 - **diagnostics:** Keep an Informational row on one line when a value holds a line break
 
-## [0.96.0](https://github.com/louisfifre/deckle/compare/v0.76.1...v0.96.0) — 2026-11-07
+## [0.96.0] — 2026-11-07
 
 ### Added
 
@@ -1315,7 +1580,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **catalog:** Track where the pause values sit instead of comparing WinRT parents
 - **transcription:** Give the take-audio and corpus events their own ids
 
-## [0.76.1](https://github.com/louisfifre/deckle/compare/v0.72.4...v0.76.1) — 2026-11-04
+## [0.76.1] — 2026-11-04
 
 ### Added
 
@@ -1362,7 +1627,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **anytype:** Read type views by their v2 key, tied to the v1 type by id
 - **mcp:** Return tool text whole instead of cutting it at 8 000 characters
 
-## [0.72.4](https://github.com/louisfifre/deckle/compare/v0.72.0...v0.72.4) — 2026-10-27
+## [0.72.4] — 2026-10-27
 
 ### Added
 
@@ -1381,7 +1646,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **whisper:** Purge an older bundle's DLLs before ggml loads its backends
 - **whisper:** Keep ggml-base loaded after the startup load check
 
-## [0.72.0](https://github.com/louisfifre/deckle/compare/v0.67.1...v0.72.0) — 2026-10-27
+## [0.72.0] — 2026-10-27
 
 ### Added
 
@@ -1484,7 +1749,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **whisper:** Ask ggml-base for a backend's name
 - **whisper:** Download native bundle 1.9.2
 
-## [0.67.1](https://github.com/louisfifre/deckle/compare/v0.59.0...v0.67.1) — 2026-10-23
+## [0.67.1] — 2026-10-23
 
 ### Added
 
@@ -1764,7 +2029,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **anytype:** Point open_report's task id to the reads that give it
 - **anytype:** Open the report even when its task's project cannot be read
 
-## [0.59.0](https://github.com/louisfifre/deckle/compare/v0.58.5...v0.59.0) — 2026-10-21
+## [0.59.0] — 2026-10-21
 
 ### Added
 
@@ -1786,7 +2051,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **anytype:** Pin the patched anytype-cli 0.5.0 rebuild as the backend
 - **anytype:** Pin the backend asset that carries the license texts
 
-## [0.58.5](https://github.com/louisfifre/deckle/compare/v0.57.0...v0.58.5) — 2026-10-20
+## [0.58.5] — 2026-10-20
 
 ### Added
 
@@ -1826,7 +2091,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **autocorrect:** Follow the generation seam in the proposal replay test
 - **hud:** Fade the transcript panel's first visible line through a clipped copy
 
-## [0.57.0](https://github.com/louisfifre/deckle/compare/v0.35.0...v0.57.0) — 2026-10-15
+## [0.57.0] — 2026-10-15
 
 ### Added
 
@@ -2171,7 +2436,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **transcription:** Count the bespoke cards in the Reset all gate
 - **playground:** Keep the gauge's curve handles inside the frame
 
-## [0.35.0](https://github.com/louisfifre/deckle/compare/v0.31.6...v0.35.0) — 2026-08-13
+## [0.35.0] — 2026-08-13
 
 ### Added
 
@@ -2211,7 +2476,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **scripts:** Fill focused terminal cells
 - **home:** Drop restock_threshold from the required schema
 
-## [0.31.6](https://github.com/louisfifre/deckle/compare/v0.30.2...v0.31.6) — 2026-07-31
+## [0.31.6] — 2026-07-31
 
 ### Added
 
@@ -2231,7 +2496,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **ambient:** Keep pairing status in expander footer
 - **transcription:** Keep file batches on live pipeline
 
-## [0.30.2](https://github.com/louisfifre/deckle/compare/v0.14.1...v0.30.2) — 2026-07-31
+## [0.30.2] — 2026-07-31
 
 ### Added
 
@@ -2354,13 +2619,13 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **precision-scroll:** Convert wheel input globally
 - **scripts:** Restore semantic scrollable action logs
 
-## [0.14.1](https://github.com/louisfifre/deckle/compare/v0.14.0...v0.14.1) — 2026-07-20
+## [0.14.1] — 2026-07-20
 
 ### Fixed
 
 - **release:** Materialize tags before finalizing drafts
 
-## [0.14.0](https://github.com/louisfifre/deckle/compare/v0.13.7...v0.14.0) — 2026-07-20
+## [0.14.0] — 2026-07-20
 
 ### Added
 
@@ -2377,7 +2642,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **install:** Isolate app releases from native bundles
 - **release:** Stage verified releases before publication
 
-## [0.13.7](https://github.com/louisfifre/deckle/compare/v0.13.4...v0.13.7) — 2026-07-19
+## [0.13.7] — 2026-07-19
 
 ### Fixed
 
@@ -2385,7 +2650,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **app:** Exclude duplicate DirectML publish payload
 - **logging:** Restore structured filter labels
 
-## [0.13.4](https://github.com/louisfifre/deckle/compare/v0.8.0...v0.13.4) — 2026-07-19
+## [0.13.4] — 2026-07-19
 
 ### Added
 
@@ -2548,7 +2813,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - Align runtime behavior and observability
 - **app:** Resolve DirectML publish collision
 
-## [0.8.0](https://github.com/louisfifre/deckle/compare/v0.7.2...v0.8.0) — 2026-07-03
+## [0.8.0] — 2026-07-03
 
 ### Added
 
@@ -2586,7 +2851,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **autocorrect:** Add deterministic locative la rule
 - **autocorrect:** Score suffix evidence in ONNX judge
 
-## [0.7.2](https://github.com/louisfifre/deckle/compare/v0.7.1...v0.7.2) — 2026-07-02
+## [0.7.2] — 2026-07-02
 
 ### Added
 
@@ -2600,13 +2865,13 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **installer:** Clean before extraction only over a recognised install
 - **installer:** Match running processes anywhere under the install folder
 
-## [0.7.1](https://github.com/louisfifre/deckle/compare/v0.7.0...v0.7.1) — 2026-07-01
+## [0.7.1] — 2026-07-01
 
 ### Added
 
 - **installer:** Recap-and-one-keystroke console install
 
-## [0.7.0](https://github.com/louisfifre/deckle/compare/v0.6.0...v0.7.0) — 2026-07-01
+## [0.7.0] — 2026-07-01
 
 ### Added
 
@@ -2629,7 +2894,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **ambient:** Ignore weak Hue echo mismatches
 - **ambient:** Attribute Hue bridge changes
 
-## [0.6.0](https://github.com/louisfifre/deckle/compare/v0.5.0...v0.6.0) — 2026-07-01
+## [0.6.0] — 2026-07-01
 
 ### Added
 
@@ -2763,7 +3028,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **scripts:** Point the native runtime source at the louisfifre release
 - **scripts:** Parenthesise the version-bump arithmetic
 
-## [0.5.0](https://github.com/louisfifre/deckle/compare/v0.4.4...v0.5.0) — 2026-06-14
+## [0.5.0] — 2026-06-14
 
 ### Added
 
@@ -2882,7 +3147,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **app:** Add missing Setup_OpenDiagnosticsFolder to the root resource map
 - **app:** Register always-on local sinks before settings migration
 
-## [0.4.4](https://github.com/louisfifre/deckle/compare/v0.4.1...v0.4.4) — 2026-06-07
+## [0.4.4] — 2026-06-07
 
 ### Added
 
@@ -2917,7 +3182,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **app:** Keep the streaming firehose log gate whole across the VAD split
 - **transcription:** Start chrono and duration on real capture start
 
-## [0.4.1](https://github.com/louisfifre/deckle/compare/v0.4.0...v0.4.1) — 2026-06-04
+## [0.4.1] — 2026-06-04
 
 ### Added
 
@@ -2929,7 +3194,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 
 - **scripts:** Mark 0.x releases as pre-release
 
-## [0.4.0](https://github.com/louisfifre/deckle/releases/tag/v0.4.0) — 2026-06-04
+## [0.4.0] — 2026-06-04
 
 ### Added
 
