@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using Deckle.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -6,10 +7,6 @@ using Microsoft.Windows.Storage.Pickers;
 
 namespace Deckle.Orchestration;
 
-// "Apps and games" settings page, resolved by the Settings NavigationView via
-// the tag in OrchestrationSettingsModule.PageTag. Code-behind owns what needs
-// the window: the file picker, the running-app dialog, the elevation advisory and
-// the duplicate notice. Picker and dialog failures are logged, never thrown.
 public sealed partial class OrchestrationPage : Page
 {
     public OrchestrationViewModel ViewModel { get; } = new();
@@ -33,10 +30,6 @@ public sealed partial class OrchestrationPage : Page
         _ = RefreshMonitorsAsync();
     }
 
-    // Reading the display configuration is a few driver calls: done off the
-    // UI thread, then the cards are updated back on it (the await resumes on
-    // the page's dispatcher). Monitors can change between visits, so it runs
-    // on every navigation.
     private async Task RefreshMonitorsAsync()
     {
         try
@@ -94,8 +87,6 @@ public sealed partial class OrchestrationPage : Page
         }
     }
 
-    // The button greys while the scan runs so a second click cannot start a
-    // parallel one.
     private async void OnScanClick(object sender, RoutedEventArgs e)
     {
         ScanButton.IsEnabled = false;
@@ -127,7 +118,7 @@ public sealed partial class OrchestrationPage : Page
             PickFolderResult? result = await picker.PickSingleFolderAsync();
             if (result?.Path is { } path)
             {
-                ViewModel.AddFolder(path); // a folder already listed is ignored
+                ViewModel.AddFolder(path);
                 FoldersExpander.IsExpanded = true;
             }
         }
@@ -137,8 +128,6 @@ public sealed partial class OrchestrationPage : Page
         }
     }
 
-    // The Windows App SDK picker takes the hosting window's id; the page reads
-    // it from its own XamlRoot, so it needs nothing from the Settings shell.
     private async Task<string?> PickExecutableAsync()
     {
         var picker = new FileOpenPicker(XamlRoot.ContentIslandEnvironment.AppWindowId)
@@ -153,14 +142,11 @@ public sealed partial class OrchestrationPage : Page
     private void ShowDuplicate(bool duplicate) => DuplicateInfo.IsOpen = duplicate;
 
     private static void ReportFailure(string action, Exception ex) =>
-        DeckleOrchestrationSource.Log.PageActionFailed(action, ex.GetType().Name, ex.Message);
+        DeckleOrchestrationSource.Log.PageActionFailed(action, ExceptionTypeName.Of(ex), ex.Message);
 
     private void OnEntriesChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
         RefreshElevationAdvisory();
 
-    // Read on navigation and after each list change, never pushed: the status
-    // only changes when the list does (WMI is asked when the first entry is
-    // enabled), and before that the runtime predicts it from elevation.
     private void RefreshElevationAdvisory()
     {
         bool anyEntry = ViewModel.Entries.Count > 0;

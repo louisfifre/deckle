@@ -3,8 +3,6 @@ using System.Text.Json;
 
 namespace Deckle.Folders.Cli.Tests;
 
-// A temporary data root and folder of the test's own, and a way to call the
-// command handler as the command line would, without a process.
 internal sealed class CommandRun : IDisposable
 {
     public string Root { get; } = Directory.CreateDirectory(
@@ -21,8 +19,6 @@ internal sealed class CommandRun : IDisposable
         return path;
     }
 
-    // What the seams answer: the fake model, the bin that sets files aside,
-    // and the date each photo was taken, by file name.
     public FakeDescriber Describer { get; } = new();
 
     public AsideBin Bin => _bin ??= new AsideBin(Directory.CreateDirectory(Path.Combine(Root, "bin")).FullName);
@@ -31,7 +27,6 @@ internal sealed class CommandRun : IDisposable
 
     private AsideBin? _bin;
 
-    // Stands for Ctrl+C: cancel it before a call to stop a measuring.
     public CancellationTokenSource Stop { get; } = new();
 
     public (int Exit, string Text) Call(params string[] args)
@@ -45,11 +40,9 @@ internal sealed class CommandRun : IDisposable
         return (exit, output.ToString().TrimEnd());
     }
 
-    // Every line a call printed: its progress lines, then its document.
     public string[] Lines(params string[] args) =>
         Call(args).Text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
 
-    // The JSON a successful call printed: its last line.
     public JsonElement Ok(params string[] args)
     {
         (int exit, string text) = Call(args);
@@ -57,7 +50,6 @@ internal sealed class CommandRun : IDisposable
         return JsonDocument.Parse(text.Split('\n').Last()).RootElement;
     }
 
-    // The error and the reason a failed call printed.
     public (string Error, string Reason) Fails(params string[] args)
     {
         (int exit, string text) = Call(args);
@@ -73,12 +65,10 @@ internal sealed class CommandRun : IDisposable
     }
 }
 
-// A model that answers a fixed sentence per photo, or says why it cannot.
 internal sealed class FakeDescriber : IPhotoDescriber
 {
     public PhotoDescriptionFailure? NotReady { get; set; }
 
-    // Set to make every photo fail with this reason.
     public PhotoDescriptionFailure? Fails { get; set; }
 
     public List<string> Described { get; } = [];
@@ -92,8 +82,6 @@ internal sealed class FakeDescriber : IPhotoDescriber
     }
 }
 
-// Stands for the Recycle Bin: a file goes to a folder of its own, a file named
-// in Refuse stays where it is.
 internal sealed class AsideBin(string folder) : IRecycleBin
 {
     public HashSet<string> Refuse { get; } = new(StringComparer.OrdinalIgnoreCase);

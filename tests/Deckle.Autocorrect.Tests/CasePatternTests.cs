@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// Case transfer: the candidate is stored lowercase, but the correction must
-// wear the case the user typed. Three shapes recognised, the rest pass through.
 [Trait("Category", "unit")]
 public class CasePatternTests
 {
@@ -17,7 +15,6 @@ public class CasePatternTests
     [Fact]
     public void FirstUpperCapitalisesReplacement()
     {
-        // The accented head must survive the uppercasing: É, not E.
         Assert.Equal("École", CasePattern.Apply("Ecole", "école"));
     }
 

@@ -2,12 +2,6 @@ using Deckle.Llm;
 
 namespace Deckle.Llm.Rewrite;
 
-// Holds the last answer of the probe and says when it changed. The App
-// reconciles the keyboard host on it and the Rewriting page shows its notice
-// from it; both read the one answer, so they cannot disagree.
-//
-// A state change is logged once, however many probes confirm it: an Ollama
-// that is simply not installed answers the same every thirty seconds.
 public sealed class ParagraphRewriteAvailabilityMonitor
 {
     static readonly Lazy<ParagraphRewriteAvailabilityMonitor> _instance =
@@ -24,11 +18,8 @@ public sealed class ParagraphRewriteAvailabilityMonitor
     public ParagraphRewriteAvailability Current =>
         (ParagraphRewriteAvailability)Volatile.Read(ref _state);
 
-    /// <summary>Raised on the probing thread, only when the state changed.</summary>
     public event Action? Changed;
 
-    /// <summary>Probes once. Only the latest probe may set the state: an older
-    /// answer arriving last is dropped.</summary>
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
         int generation = Interlocked.Increment(ref _generation);

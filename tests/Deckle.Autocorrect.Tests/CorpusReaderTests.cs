@@ -6,10 +6,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// Reads the typed-text corpus back off an autocorrect.text.jsonl line: the payload
-// round-trips into a SentenceRecord, closure and timing default when absent, the
-// history PROPERTY's presence is surfaced apart from its value, and malformed or
-// partial lines are skipped rather than fatal.
 public sealed class CorpusReaderTests
 {
     private const string WellFormed =
@@ -35,7 +31,7 @@ public sealed class CorpusReaderTests
     [InlineData("   ")]
     [InlineData("not json at all")]
     [InlineData("""{"kind":"autocorrect_text"}""")]
-    [InlineData("""{"payload":{"process":"x"}}""")]                        // neither typed nor final
+    [InlineData("""{"payload":{"process":"x"}}""")]
     public void SkipsBlankMalformedAndPayloadlessLines(string line) =>
         Assert.False(CorpusReader.TryParse(line, out _));
 
@@ -50,9 +46,6 @@ public sealed class CorpusReaderTests
         Assert.Equal("enter", entry.Record.Closure);
     }
 
-    // A legacy line lacks history/closure/timing entirely. The reader flags that
-    // the history PROPERTY was absent, which the alignment reads as « a writer that
-    // predated the field », not « a sentence with no corrections ».
     [Fact]
     [Trait("Category", "unit")]
     public void LegacyLineDefaultsClosureAndFlagsHistoryAbsent()

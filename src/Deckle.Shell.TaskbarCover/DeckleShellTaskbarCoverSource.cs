@@ -3,12 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Shell.TaskbarCover;
 
-// TaskbarCover module provider. Cursor movement itself is never logged, nor
-// is each alpha step of the approach-zone fade: the WinEvent stream runs at
-// input cadence and only a taskbar's turns between whole and faded carry
-// diagnostic value; those surface through TaskbarFaded / TaskbarRestored.
-// Per-band events carry the band ordinal: 0 is the primary taskbar's band,
-// the others follow the desktop top to bottom, left to right.
 [EventSource(Name = "Deckle-TaskbarCover")]
 public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
 {
@@ -20,19 +14,13 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
         => OperationalLogAdmission.IsDetailEnabled(
             OperationalLogActivity.Windowing, this, level, keywords);
 
-    // ── Event IDs ─────────────────────────────────────────────────────────────
-    // Sequential from 1. IDs are public in the ETW manifest; do not reuse an
-    // ID after deleting an event.
     public const int EvtHostStarted             = 1;
     public const int EvtHostStartedDetail       = 2;
-    // 3 retired.
-    // 4 retired.
     public const int EvtHostStopped             = 5;
     public const int EvtHostStopTimedOut        = 6;
     public const int EvtLayoutRebuilt           = 7;
     public const int EvtLayoutRebuiltDetail     = 8;
     public const int EvtLayoutQueryFailed       = 9;
-    // 10 and 11 retired (CoverShown, CoverHidden: the band window is gone).
     public const int EvtCoverSuppressed         = 12;
     public const int EvtCoverSuppressedDetail   = 13;
     public const int EvtCoverUnsuppressed       = 14;
@@ -40,18 +28,10 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
     public const int EvtSystemSuspendedDetail   = 16;
     public const int EvtSystemResumed           = 17;
     public const int EvtSystemResumedDetail     = 18;
-    // 19 retired.
-    // 20 retired.
-    // 21, 22, 23 and 25 belong to retired events: reserved, never reuse.
     public const int EvtLayoutQueryRecovered    = 24;
     public const int EvtCoverUnsuppressedDetail = 26;
-    // 27 retired.
-    // 28 and 29 retired (BandCreateFailedDetail, CoverRestacked).
-    // 30 retired.
     public const int EvtHostStartFailed         = 31;
-    // 32 retired (ReorderHookFailed).
     public const int EvtSessionNotifyFailed     = 33;
-    // 34 and 35 retired (BandCreateFailed, BandCreateRecovered).
     public const int EvtSettingsLoadWarning = 36;
     public const int EvtSettingsLoadError = 37;
     public const int EvtTaskbarFaded            = 38;
@@ -63,8 +43,13 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
     public const int EvtUnderlayFailed          = 44;
     public const int EvtUnderlayRecovered       = 45;
     public const int EvtUnderlayEdgeReadFailed  = 46;
+    public const int EvtUnderlayDecision        = 47;
+    public const int EvtUnderlayEdgeReaderStarted = 48;
+    public const int EvtUnderlayEdgeOutcome     = 49;
 
-    // ── Host lifecycle ────────────────────────────────────────────────────────
+    [NonEvent]
+    public bool IsUnderlayDetailEnabled()
+        => IsWindowingDetailEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Windowing);
 
     [Event(EvtHostStarted,
            Level = EventLevel.Informational,
@@ -86,9 +71,6 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
         WriteEvent(EvtHostStartedDetail, hwnd, thread_id);
     }
 
-    // reason: previous_worker_alive (a stuck cover thread still owns the
-    // native state; ex_type and ex_message stay empty) or setup_failed (the
-    // native setup threw; the Win32 code, when there is one, is in ex_message).
     [Event(EvtHostStartFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -119,8 +101,6 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtHostStopTimedOut);
     }
 
-    // ── Taskbar layout ────────────────────────────────────────────────────────
-
     [Event(EvtLayoutRebuilt,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Windowing,
@@ -131,19 +111,14 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
             WriteEvent(EvtLayoutRebuilt);
     }
 
-    // One line per band the rebuild placed; taskbars is the count the layout
-    // found, so a reader sees at once whether every monitor got its band,
-    // and scale is the monitor's DPI scale in percent (150 at 144 DPI), the
-    // figure the band's approach span was multiplied by, so a reader can
-    // check from the log alone that a span followed the display scale.
     [Event(EvtLayoutRebuiltDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Windowing,
-           Message = "band={0} | taskbars={1} | edge={2} | rect=({3},{4})-({5},{6}) | scale={7}% | reason={8}")]
-    public void LayoutRebuiltDetail(int band, int taskbars, string edge, int left, int top, int right, int bottom, int scalePercent, string reason)
+           Message = "band={0} | taskbars={1} | edge={2} | left={3} | top={4} | right={5} | bottom={6} | scale_percent={7} | reason={8}")]
+    public void LayoutRebuiltDetail(int band, int taskbars, string edge, int left, int top, int right, int bottom, int scale_percent, string reason)
     {
         if (!IsWindowingDetailEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Windowing)) return;
-        WriteEvent(EvtLayoutRebuiltDetail, band, taskbars, edge, left, top, right, bottom, scalePercent, reason);
+        WriteEvent(EvtLayoutRebuiltDetail, band, taskbars, edge, left, top, right, bottom, scale_percent, reason);
     }
 
     [Event(EvtLayoutQueryFailed,
@@ -165,11 +140,6 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtLayoutQueryRecovered);
     }
 
-    // ── The taskbar's fade ────────────────────────────────────────────────────
-    //
-    // Verbose: these flip on every approach and retreat of the cursor, noise
-    // in the LogWindow outside a state-machine diagnosis.
-
     [Event(EvtTaskbarFaded,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -190,8 +160,6 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
         WriteEvent(EvtTaskbarRestored, band, reason);
     }
 
-    // One Warning per incident: every cursor move inside a zone retries the
-    // write. band and win32_error are the attempt that opened the incident.
     [Event(EvtFadeFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Windowing,
@@ -210,10 +178,6 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
     {
         if (IsEnabled()) WriteEvent(EvtFadeRecovered);
     }
-
-    // ── Underlay ──────────────────────────────────────────────────────────────
-    // The strip under a taskbar while an app is maximized on its monitor. Its
-    // colour comes from the screen and is never logged.
 
     [Event(EvtUnderlayShown,
            Level = EventLevel.Verbose,
@@ -235,7 +199,6 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
         WriteEvent(EvtUnderlayHidden, band, reason);
     }
 
-    // One Warning per incident: every later trigger retries the creation.
     [Event(EvtUnderlayFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Windowing,
@@ -255,17 +218,54 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtUnderlayRecovered);
     }
 
-    // The strip keeps the colour it shows until the app changes.
     [Event(EvtUnderlayEdgeReadFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Windowing,
-           Message = "Windows refused to let Deckle read the app's edge — the strip under the taskbar keeps its colour until another app is maximized\nband={0} | error={1}")]
-    public void UnderlayEdgeReadFailed(int band, string error)
+           Message = "Windows refused to let Deckle read the app's edge — the strip under the taskbar keeps its colour until another app is maximized\nband={0} | ex_type={1}")]
+    public void UnderlayEdgeReadFailed(int band, string ex_type)
     {
-        if (IsEnabled()) WriteEvent(EvtUnderlayEdgeReadFailed, band, error);
+        if (IsEnabled()) WriteEvent(EvtUnderlayEdgeReadFailed, band, ex_type);
     }
 
-    // ── Gates ─────────────────────────────────────────────────────────────────
+    [Event(EvtUnderlayDecision,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Windowing,
+           Message = "band={0} | reason={1} | layout_known={2} | system_suspended={3} | app_suppressed={4} | task_view={5} | foreground_process={6} | foreground_class={7} | foreground_maximized={8} | foreground_left_px={9} | foreground_top_px={10} | foreground_right_px={11} | foreground_bottom_px={12} | monitor_left_px={13} | monitor_top_px={14} | monitor_right_px={15} | monitor_bottom_px={16} | found_app={17} | found_process={18} | reject={19}")]
+    public void UnderlayDecision(
+        int band, string reason, bool layout_known, bool system_suspended, bool app_suppressed, bool task_view,
+        string foreground_process, string foreground_class, bool foreground_maximized,
+        int foreground_left_px, int foreground_top_px, int foreground_right_px, int foreground_bottom_px,
+        int monitor_left_px, int monitor_top_px, int monitor_right_px, int monitor_bottom_px,
+        bool found_app, string found_process, string reject)
+    {
+        if (!IsUnderlayDetailEnabled()) return;
+        WriteEvent(EvtUnderlayDecision,
+            band, reason, layout_known, system_suspended, app_suppressed, task_view,
+            foreground_process, foreground_class, foreground_maximized,
+            foreground_left_px, foreground_top_px, foreground_right_px, foreground_bottom_px,
+            monitor_left_px, monitor_top_px, monitor_right_px, monitor_bottom_px,
+            found_app, found_process, reject);
+    }
+
+    [Event(EvtUnderlayEdgeReaderStarted,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Windowing,
+           Message = "band={0} | app_process={1} | side={2}")]
+    public void UnderlayEdgeReaderStarted(int band, string app_process, string side)
+    {
+        if (!IsUnderlayDetailEnabled()) return;
+        WriteEvent(EvtUnderlayEdgeReaderStarted, band, app_process, side);
+    }
+
+    [Event(EvtUnderlayEdgeOutcome,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Windowing,
+           Message = "band={0} | app_process={1} | color={2} | varied={3} | shows_backdrop={4} | blur={5}")]
+    public void UnderlayEdgeOutcome(int band, string app_process, string color, bool varied, bool shows_backdrop, bool blur)
+    {
+        if (!IsUnderlayDetailEnabled()) return;
+        WriteEvent(EvtUnderlayEdgeOutcome, band, app_process, color, varied, shows_backdrop, blur);
+    }
 
     [Event(EvtCoverSuppressed,
            Level = EventLevel.Informational,
@@ -347,11 +347,6 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
         WriteEvent(EvtSystemResumedDetail, reason);
     }
 
-    // ── Setup and runtime failures ────────────────────────────────────────────
-
-    // A cursor hook failure is not an event of its own: it fails the setup
-    // and surfaces as HostStartFailed with reason=setup_failed.
-
     [Event(EvtSessionNotifyFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -361,11 +356,10 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtSessionNotifyFailed, win32_error);
     }
 
-    // The settings store reports in free text; the text carries its own cause.
     [Event(EvtSettingsLoadWarning,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The taskbar cover settings store worked around a problem\ndetail={0}")]
+           Message = "The taskbar cover settings store worked around a problem\nmessage={0}")]
     public void SettingsLoadWarning(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadWarning, message);
@@ -374,7 +368,7 @@ public sealed class DeckleShellTaskbarCoverSource : DeckleEventSource
     [Event(EvtSettingsLoadError,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The taskbar cover settings could not be saved or applied\ndetail={0}")]
+           Message = "The taskbar cover settings could not be saved or applied\nmessage={0}")]
     public void SettingsLoadError(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadError, message);

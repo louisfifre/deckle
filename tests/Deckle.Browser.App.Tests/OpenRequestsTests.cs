@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Browser.App.Tests;
 
-// A second copy hands its request to the running one: the line it sends is
-// the line the running one receives, request after request. Each test speaks
-// over a pipe of its own, never the running Deckle Browser's.
 [Trait("Category", "unit")]
 public sealed class OpenRequestsTests : IDisposable
 {

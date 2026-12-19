@@ -57,8 +57,6 @@ public sealed class AppMatcherTests
     [Trait("Category", "regression")]
     public void ProcessNameDoesNotMatchAnEntryWhoseKnownPathIsAnotherFile()
     {
-        // Two different games can both ship "game.exe"; the entry of the first
-        // must not claim the second.
         var gameA = Entry(processName: "game", executablePath: @"C:\Games\A\game.exe");
 
         Assert.Null(AppMatcher.Match([gameA], "game", @"C:\Games\B\game.exe"));

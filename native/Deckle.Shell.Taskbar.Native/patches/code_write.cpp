@@ -9,9 +9,6 @@ namespace
 {
     using deckle::patches::CodeRange;
 
-    // Every other thread of explorer, held still while code changes under them.
-    // Nothing here allocates or takes a lock once a thread is suspended: the one
-    // held could be the heap's.
     class OtherThreadsHeld
     {
     public:
@@ -46,7 +43,6 @@ namespace
         OtherThreadsHeld(OtherThreadsHeld const&) = delete;
         OtherThreadsHeld& operator=(OtherThreadsHeld const&) = delete;
 
-        // No thread past the first byte of [first, end), none anywhere in `busy`.
         bool NoneInside(uintptr_t first, uintptr_t end, std::initializer_list<CodeRange> busy) const
         {
             for (HANDLE thread : m_threads)

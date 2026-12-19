@@ -1,6 +1,5 @@
 namespace Deckle.Mail.Hub;
 
-// Activity: its two parts, grouped by day, and Undo on a line.
 public sealed partial class TriageSession
 {
     public IReadOnlyList<ActivityDay> ActivityDays(ActivityPart part)
@@ -14,10 +13,6 @@ public sealed partial class TriageSession
     public ActivityEntry? FindActivity(string? id)
         => id is null ? null : _activity.FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.Ordinal));
 
-    // Undo on an Activity line brings its subject back to Triage, whatever it
-    // was before, and the line stays, saying so. A subject already back as a
-    // row keeps that row; one that left the list comes back at its end, so no
-    // row already shown moves.
     public bool UndoActivity(string entryId)
     {
         int index = _activity.FindIndex(a => string.Equals(a.Id, entryId, StringComparison.Ordinal));

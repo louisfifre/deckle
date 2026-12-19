@@ -4,15 +4,7 @@
 #include "../../log.h"
 #include "../../util.h"
 
-// What it does mirrors Windhawk's start-menu-size mod, "redesigned" Start menu
-// branch (ApplyStyleRedesignedStartMenu: MainMenu's Width, MinWidth and MaxWidth
-// set to the wanted width less the room FrameRoot keeps around it), GPL-3.0, by
-// m417z and the mod authors:
-// https://github.com/ramensoftware/windhawk-mods/blob/main/mods/start-menu-size.wh.cpp
-// Different on purpose: the width is held to the room the Start window has, so
-// it never overflows a narrow (portrait) screen, and "fill" takes all of it;
-// and the three values are held by PropertyOverride, which answers a rewrite
-// and gives the original back. See NOTICE.md.
+// Mirrors Windhawk's start-menu-size mod by m417z, GPL-3.0, https://github.com/ramensoftware/windhawk-mods/blob/main/mods/start-menu-size.wh.cpp
 
 namespace
 {
@@ -21,9 +13,7 @@ namespace
     namespace wuxc = winrt::Windows::UI::Xaml::Controls;
     namespace wuxm = winrt::Windows::UI::Xaml::Media;
 
-    // The narrowest the menu still reads as a menu (Windhawk's floor for the new Start).
     constexpr double kMinimumWidth = 270;
-    // Half a DIP: below it a difference is rounding, not a misplacement.
     constexpr double kTolerance = 0.5;
 
     wux::DependencyObject ParentOf(wux::DependencyObject const& element)
@@ -47,7 +37,6 @@ namespace
         return nullptr;
     }
 
-    // FrameRoot > AnimationRoot > MainMenu: the panel the person sees.
     wux::FrameworkElement FindMenu(wux::FrameworkElement const& frameRoot)
     {
         auto animationRoot = ChildNamed(frameRoot, L"AnimationRoot");
@@ -68,7 +57,6 @@ namespace deckle::behaviors
     {
         if (room <= 0) return (std::max)(wanted, kMinimumWidth);
         const double width = fill ? room : (std::min)(wanted, room);
-        // Not below the floor, unless the screen itself is narrower than it.
         return (std::max)(width, (std::min)(kMinimumWidth, room));
     }
 
@@ -77,7 +65,7 @@ namespace deckle::behaviors
     {
         if (!StartMenuHeightHold::IsFrameRoot(element)) return nullptr;
         auto menu = FindMenu(element);
-        if (!menu) return nullptr;   // not built yet; FrameRoot is reported again as its content arrives
+        if (!menu) return nullptr;
 
         std::shared_ptr<StartMenuWidthHold> hold(new StartMenuWidthHold());
         hold->m_counters = std::move(counters);
@@ -108,12 +96,7 @@ namespace deckle::behaviors
               { L"frame_halign", std::to_wstring(static_cast<int>(frameRoot.HorizontalAlignment())) } });
 
         std::weak_ptr<StartMenuWidthHold> weak = weak_from_this();
-        // Width alone does not hold. Windows gives MainMenu its width again each
-        // time the menu shows (642 or 834 DIP on 26100), in a way that outranks
-        // a local Width without rewriting it, so the override is never called
-        // back: on 2026-11-10 and 11 the panel read 480 at attach and 834 at
-        // every opening. Windows leaves MinWidth and MaxWidth unset, and layout
-        // clamps whatever Width says between them.
+        // Windows resets Start MainMenu Width on each show, outranking a local Width; MinWidth and MaxWidth must be set too
         for (auto const& property : { wux::FrameworkElement::WidthProperty(),
                                       wux::FrameworkElement::MinWidthProperty(),
                                       wux::FrameworkElement::MaxWidthProperty() })
@@ -137,7 +120,6 @@ namespace deckle::behaviors
                     [weak](wf::IInspectable const&, winrt::Windows::UI::Core::VisibilityChangedEventArgs const& args)
                     {
                         if (!args.Visible()) return;
-                        // Not laid out yet at this moment: measure on the next LayoutUpdated.
                         if (auto self = weak.lock()) self->AfterNextLayout(&StartMenuWidthHold::OnLaidOutVisible);
                     });
                 m_windowSizeToken = window.SizeChanged(
@@ -212,13 +194,11 @@ namespace deckle::behaviors
             if (window <= 0) window = host.ActualWidth();
             margin = frameRoot.Margin();
 
-            // The room around the panel, once, before the width changes: after,
-            // FrameRoot follows the panel and the difference stays the same.
             if (m_room < 0)
             {
                 const double frame = frameRoot.ActualWidth();
                 const double panel = menu.ActualWidth();
-                if (frame <= 0 || panel <= 0) return;   // not laid out yet; a size or visibility event follows
+                if (frame <= 0 || panel <= 0) return;
                 m_room = (std::max)(frame - panel, 0.0);
             }
             room = window - margin.Left - margin.Right - m_room;
@@ -254,8 +234,6 @@ namespace deckle::behaviors
         }
     }
 
-    // Reads the panel back once layout has run: its width, and whether FrameRoot's
-    // layout slot is narrower than FrameRoot (which XAML clips).
     void StartMenuWidthHold::Verify()
     {
         if (m_released) return;

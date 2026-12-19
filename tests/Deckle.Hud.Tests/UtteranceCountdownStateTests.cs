@@ -21,8 +21,6 @@ public sealed class UtteranceCountdownStateTests
     {
         var state = new UtteranceCountdownState();
         var cut = TimeSpan.FromSeconds(1);
-        // UI skipped intermediate capture frames; only the cumulative count
-        // tells it that a cut happened before speech resumed.
         state.Accept(0f, 2, cut);
         Assert.Equal(1f, state.ValueAt(cut));
         state.Accept(0f, 2, cut + TimeSpan.FromMilliseconds(50));

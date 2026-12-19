@@ -1,9 +1,7 @@
+using Deckle.Diagnostics;
+
 namespace Deckle.Orchestration;
 
-// Turns a folder the user chose into registry candidates. The convention is
-// the one people use for a "Games" folder: each immediate subfolder is one
-// game, and an exe lying loose at the root is one app. Nothing deeper is
-// walked, so pointing at a large drive stays quick.
 public static class FolderScanner
 {
     public static IReadOnlyList<AppEntry> Scan(string folder)
@@ -28,8 +26,6 @@ public static class FolderScanner
             });
         }
 
-        // Loose exes get no InstallDirectory: they share the folder, and the
-        // folder would otherwise make every one of them a duplicate of the first.
         foreach (string exe in Enumerate(() => Directory.GetFiles(folder, "*.exe"), folder))
         {
             string stem = AppMatcher.NormalizeProcessName(exe);
@@ -58,7 +54,7 @@ public static class FolderScanner
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleOrchestrationSource.Log.ScanPathSkipped(folder, ex.GetType().Name, ex.Message);
+            DeckleOrchestrationSource.Log.ScanPathSkipped(folder, ExceptionTypeName.Of(ex), ex.Message);
             return [];
         }
     }

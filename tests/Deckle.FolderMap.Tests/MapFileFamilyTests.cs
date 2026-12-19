@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.FolderMap.Tests;
 
-// The table that puts a file in a family by its extension (spec, "Picturing
-// what a folder holds" 5).
 public sealed class MapFileFamilyTests
 {
     [Theory]

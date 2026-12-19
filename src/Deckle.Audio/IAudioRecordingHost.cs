@@ -16,13 +16,12 @@ public interface IAudioRecordingHost
     int MaxRecordingDurationSeconds { get; }
 
     // The voice level in dBFS (CaptureSettings.VoiceLevelDbfs): the level the
-    // low-audio tracker tests for sustained voice, the same value the segmenter
-    // cuts on. Deliberately not defaulted: a default would quietly hold a
+    // low-audio tracker tests for sustained voice. Deliberately not defaulted: a default would quietly hold a
     // second copy of the level for any host that forgot it.
     double VoiceLevelDbfs { get; }
 
-    // What the take is for, as the recording milestones name it: dictation,
-    // level_test, listening_test or voice_meter. A free string that
+    // What the take is for, as the recording milestones name it: dictation or
+    // voice_meter. A free string that
     // only tags log lines, no closed set. Without it a Settings test
     // reads in the log exactly like a dictation. Defaulted so a dictation host
     // needs no change.

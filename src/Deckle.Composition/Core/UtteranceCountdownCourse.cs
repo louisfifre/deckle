@@ -1,14 +1,5 @@
 namespace Deckle.Composition;
 
-// The gauge's course: the CSS cubic-bezier(x1, y1, x2, y2) of
-// UtteranceCountdownConfig's Course* fields, read as y at a given x. The
-// capture reports the pause's progress linearly; the gauge runs it through
-// this curve before it reaches the mask, so the light can start slow and
-// speed up to the cut without the capture knowing.
-//
-// Same arithmetic as Deckle.Transcription's UnitBezier and the Catalog's
-// CubicBezier (Newton-Raphson, bisection fallback, WebKit's UnitBezier
-// scheme), copied rather than shared: Composition sits below both.
 public readonly struct UtteranceCountdownCourse
 {
     private readonly double _ax, _bx, _cx;
@@ -16,8 +7,6 @@ public readonly struct UtteranceCountdownCourse
 
     public UtteranceCountdownCourse(double x1, double y1, double x2, double y2)
     {
-        // Control x's clamped to [0, 1] keep x(t) monotone, so y(x) is
-        // single-valued.
         x1 = Math.Clamp(x1, 0.0, 1.0);
         x2 = Math.Clamp(x2, 0.0, 1.0);
 
@@ -61,8 +50,6 @@ public readonly struct UtteranceCountdownCourse
         return t;
     }
 
-    // y at the given progress, both clamped to [0, 1]: the endpoints are
-    // fixed, so a closed gauge stays closed and a full one stays full.
     public float Solve(float progress)
     {
         double x = Math.Clamp(progress, 0.0, 1.0);

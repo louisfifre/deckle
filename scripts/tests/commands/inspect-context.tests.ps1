@@ -19,8 +19,6 @@ try {
     Set-Content -LiteralPath (Join-Path $root 'docs\guide.md') -Value "# Guide`n`n## Part`n`nText." -Encoding utf8NoBOM
     Invoke-TestGit add AGENTS.md docs | Out-Null
 
-    # Regression: the per-mode loop once reused the [string[]] parameter
-    # $LoadingMode as its variable, so every run failed after the summary.
     $output = @(& pwsh -NoProfile -File $scriptPath -Target $root -SkipActivity -Json $jsonPath 2>&1)
     if ($LASTEXITCODE -ne 0) {
         throw "inspect-context.ps1 failed: $($output -join "`n")"

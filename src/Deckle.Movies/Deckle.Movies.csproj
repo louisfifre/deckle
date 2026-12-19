@@ -1,17 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Deckle.Movies</RootNamespace>
-    <!-- EventSource [Event] parameters use snake_case so the ETW payload
-         keys land as-is in the JSONL output; IDE1006 would flag them. -->
     <NoWarn>$(NoWarn);IDE1006</NoWarn>
   </PropertyGroup>
 
-  <!-- Deckle Movies' logic: the folders the person added, the films found in
-       them and what each film's file declares, read through the playback core.
-       No XAML, so every rule is tested without a window. -->
   <ItemGroup>
     <ProjectReference Include="..\Deckle.Core\Deckle.Core.csproj" />
-    <!-- Deckle.Diagnostics is referenced only for the EventSource. -->
     <ProjectReference Include="..\Deckle.Diagnostics\Deckle.Diagnostics.csproj" />
   </ItemGroup>
 
@@ -19,20 +13,6 @@
     <InternalsVisibleTo Include="Deckle.Movies.Tests" />
   </ItemGroup>
 
-  <!-- The one door to the Rust playback core (native/deckle-playback-ffi):
-       a cdylib that Playback/PlaybackCore.cs calls. `dotnet build` has no Rust
-       targets, so this target calls cargo, and the produced DLL joins this
-       project's output as a None item with CopyToOutputDirectory, which flows
-       to every project that references it and lands at the root of its output
-       (next to DeckleMovies.exe), where the runtime looks for it.
-
-       Debug builds the Rust in its debug profile, which keeps Rust's overflow
-       checks: a file that makes the reader overflow fails loudly under test
-       instead of wrapping silently.
-
-       A machine without cargo still builds the C#: the target warns and skips,
-       and no DLL is copied. Every film then reads as unreadable (CoreMissing).
-       Release fails instead, since its output is what gets deployed. -->
   <PropertyGroup>
     <PlaybackCoreDir>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', 'native', 'deckle-playback-ffi'))</PlaybackCoreDir>
     <PlaybackCoreTargetDir>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', 'artifacts', 'native', 'deckle-playback-ffi'))</PlaybackCoreTargetDir>
@@ -50,13 +30,10 @@
              Code="DECKLE002"
              Text="cargo was not found: the playback core deckle_playback_ffi.dll is not built; Deckle Movies will show every film as unreadable." />
 
-    <!-- A Release output is what gets deployed: without the DLL it would ship
-         an app that reads no film, so Release fails here. -->
     <Error Condition="'$(PlaybackCoreCargoExitCode)' != '0' and '$(Configuration)' == 'Release'"
            Code="DECKLE002"
            Text="cargo was not found: the playback core deckle_playback_ffi.dll is not built; Deckle Movies will show every film as unreadable." />
 
-    <!-- The target dir is written without its trailing backslash: before a closing quote it would escape it. -->
     <Exec Condition="'$(PlaybackCoreCargoExitCode)' == '0'"
           Command="cargo build --quiet --manifest-path &quot;$(PlaybackCoreDir)Cargo.toml&quot; --target-dir &quot;$(PlaybackCoreTargetDir.TrimEnd('\'))&quot; $(PlaybackCoreReleaseFlag)"
           StandardOutputImportance="low" />

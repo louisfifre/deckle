@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// The filter sources and when a kept copy is too old.
 [Trait("Category", "unit")]
 public sealed class FilterListsTests
 {

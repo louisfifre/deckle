@@ -5,23 +5,10 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Folders.Views;
 
-// The cells of a list row after its name: one per column the list shows,
-// built from the columns the view hands over and each told of its row's
-// changes. The row's template cannot say how many cells it has, since the
-// person chooses them, so they are built here, once per change of columns, and
-// the cells of a recycled row are handed another row, not rebuilt.
-//
-// A text cell is one TextBlock, NoWrap and cut by an ellipsis. The size is
-// text, or in Sizes while a folder is not measured a grey shape of the text's
-// height in the same cell; a size that is not known in the file tool is
-// nothing. The share is a bar of one width and its percentage, grey until the
-// total is known.
 internal sealed class FileListCells : Grid
 {
     private const double ShareBarWidth = 120;
 
-    // Names of the row's properties that change what a cell shows; the icons
-    // and thumbnails that come later change none.
     private static readonly HashSet<string> Relevant =
     [
         nameof(FileRow.Size), nameof(FileRow.SizePending), nameof(FileRow.SizePlaceholderVisibility),
@@ -38,9 +25,6 @@ internal sealed class FileListCells : Grid
     public FileListCells()
     {
         Unloaded += (_, _) => Detach();
-        // The view hands the row over as it realizes the container
-        // (FilesView.OnContainerContentChanging); these two keep the cells right
-        // where that has not come first, and when they come back into the tree.
         DataContextChanged += (_, e) =>
         {
             if (e.NewValue is FileRow row && OwnerColumns() is { } columns) Show(columns, row);
@@ -60,8 +44,6 @@ internal sealed class FileListCells : Grid
 
     public FileRow? Row => _row;
 
-    // Shows this row in these columns; the cells are built again only when the
-    // columns are not the ones already built.
     public void Show(IReadOnlyList<ListColumn> columns, FileRow? row)
     {
         if (!ReferenceEquals(columns, _built)) Build(columns);
@@ -197,8 +179,6 @@ internal sealed class FileListCells : Grid
         return cell;
     }
 
-    // The styles are the template's own (FilesView.xaml), so their theme
-    // resources follow the theme, which brushes read here once would not.
     private TextBlock Caption() => new() { Style = StyleOf("CellTextStyle") };
 
     private Style StyleOf(string key) => (Style)Resources[key];

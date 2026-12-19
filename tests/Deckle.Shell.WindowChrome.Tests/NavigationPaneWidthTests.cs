@@ -4,9 +4,6 @@ using Row = Deckle.Shell.WindowChrome.NavigationPaneWidth.Row;
 
 namespace Deckle.Shell.WindowChrome.Tests;
 
-// The one width rule of every Deckle window's open navigation: as wide as its
-// longest label, between the compact width and the control's 320 px default.
-// The chrome figures are WinUI's left-pane item template (NavigationPaneWidth).
 [Trait("Category", "unit")]
 public class NavigationPaneWidthTests
 {
@@ -20,7 +17,6 @@ public class NavigationPaneWidthTests
              new Row(0, HasIcon: true, HasChildren: false, LabelWidth: 110)],
             Compact);
 
-        // 48 for the margins and icon, 4 + 8 + 14 around the label.
         Assert.Equal(48 + 26 + 110, width);
     }
 
@@ -32,7 +28,6 @@ public class NavigationPaneWidthTests
              new Row(1, HasIcon: false, HasChildren: false, LabelWidth: 100)],
             Compact);
 
-        // 8 margins, 31 indentation, 8 collapsed icon, 26 around the label.
         Assert.Equal(8 + 31 + 8 + 26 + 100, width);
     }
 

@@ -1,19 +1,11 @@
+using Deckle.Diagnostics;
 using Deckle.Transcription.Lexicon;
 using Deckle.Transcription.Parakeet.Decoding;
 
 namespace Deckle.Transcription.Parakeet;
 
-// What the lexicon gives a call: the boost tree the decoder favors and the
-// casing pass on its text. Both are rebuilt only when the terms, the switch or
-// the model change, so a take with an unchanged lexicon pays a list comparison
-// and nothing else. Read and written under _transcribeLock. The terms are read
-// from the settings at each call, so an edit applies to the next take.
 public sealed partial class ParakeetBackend
 {
-    // The bonus added to a term's token logit, in natural-log units: 2
-    // multiplies the token's odds by e² ≈ 7.4 once the whole term is matched.
-    // Too high and a term appears where it was not said. A constant, not a
-    // setting: nobody can reason about a log-odds bonus.
     private const float BoostStrength = 2.0f;
 
     private LexiconSnapshot? _lexicon;
@@ -23,9 +15,17 @@ public sealed partial class ParakeetBackend
         bool BoostEnabled,
         ParakeetLoadedModel Model,
         LexiconBoostTree? Boost,
-        LexiconRecaser Recaser);
+        LexiconRecaser Recaser,
+        LexiconHeardForms HeardForms)
+    {
+        public string Apply(string text, ref int replacements)
+        {
+            string heard = HeardForms.Apply(text, out int count);
+            replacements += count;
+            return Recaser.Apply(heard);
+        }
+    }
 
-    // A lexicon that cannot be prepared never costs the take: it decodes as if the list were empty.
     private LexiconSnapshot? TryResolveLexicon(ParakeetLoadedModel model)
     {
         try
@@ -35,7 +35,7 @@ public sealed partial class ParakeetBackend
         catch (Exception ex)
         {
             _lexicon = null;
-            DeckleParakeetSource.Log.LexiconUnavailable(ex.GetType().Name, ex.Message);
+            DeckleParakeetSource.Log.LexiconUnavailable(ExceptionTypeName.Of(ex), ex.Message);
             return null;
         }
     }
@@ -44,11 +44,13 @@ public sealed partial class ParakeetBackend
     {
         LexiconSettings settings = _host.Transcription.Lexicon ?? new LexiconSettings();
         IReadOnlyList<string> terms = LexiconTerms.Merge(settings.Terms);
+        var heardForms = new LexiconHeardForms(terms, settings.HeardForms);
 
         if (_lexicon is { } current
             && ReferenceEquals(current.Model, model)
             && current.BoostEnabled == settings.BoostEnabled
-            && current.Terms.SequenceEqual(terms, StringComparer.Ordinal))
+            && current.Terms.SequenceEqual(terms, StringComparer.Ordinal)
+            && current.HeardForms.Forms.SequenceEqual(heardForms.Forms))
         {
             return current;
         }
@@ -56,7 +58,7 @@ public sealed partial class ParakeetBackend
         LexiconBoostTree? boost = settings.BoostEnabled && terms.Count > 0
             ? LexiconBoostTree.Build(terms, TokenTexts(model), BoostStrength)
             : null;
-        _lexicon = new LexiconSnapshot(terms, settings.BoostEnabled, model, boost, new LexiconRecaser(terms));
+        _lexicon = new LexiconSnapshot(terms, settings.BoostEnabled, model, boost, new LexiconRecaser(terms), heardForms);
         return _lexicon;
     }
 

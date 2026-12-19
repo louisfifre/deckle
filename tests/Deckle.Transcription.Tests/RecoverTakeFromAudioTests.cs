@@ -9,13 +9,6 @@ using Deckle.Localization;
 
 namespace Deckle.Transcription.Tests;
 
-// The engine entry point that transcribes the audio an interrupted take left
-// on disk. The fakes are those of the live pipeline tests; the audio below has
-// the same shape as the scripted capture's: per utterance, six voiced frames of
-// 800 samples then one silent frame.
-//
-// In the observability collection because the engine writes Whisp events and
-// the take-log tests listen to the provider process-wide.
 [Collection(OperationalObservabilityCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class RecoverTakeFromAudioTests : IDisposable
@@ -29,16 +22,7 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
             Directory.Delete(_root, recursive: true);
     }
 
-    private static float[] Utterances(int count)
-    {
-        var audio = new List<float>();
-        for (int utterance = 0; utterance < count; utterance++)
-        {
-            audio.AddRange(Enumerable.Repeat(0.1f, 6 * 800));
-            audio.AddRange(new float[800]);
-        }
-        return audio.ToArray();
-    }
+    private static float[] Utterances(int count) => ScriptedMicrophoneCapture.TakeAudio(count);
 
     [Fact]
     public async Task TheRecoveredTextGoesToTheClipboardAndTheCallerAnnouncesIt()
@@ -49,7 +33,8 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
         var textStore = new DictationRecoveryStore(Path.Combine(_root, "dictation.dat"));
         using var engine = new TranscriptionEngine(
             new StreamingHost(), backend, new ScriptedMicrophoneCapture(utteranceCount: 0),
-            clipboard, recovery: textStore, takeAudio: takeAudio);
+            clipboard, recovery: textStore, takeAudio: takeAudio,
+            voiceJudges: TestVoiceJudges.AnySound);
         var statuses = new ConcurrentQueue<string>();
         var finished = new ConcurrentQueue<TranscriptionOutcome>();
         engine.StatusChanged += statuses.Enqueue;
@@ -62,31 +47,55 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
         Assert.Equal(1, clipboard.WriteCount);
         Assert.Equal("bonjour\n\nDeckle", clipboard.Text);
         Assert.Equal(3, backend.CallCount);
-        // The first utterance has nothing to continue, as in a live take;
-        // the call before it is the test inference.
         Assert.Equal("", backend.Contexts[1].PrimingText);
 
-        // The HUD sees "transcribing", then the engine back to ready, and one
-        // Finished with None: the caller announces the recovery itself.
         Assert.Equal([Loc.Get("Status_Transcribing"), Loc.Get("Status_Ready")], statuses.ToArray());
         Assert.Equal([TranscriptionOutcome.None], finished.ToArray());
         Assert.False(engine.IsBusy);
 
-        // It reads the take audio file and rewrites neither file.
         Assert.False(takeAudio.Exists);
         Assert.False(textStore.Exists);
     }
 
-    // The HUD bridge used to read the phase out of the localized sentence
-    // (StartsWith "Transcribing"), which a translation or a rewording would
-    // break silently. The phase is its own signal now, whatever the text says.
+    [Fact]
+    public async Task AParagraphBeforeADroppedUtteranceReachesTheNextText()
+    {
+        static float[] Silence(int ms) => new float[ms * 16];
+        static float[] Sound(int ms) => Enumerable.Repeat(0.1f, ms * 16).ToArray();
+        float[] audio =
+        [
+            .. Silence(800), .. Sound(800),
+            .. Silence(5_600), .. Sound(800),
+            .. Silence(800), .. Sound(800),
+            .. Silence(800),
+        ];
+        var backend = new SequencedBackend([TestInference, "bonjour", "", "Deckle"]);
+        var clipboard = new RecordingClipboardWriter();
+        using var engine = new TranscriptionEngine(
+            new StreamingHost(), backend, new ScriptedMicrophoneCapture(utteranceCount: 0), clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
+        var published = new ConcurrentQueue<TranscribedUtterance>();
+        engine.UtteranceTranscribed += published.Enqueue;
+
+        RecoveredTake result = await engine.RecoverTakeFromAudioAsync(audio)
+            .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        Assert.Equal(RecoveredTakeStatus.Delivered, result.Status);
+        Assert.Equal(4, backend.CallCount);
+        Assert.Equal("bonjour\n\nDeckle", clipboard.Text);
+        Assert.Equal(
+            [new TranscribedUtterance(0, "bonjour", false), new TranscribedUtterance(2, "Deckle", true)],
+            published.ToArray());
+    }
+
     [Fact]
     public async Task ThePhaseIsReportedApartFromTheLocalizedStatusText()
     {
         var backend = new SequencedBackend([TestInference, "bonjour", "Deckle"]);
         using var engine = new TranscriptionEngine(
             new StreamingHost(), backend, new ScriptedMicrophoneCapture(utteranceCount: 0),
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
         var statuses = new ConcurrentQueue<string>();
         var phases = new ConcurrentQueue<StatusPhase>();
         engine.StatusChanged += statuses.Enqueue;
@@ -96,18 +105,17 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
             .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
         Assert.Equal([StatusPhase.Transcribing, StatusPhase.Ready], phases.ToArray());
-        // One phase per sentence: a phase never depends on what the sentence says.
         Assert.Equal(statuses.Count, phases.Count);
     }
 
     [Fact]
     public async Task AColdModelIsPrimedBeforeTheRecoveredAudioIsTranscribed()
     {
-        // The first scripted text goes to the prime's test inference, not to the take.
         var backend = new SequencedBackend([TestInference, "bonjour", "Deckle"], modelLoaded: false);
         var clipboard = new RecordingClipboardWriter();
         using var engine = new TranscriptionEngine(
-            new StreamingHost(), backend, new ScriptedMicrophoneCapture(utteranceCount: 0), clipboard);
+            new StreamingHost(), backend, new ScriptedMicrophoneCapture(utteranceCount: 0), clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         RecoveredTake result = await engine.RecoverTakeFromAudioAsync(Utterances(2))
             .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
@@ -123,12 +131,12 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
         var backend = new SequencedBackend([TestInference, "bonjour", "Deckle"]);
         using var engine = new TranscriptionEngine(
             new StreamingHost(), backend, new ScriptedMicrophoneCapture(utteranceCount: 0),
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
         ToggleResult? hotkey = null;
         RecoveredTake? second = null;
         engine.StatusChanged += status =>
         {
-            // Raised on the recovery's worker, while the engine owns the state.
             if (status != Loc.Get("Status_Transcribing")) return;
             hotkey = engine.RequestToggle();
             second = engine.RecoverTakeFromAudioAsync(Utterances(1)).GetAwaiter().GetResult();
@@ -147,7 +155,8 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
         var backend = new SequencedBackend([TestInference, "bonjour", "Deckle"]);
         using var engine = new TranscriptionEngine(
             new StreamingHost(), backend, new ScriptedMicrophoneCapture(utteranceCount: 2),
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
         Assert.Equal(ToggleResult.Started, engine.RequestToggle());
         await backend.AllCallsCompleted.Task.WaitAsync(
             TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -164,7 +173,8 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
         var clipboard = new RecordingClipboardWriter();
         using var engine = new TranscriptionEngine(
             new StreamingHost(), new SequencedBackend([TestInference]),
-            new ScriptedMicrophoneCapture(utteranceCount: 0), clipboard);
+            new ScriptedMicrophoneCapture(utteranceCount: 0), clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         RecoveredTake result = await engine.RecoverTakeFromAudioAsync(new float[16_000])
             .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
@@ -182,7 +192,8 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
             new StreamingHost(),
             new SequencedBackend([], modelLoaded: false, loadFails: true),
             new ScriptedMicrophoneCapture(utteranceCount: 0),
-            clipboard);
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
         try
         {
             RecoveredTake result = await engine.RecoverTakeFromAudioAsync(Utterances(2))
@@ -194,25 +205,21 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
         }
         finally
         {
-            // The failed load opened a process-wide incident.
             UserIncidentRegistry.Instance.Close(UserIncidents.SpeechModel);
         }
     }
 
-    // The recovery crosses the same per-take test inference as a live take. When
-    // it fails twice the run is a handled failure: the caller keeps the audio,
-    // the person gets one short message, and the engine is not left busy.
     [Fact]
     public async Task ATestInferenceThatFailsTwiceFailsTheRecoveryWithOneShortMessage()
     {
         using var listener = new TestEventListener("Deckle-Whisp");
         var clipboard = new RecordingClipboardWriter();
-        // No scripted text: every backend call throws, the test inference included.
         using var engine = new TranscriptionEngine(
             new StreamingHost(),
             new SequencedBackend([]),
             new ScriptedMicrophoneCapture(utteranceCount: 0),
-            clipboard);
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         RecoveredTake result = await engine.RecoverTakeFromAudioAsync(Utterances(2))
             .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
@@ -244,7 +251,8 @@ public sealed class RecoverTakeFromAudioTests : IDisposable
             new StreamingHost(),
             new SequencedBackend([TestInference, "bonjour", "Deckle"]),
             new ScriptedMicrophoneCapture(utteranceCount: 0),
-            new RefusingClipboardWriter());
+            new RefusingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
 
         RecoveredTake result = await engine.RecoverTakeFromAudioAsync(Utterances(2))
             .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);

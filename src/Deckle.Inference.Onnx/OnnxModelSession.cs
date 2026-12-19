@@ -6,12 +6,6 @@ using Microsoft.ML.OnnxRuntime.Tensors;
 
 namespace Deckle.Inference.Onnx;
 
-// A loaded ONNX model. Wraps the OnnxRuntime InferenceSession with the policy
-// each execution target wants and runs inference in plain arrays, so callers
-// never touch Microsoft.ML.OnnxRuntime types. That keeps the dependency isolated
-// in this module: a consumer references Deckle.Inference.Onnx, not the runtime
-// package. The default (no options) is the CPU policy a small model wants,
-// single-threaded and sequential, off the GPU another engine may hold.
 public sealed class OnnxModelSession : IDisposable
 {
     private readonly SessionOptions _options;
@@ -22,25 +16,17 @@ public sealed class OnnxModelSession : IDisposable
     {
     }
 
-    // Throws OnnxDeviceUnavailableException when a DirectML session cannot be
-    // created, so the caller can fall back to OnnxSessionOptions.Cpu(); a bad
-    // model still throws the runtime's own failure, whatever the target.
     public OnnxModelSession(string modelPath, OnnxSessionOptions sessionOptions)
     {
         ArgumentNullException.ThrowIfNull(sessionOptions);
 
         bool onDevice = sessionOptions.Target == OnnxExecutionTarget.DirectMl;
-        // No CPU memory arena: the arena keeps every buffer a pass allocates for the life of the
-        // session and never gives it back. The Parakeet encoder stays loaded between dictations, and
-        // its arena held more than 1 GB of activations on top of its weights (measured on 2026-12-09).
-        // Without it, a pass frees what it took when it ends, for a cost of a few percent per pass.
         var options = new SessionOptions { ExecutionMode = ExecutionMode.ORT_SEQUENTIAL, EnableCpuMemArena = false };
         try
         {
             if (onDevice)
             {
-                // DirectML does not support parallel execution or the memory
-                // pattern optimization; the runtime refuses the session otherwise.
+                // DirectML supports neither parallel execution nor the memory pattern optimization; the runtime refuses the session.
                 options.EnableMemoryPattern = false;
                 options.AppendExecutionProvider_DML(sessionOptions.AdapterIndex);
             }
@@ -53,8 +39,6 @@ public sealed class OnnxModelSession : IDisposable
         }
         catch (Exception ex)
         {
-            // The ctor threw: this instance is never returned and Dispose() never
-            // runs, so release the native options handle here instead of leaking it.
             options.Dispose();
             if (onDevice && ex is OnnxRuntimeException)
                 throw new OnnxDeviceUnavailableException(sessionOptions.Target, ex);
@@ -63,7 +47,6 @@ public sealed class OnnxModelSession : IDisposable
         _options = options;
     }
 
-    // The graph's inputs and outputs, in graph order.
     public IReadOnlyList<OnnxTensorInfo> Inputs => Describe(_session.InputMetadata);
     public IReadOnlyList<OnnxTensorInfo> Outputs => Describe(_session.OutputMetadata);
 
@@ -78,8 +61,6 @@ public sealed class OnnxModelSession : IDisposable
         _ => OnnxElementType.Other,
     };
 
-    // Runs one pass and reads the named outputs, whatever their element type:
-    // Float16 comes back widened to float, int64 as long, each with its shape.
     public IReadOnlyList<OnnxTensorOutput> RunNamed(IReadOnlyList<OnnxTensorInput> inputs, IReadOnlyList<string> outputNames)
     {
         var values = new NamedOnnxValue[inputs.Count];
@@ -106,7 +87,6 @@ public sealed class OnnxModelSession : IDisposable
             }
             case TensorElementType.Int32:
             {
-                // Widened to long so the output type stays one integer shape for callers.
                 Tensor<int> t = result.AsTensor<int>();
                 var longs = new long[t.Length];
                 int i = 0;
@@ -132,9 +112,6 @@ public sealed class OnnxModelSession : IDisposable
     }
 
     private static int[] ShapeOf<T>(Tensor<T> tensor) => tensor.Dimensions.ToArray();
-    // Runs one inference pass. Inputs are named tensors given as plain arrays plus
-    // shapes; outputs come back by position (graph output order), each as a float
-    // array the caller reads. The session is reused across calls.
     public IReadOnlyList<float[]> Run(IReadOnlyList<OnnxTensorInput> inputs)
     {
         var values = new NamedOnnxValue[inputs.Count];
@@ -150,12 +127,6 @@ public sealed class OnnxModelSession : IDisposable
         return outputs;
     }
 
-    // Same inference pass, but writes each output into a caller-owned buffer by
-    // position instead of allocating a fresh float[] per output. A hot path (the
-    // VAD calls this once per 512-sample window) hands in reused destination
-    // buffers, so the run produces no per-window garbage: each output is read
-    // straight from the runtime's DenseTensor buffer (no ToArray copy) and copied
-    // into destinations[i], for the shorter of the two lengths.
     public void Run(IReadOnlyList<OnnxTensorInput> inputs, IReadOnlyList<float[]> destinations)
     {
         var values = new NamedOnnxValue[inputs.Count];

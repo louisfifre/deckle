@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Tests;
 
-// ConcatSamples rebuilds the corpus BackendAudio: the per-utterance processed
-// buffers, concatenated into the exact signal the backend received.
 [Trait("Category", "unit")]
 public class StreamingBackendAudioTests
 {
@@ -33,8 +31,6 @@ public class StreamingBackendAudioTests
         Assert.Empty(flat);
     }
 
-    // An empty utterance buffer contributes no samples but must not desync the rest:
-    // the kept utterances stay contiguous, in order, with no inserted gap.
     [Fact]
     public void ConcatKeepsEmptyChunksWithoutGaps()
     {

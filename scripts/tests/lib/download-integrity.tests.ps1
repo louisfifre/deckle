@@ -7,12 +7,9 @@ $root = Join-Path ([System.IO.Path]::GetTempPath()) "deckle-download-integrity-$
 try {
     $null = New-Item -ItemType Directory -Path $root
 
-    # The hashes come from the C# sources the app itself reads.
     $silero = Get-DeckleSileroVadHash -SourcePath (Join-Path $Repo 'src\Deckle.Vad\SileroVadModel.cs')
     if ($silero -notmatch '^[0-9a-f]{64}$') { throw 'No pinned hash read for the Silero VAD model' }
 
-    # The Parakeet files come from the catalog the wizard downloads from: the
-    # default FP32 set, each with a size, a hash and a URL pinned to a revision.
     $parakeet = @(Get-DeckleParakeetModelFiles -SourcePath (Join-Path $Repo 'src\Deckle.Transcription.Parakeet\Setup\ParakeetModelCatalog.cs'))
     if ($parakeet.Count -ne 6) { throw "Expected 6 Parakeet files, read $($parakeet.Count)" }
     foreach ($file in $parakeet) {
@@ -22,7 +19,6 @@ try {
         if ($file.Path -match '^(fp16|int8|w4a8)/|nemo128|\.zst$') { throw "$($file.Path) is not part of the default download" }
     }
 
-    # The optional FP16 encoder is not read: only the Files list counts.
     $catalogFixture = Join-Path $root 'ParakeetModelCatalog.cs'
     @'
 public const string Repository = "owner/model";
@@ -40,7 +36,6 @@ public static ParakeetModelFile Fp16Encoder { get; } =
     if ($parsedParakeet[0].Sha256 -cne ('a' * 64)) { throw 'The Parakeet hash was not lower-cased' }
     if ($parsedParakeet[0].Url -cne 'https://huggingface.co/owner/model/resolve/0123456789abcdef0123456789abcdef01234567/vocab.txt') { throw "Unexpected Parakeet Url: $($parsedParakeet[0].Url)" }
 
-    # A sound file passes, an altered or truncated one fails, a missing one fails.
     $good = Join-Path $root 'good.bin'
     [IO.File]::WriteAllBytes($good, [byte[]](1..200))
     $goodHash = (Get-FileHash -LiteralPath $good -Algorithm SHA256).Hash

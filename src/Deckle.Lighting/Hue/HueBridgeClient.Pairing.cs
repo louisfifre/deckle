@@ -1,14 +1,10 @@
 using System.Net.Http.Json;
+using Deckle.Diagnostics;
 
 namespace Deckle.Lighting;
 
 public sealed partial class HueBridgeClient
 {
-    /// <summary>
-    /// Polls until the user presses the link button on the bridge.
-    /// Throws <see cref="TimeoutException"/> when no press comes within
-    /// <paramref name="overallTimeout"/>.
-    /// </summary>
     public async Task<HueCredentials> PairAsync(
         TimeSpan overallTimeout,
         TimeSpan? pollInterval = null,
@@ -73,14 +69,13 @@ public sealed partial class HueBridgeClient
         catch (HttpRequestException ex)
         {
             DeckleLightingSource.Log.BridgeUnreachable(
-                ex.GetType().Name,
+                ExceptionTypeName.Of(ex),
                 ex.Message,
                 (ex.InnerException as System.Net.Sockets.SocketException)?.NativeErrorCode ?? 0);
             throw new HueBridgeUnreachableException(
                 $"Bridge at {_bridge.InternalIpAddress} is unreachable.", ex);
         }
 
-        // The bridge returns 200 even for "link button not pressed"; the JSON body carries the real result.
         if (!response.IsSuccessStatusCode)
         {
             DeckleLightingSource.Log.PairingHttpError((int)response.StatusCode);

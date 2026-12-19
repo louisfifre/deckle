@@ -7,9 +7,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// A list read that meets an empty page while the server still claims more rows
-// survives, but its result may be short. That degradation reaches the log as
-// a Warning that names the read and the offset, and nothing the rows hold.
 [Trait("Category", "observability")]
 public sealed class PagedReadLogTests
 {
@@ -36,7 +33,6 @@ public sealed class PagedReadLogTests
         using var listener = new TestEventListener("Deckle-Anytype");
         using var server = new FakeAnytypeServer();
         server.OnSearch(Page(3, hasMore: true));
-        // The fake repeats its last answer, so every later request meets this page.
         server.OnSearch(Page(0, hasMore: true));
 
         await ObjectListing.AllOfTypesAsync(

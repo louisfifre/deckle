@@ -4,17 +4,6 @@ using Deckle.Security;
 
 namespace Deckle.Anytype.Mcp;
 
-// The per-client bearer tokens: minting, publishing to the environment, and the
-// constant-time check the host runs on every request. The token IS the identity —
-// it decides which client profile a request is served as — so it never touches a
-// log, and the equality check runs in fixed time so a mismatch leaks nothing about
-// where it diverged.
-//
-// The token lives in two places by necessity. The vault is the source of truth,
-// sealed to the current Windows user. The User environment variable is the copy the
-// external client process reads by name; it must exist for the client to connect,
-// but it is a mirror, never the authority — Authenticate compares against a
-// once-per-process snapshot of the vault, never against the environment.
 public sealed class McpClientTokens
 {
     private readonly ISecretVault _vault;
@@ -33,20 +22,8 @@ public sealed class McpClientTokens
         RequireUnique(_clients.Select(client => client.TokenEnvVar), "token environment variable");
     }
 
-    // The vault's tokens, decoded once and held for the host's lifetime. Tokens
-    // never rotate at runtime (minting happens before the host starts, rotation
-    // is a restart), so re-reading the file and re-running DPAPI on every single
-    // request would buy nothing and cost a decrypt per auth — twice on a miss.
-    // Invalidated by EnsureMinted so a first-boot mint is picked up in-process.
     private volatile IReadOnlyList<(McpClientProfile Client, byte[] Token)>? _snapshot;
 
-    // Mint any client bearer the vault is still missing, or holds only as an empty
-    // entry (an entry with no value authenticates nobody, and the client would stay
-    // locked out while every boot looked fine). Idempotent: a token already
-    // present is left untouched, so provisioning that runs on every boot only writes
-    // on the very first one. A fresh token is 32 random bytes in base64url without
-    // padding — URL-safe so it rides an Authorization header and a shell env var
-    // without escaping, and never logged on the way out.
     public void EnsureMinted()
     {
         int minted = 0;
@@ -63,11 +40,7 @@ public sealed class McpClientTokens
         DeckleAnytypeMcpSource.Log.TokensMinted(_clients.Count, minted);
     }
 
-    // Publish each vault token to its User environment variable so the external
-    // client process can read it by name. The write is skipped when the variable
-    // already holds the right value: SetEnvironmentVariable at User scope broadcasts
-    // WM_SETTINGCHANGE to every top-level window, and a boot that changed nothing
-    // should stay silent rather than nudge the whole desktop.
+    // SetEnvironmentVariable at User scope broadcasts WM_SETTINGCHANGE to every top-level window, so skip unchanged values.
     public void MaterializeEnvironmentVariables()
     {
         int published = 0, unchanged = 0, missing = 0;
@@ -97,16 +70,11 @@ public sealed class McpClientTokens
             DeckleAnytypeMcpSource.Log.TokenVariablesMissing(_clients.Count, missing);
     }
 
-    // The length pre-check short-circuits an obvious mismatch, but two
-    // equal-length values still go through FixedTimeEquals so timing never
-    // betrays how far the comparison got. The presented token is never logged.
     public McpClientProfile? Authenticate(string? bearer)
     {
         if (string.IsNullOrEmpty(bearer))
             return null;
 
-        // A benign race: two first requests may both build the snapshot, and the
-        // last write wins — both read the same vault, so both are right.
         var snapshot = _snapshot ??= LoadSnapshot();
 
         byte[] presented = Encoding.UTF8.GetBytes(bearer);

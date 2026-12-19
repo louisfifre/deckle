@@ -3,21 +3,18 @@ using Deckle.Audio;
 
 namespace Deckle.Transcription;
 
-// One source-neutral segmented transcription session. A producer pushes the
-// same CaptureFrame contract whether audio comes from the microphone or a
-// decoded file; EnergySegmenter owns the cut decisions and a single consumer
-// drains the ordered utterances. The session owns no engine state or delivery.
 internal sealed class SegmentedTranscriptionSession<TResult>
 {
     private readonly Channel<Utterance> _utterances;
-    private readonly EnergySegmenter _segmenter;
+    private readonly SpeechSegmenter _segmenter;
+    private readonly VoiceJudge? _judge;
     private int _backlog;
     private bool _completed;
 
     public SegmentedTranscriptionSession(
-        EnergySegmenterSettings settings,
-        double voiceLevelDbfs,
-        int minSpeechMs,
+        SegmenterSettings settings,
+        float threshold,
+        VoiceJudge? judge,
         Func<ChannelReader<Utterance>, Func<int>, Task<TResult>> consume)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -30,7 +27,8 @@ internal sealed class SegmentedTranscriptionSession<TResult>
             AllowSynchronousContinuations = false,
         });
 
-        _segmenter = new EnergySegmenter(settings, voiceLevelDbfs, minSpeechMs, utterance =>
+        _judge = judge;
+        _segmenter = new SpeechSegmenter(settings, threshold, judge?.Probability, utterance =>
         {
             Interlocked.Increment(ref _backlog);
             if (!_utterances.Writer.TryWrite(utterance))
@@ -74,6 +72,7 @@ internal sealed class SegmentedTranscriptionSession<TResult>
         finally
         {
             _utterances.Writer.TryComplete();
+            _judge?.Dispose();
         }
     }
 }

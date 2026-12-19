@@ -5,12 +5,6 @@ using Xunit;
 
 namespace Deckle.Input.PrecisionScroll.Tests;
 
-// The worker used to end on its own (a refused frame, a full queue, a fault) and
-// leave the wheel native for the rest of the session, while the app still believed
-// it ran and the switch stayed on. The runtime now restarts it once, and when that
-// does not hold it says the wheel stays native until the person toggles the switch.
-// The engine, the host and the clock are fakes: the real engine creates a synthetic
-// touchpad device and the real delay takes seconds.
 [Trait("Category", "observability")]
 [Collection(PrecisionScrollObservabilityCollection.Name)]
 public sealed class PrecisionScrollRuntimeTests
@@ -26,7 +20,6 @@ public sealed class PrecisionScrollRuntimeTests
         h.Engines[0].End("injection_failed");
         await h.Runtime.Handling;
 
-        // The wheel waits out the delay before anything starts again.
         Assert.Single(h.Engines);
         Assert.Equal(PrecisionScrollRuntime.RestartDelay, Assert.Single(h.RequestedDelays));
         Assert.True(h.Engines[0].Disposed);
@@ -37,7 +30,6 @@ public sealed class PrecisionScrollRuntimeTests
         Assert.Equal(2, h.Engines.Count);
         Assert.True(h.Engines[1].Started);
         Assert.DoesNotContain(listener.Events, e => e.EventId == DecklePrecisionScrollSource.EvtFellBackToNativeWheel);
-        // The restart is a Verbose detail: the engine's own lines told why it ended.
         EventWrittenEventArgs scheduled = Assert.Single(
             listener.Events, e => e.EventId == DecklePrecisionScrollSource.EvtRestartScheduledDetail);
         Assert.Equal(EventLevel.Verbose, scheduled.Level);
@@ -57,7 +49,6 @@ public sealed class PrecisionScrollRuntimeTests
         h.Engines[1].End("queue_full");
         await h.Runtime.Handling;
 
-        // No third attempt: one Warning names the reason, the wheel is native.
         Assert.Equal(2, h.Engines.Count);
         Assert.Single(h.RequestedDelays);
         EventWrittenEventArgs fellBack = Assert.Single(
@@ -127,16 +118,12 @@ public sealed class PrecisionScrollRuntimeTests
         Assert.Equal(ObservationTags.Milestone, recovered.Tags & ObservationTags.Milestone);
         Assert.Equal("injection_failed", recovered.Payload![0]);
 
-        // Switched back on: running again, and a new stop restarts again.
         Assert.Equal(3, h.Engines.Count);
         Assert.True(h.Engines[2].Started);
         await h.RestartAfter(2, "queue_full");
         Assert.Equal(4, h.Engines.Count);
     }
 
-    // The tray dot follows the stay-off: open from the fallback until the
-    // person's toggle. The collection runs alone, so the process-wide registry
-    // sees only this test.
     [Fact]
     public async Task TheStayOffIsAUserIncidentUntilTheSwitchIsToggled()
     {
@@ -163,13 +150,11 @@ public sealed class PrecisionScrollRuntimeTests
         using var h = new Harness();
         h.Runtime.Apply(true, null);
 
-        // Waiting out the delay.
         h.Engines[0].End("queue_full");
         await h.Runtime.Handling;
         h.Runtime.Apply(true, new PrecisionScrollTuning());
         Assert.Single(h.Engines);
 
-        // Down for good.
         h.ReleaseDelay(0);
         await h.Runtime.Restarting;
         h.Engines[1].End("queue_full");
@@ -201,7 +186,6 @@ public sealed class PrecisionScrollRuntimeTests
         h.Runtime.Apply(true, null);
         h.Runtime.Apply(false, null);
 
-        // The engine of a switched-off feature raising late is stale news.
         h.Engines[0].End("queue_full");
         await h.Runtime.Handling;
 
@@ -263,8 +247,6 @@ public sealed class PrecisionScrollRuntimeTests
 
         public void ReleaseDelay(int index) => _delays[index].TrySetResult();
 
-        // Ends engine `engineIndex` on its own, lets the delay pass and waits for
-        // the restart to be in place.
         public async Task RestartAfter(int engineIndex, string reason)
         {
             int delays = RequestedDelays.Count;
@@ -288,7 +270,6 @@ public sealed class PrecisionScrollRuntimeTests
 
         public void SetTuning(PrecisionScrollTuning tuning) { }
 
-        // What the real worker does as its last act, from its own thread.
         public void End(string reason) => EndedOnItsOwn?.Invoke(reason);
 
         public void Dispose() => Disposed = true;

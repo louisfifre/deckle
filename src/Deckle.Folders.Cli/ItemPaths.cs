@@ -2,10 +2,8 @@ using Deckle.Core;
 
 namespace Deckle.Folders.Cli;
 
-// The path an agent named, checked to be what the command needs.
 internal static class ItemPaths
 {
-    // A file or a folder that exists; returns the path as the stores key it.
     public static string Existing(string path, out bool isFolder)
     {
         string full = Resolve(path);

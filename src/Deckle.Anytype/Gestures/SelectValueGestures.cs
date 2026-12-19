@@ -3,9 +3,6 @@ using System.Diagnostics;
 
 namespace Deckle.Anytype;
 
-// One bounded cross-space property write. Callers address live select options by
-// their Anytype tag keys; display labels and provider-local ids never become the
-// write contract.
 public sealed class SelectValueGestures(
     AnytypeApiClient api,
     AnytypeSpaceAliases aliases,

@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// Which downloads can run programs.
 [Trait("Category", "unit")]
 public sealed class DownloadSafetyTests
 {

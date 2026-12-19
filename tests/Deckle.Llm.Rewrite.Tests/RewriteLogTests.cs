@@ -7,10 +7,6 @@ using Xunit;
 
 namespace Deckle.Llm.Rewrite.Tests;
 
-// A rewrite of a take is lasting work: the log must hold its start and its
-// end under one work_id, so a reader of the file alone can tell a rewrite that
-// finished from one that never did. The paragraph and sentence rewrites run on
-// every pause in typing and stay detail.
 [Collection(LlmRewriteObservabilityCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class RewriteLogTests
@@ -62,11 +58,6 @@ public sealed class RewriteLogTests
         Assert.Equal(EventLevel.Verbose, LevelOf(DeckleLlmSource.EvtRewriteCancelled));
     }
 
-    // A dictation batch used to write "A dictation batch came back rewritten"
-    // at the same millisecond as "Transcript rewrite complete", and "A
-    // dictation batch left for rewriting" beside the rewrite's start: the
-    // same moment told twice. The rewrite's own start and end are the run
-    // story; the batch keeps only its Verbose details (index, sizes).
     [Fact]
     [Trait("Category", "regression")]
     public void ABatchRewriteTellsItsStartAndItsEndOnceInTheRunStory()
@@ -84,8 +75,6 @@ public sealed class RewriteLogTests
         Name = "Lissage", ProviderId = provider, Model = "test-model",
     };
 
-    // The provider id is unique to each test: the Deckle-Llm provider is
-    // process-wide, and a parallel test's rewrite lands in this listener too.
     static IEnumerable<EventWrittenEventArgs> Of(TestEventListener listener, int eventId, string provider) =>
         listener.Events.Where(e => e.EventId == eventId && Field(e, "provider") == provider);
 

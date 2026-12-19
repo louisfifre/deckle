@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Deckle.Diagnostics;
 
 namespace Deckle.Vision;
 
@@ -9,7 +10,6 @@ public sealed partial class FrameSampler
         if (_disposed) return false;
         if (frame.TexturePtr == 0) return false;
 
-        // Borrowed: the capture service releases it after the handler.
         nint capturedTex = frame.TexturePtr;
 
         try
@@ -26,9 +26,6 @@ public sealed partial class FrameSampler
                         case ReduceOutcome.Failed: return false;
                     }
 
-                    // The desktop texture cannot be read by a shader on this
-                    // device: this frame and every later one take the
-                    // legacy path.
                     _path = FrameSamplerPath.Legacy;
                     ReleaseReductionResources();
                     CreateLegacyResources();
@@ -38,9 +35,6 @@ public sealed partial class FrameSampler
                 {
                     var ctxVtbl = *(nint**)_d3dContext;
 
-                    // Not CopyResource: it needs matching mip counts, and the
-                    // single-level capture against the full-chain
-                    // intermediate fails silently, leaving every cell black.
                     var copySubresourceRegion = (delegate* unmanaged<nint, nint, uint, uint, uint, uint, nint, uint, void*, void>)
                         ctxVtbl[ScreenCaptureInterop.D3D11Vtbl.Context_CopySubresourceRegion];
                     copySubresourceRegion(_d3dContext, _intermediateTex, 0, 0, 0, 0, capturedTex, 0, null);
@@ -80,10 +74,9 @@ public sealed partial class FrameSampler
         catch (Exception ex)
         {
             Volatile.Write(ref _lastFailure, new FrameFailure(
-                "sampler_process", ex.HResult, ex.GetType().Name, ex.Message));
-            // The event gates itself on the Ambient scope.
+                "sampler_process", ex.HResult, ExceptionTypeName.Of(ex), ex.Message));
             DeckleVisionSource.Log.SamplerProcessFailedDetail(
-                ex.GetType().Name, ex.Message);
+                ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }

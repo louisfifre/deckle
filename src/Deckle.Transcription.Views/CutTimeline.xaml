@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Deckle.Transcription.Views.CutTimeline"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Canvas x:Name="Lane"
+            Height="62"
+            SizeChanged="Lane_SizeChanged">
+        <Rectangle x:Name="FirstVoice"
+                   Canvas.Top="22" Height="14" RadiusX="3" RadiusY="3"
+                   Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+        <Rectangle x:Name="SecondVoice"
+                   Canvas.Top="22" Height="14" RadiusX="3" RadiusY="3"
+                   Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+        <Rectangle x:Name="ThirdVoice"
+                   Canvas.Top="22" Height="14" RadiusX="3" RadiusY="3"
+                   Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+        <Line x:Name="CutSilence"
+              StrokeThickness="1.5" StrokeDashArray="2,3"
+              Stroke="{ThemeResource TextFillColorTertiaryBrush}" />
+        <Line x:Name="ParagraphPause"
+              StrokeThickness="1.5" StrokeDashArray="2,3"
+              Stroke="{ThemeResource TextFillColorTertiaryBrush}" />
+        <Line x:Name="TextSentMark"
+              StrokeThickness="1.5"
+              Stroke="{ThemeResource TextFillColorPrimaryBrush}" />
+        <Line x:Name="NewParagraphMark"
+              StrokeThickness="1.5"
+              Stroke="{ThemeResource TextFillColorPrimaryBrush}" />
+        <TextBlock x:Name="CutSilenceText"
+                   Style="{StaticResource CaptionTextBlockStyle}"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <TextBlock x:Name="ParagraphPauseText"
+                   Style="{StaticResource CaptionTextBlockStyle}"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <TextBlock x:Name="TextSentLabel"
+                   x:Uid="TranscriptionCutTimelineTextSent"
+                   Style="{StaticResource CaptionTextBlockStyle}"
+                   Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+        <TextBlock x:Name="NewParagraphLabel"
+                   x:Uid="TranscriptionCutTimelineNewParagraph"
+                   Style="{StaticResource CaptionTextBlockStyle}"
+                   Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+    </Canvas>
+</UserControl>

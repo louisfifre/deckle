@@ -4,34 +4,22 @@ using Deckle.Inference.Onnx;
 
 namespace Deckle.Vad;
 
-// Silero VAD over ONNX Runtime (CPU). Wraps a long-lived OnnxModelSession and the
-// recurrent state Silero threads window-to-window. Loaded once and reused across
-// utterances; Reset() (called at the start of every detection) clears the
-// recurrent state so each buffer is independent.
-//
-// Runs at 16 kHz over 512-sample windows, each fed with a 64-sample context prefix
-// carried from the previous window (the reference OnnxWrapper behaviour).
-//
-// Inference (this class) and the decision logic (SileroSpeechTimestamps) are kept
-// separate on purpose: the state machine is pure and unit-tested, this is the thin
-// model-bound part that cannot be exercised without the model file.
+// 16 kHz, 512-sample windows, each fed a 64-sample context prefix from the previous window, as the Silero reference does.
 public sealed class SileroVad : IDisposable
 {
-    private const int SampleRate     = SileroSpeechTimestamps.SampleRate;     // 16000
-    private const int WindowSamples  = SileroSpeechTimestamps.WindowSamples;  // 512
+    private const int SampleRate     = SileroSpeechTimestamps.SampleRate;
+    private const int WindowSamples  = SileroSpeechTimestamps.WindowSamples;
     private const int ContextSamples = 64;
     private const int StateLength    = 2 * 1 * 128;
 
     private readonly OnnxModelSession _session;
 
-    // Recurrent state (zeros = initial) and the rolling context prefix, both
-    // reused across windows. The 'sr' input never changes, so build it once.
     private readonly float[] _state   = new float[StateLength];
     private readonly float[] _context = new float[ContextSamples];
     private readonly float[] _input   = new float[ContextSamples + WindowSamples];
     private readonly long[]  _sr      = new long[] { SampleRate };
+    private readonly float[] _padded  = new float[WindowSamples];
 
-    // Hoisted to fields so RunWindow allocates nothing.
     private readonly float[] _prob1 = new float[1];
     private readonly OnnxTensorInput[] _inputs;
     private readonly float[][] _outputs;
@@ -48,8 +36,6 @@ public sealed class SileroVad : IDisposable
         _outputs = new[] { _prob1, _state };
     }
 
-    // Spans in sample indices of a 16 kHz mono buffer, padded per options. An
-    // empty list means "no speech in this buffer".
     public IReadOnlyList<SpeechSegment> DetectSpeech(ReadOnlySpan<float> samples, SileroVadOptions options)
     {
         Reset();
@@ -59,25 +45,31 @@ public sealed class SileroVad : IDisposable
         {
             int offset = w * WindowSamples;
             int len = Math.Min(WindowSamples, samples.Length - offset);
+            if (len == WindowSamples)
+            {
+                probs[w] = SpeechProbability(samples.Slice(offset, WindowSamples));
+                continue;
+            }
 
-            // Build [context | window]; right-zero-pad a short final window.
-            _context.AsSpan().CopyTo(_input);
-            samples.Slice(offset, len).CopyTo(_input.AsSpan(ContextSamples));
-            if (len < WindowSamples)
-                _input.AsSpan(ContextSamples + len).Clear();
-
-            probs[w] = RunWindow();
-
-            // Next window's context = the last 64 samples of what we just fed.
-            _input.AsSpan(_input.Length - ContextSamples).CopyTo(_context);
+            samples.Slice(offset, len).CopyTo(_padded);
+            _padded.AsSpan(len).Clear();
+            probs[w] = SpeechProbability(_padded);
         }
         return SileroSpeechTimestamps.Compute(probs, samples.Length, options);
     }
 
-    // Trims a 16 kHz mono buffer to its speech, concatenating the detected spans.
-    // Returns an empty buffer (SpeechSegments = 0) when no speech is found — the
-    // caller drops the utterance rather than handing silence/noise to the ASR
-    // backend. SpeechSegments carries the span count for observability.
+    public float SpeechProbability(ReadOnlySpan<float> window)
+    {
+        if (window.Length != WindowSamples)
+            throw new ArgumentException($"A window holds {WindowSamples} samples.", nameof(window));
+
+        _context.AsSpan().CopyTo(_input);
+        window.CopyTo(_input.AsSpan(ContextSamples));
+        float probability = RunWindow();
+        _input.AsSpan(_input.Length - ContextSamples).CopyTo(_context);
+        return probability;
+    }
+
     public SpeechTrimResult Trim(float[] samples, SileroVadOptions options)
     {
         IReadOnlyList<SpeechSegment> segments = DetectSpeech(samples, options);
@@ -100,10 +92,6 @@ public sealed class SileroVad : IDisposable
 
     private float RunWindow()
     {
-        // Outputs land by position — the order the graph and the reference
-        // Python (`out, state = ort_outs`) use, robust to the exact output node
-        // names: the probability into _prob1, the new state into _state in place
-        // for the next window.
         _session.Run(_inputs, _outputs);
         return _prob1[0];
     }

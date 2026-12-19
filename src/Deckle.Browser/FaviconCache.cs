@@ -1,7 +1,5 @@
 namespace Deckle.Browser;
 
-// How a site's icon file is named: from its host, so every page of a site
-// shares one icon. The views write and read the PNG bytes.
 public static class FaviconCache
 {
     public static string FileName(string host)

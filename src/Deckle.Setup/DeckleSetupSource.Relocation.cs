@@ -5,13 +5,6 @@ namespace Deckle.Setup;
 
 public sealed partial class DeckleSetupSource
 {
-    // ── Data-root relocation ──────────────────────────────────────────────────
-    // The move is the whole job of a --relocate-data run: its start, completion
-    // and cancel go to the log, and a failure is an Error, which the log
-    // keeps: the folder stays where it was and the run stops. All four carry the
-    // work_id of one attempt (a retry is a new attempt), so a start with no end
-    // reads as abandoned.
-
     [Event(EvtRelocateStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -54,10 +47,6 @@ public sealed partial class DeckleSetupSource
             WriteEvent(EvtRelocateCompletedDetail, copied_bytes, files, skipped, duration_ms);
     }
 
-    // Diagnostics files the live app still held were left behind: the move
-    // finished, but not whole. One line with the count, whatever the number of
-    // files, written before the completion it qualifies. Required data is never
-    // skipped; that stops the move with an Error instead.
     [Event(EvtRelocateFilesSkipped,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -68,8 +57,6 @@ public sealed partial class DeckleSetupSource
             WriteEvent(EvtRelocateFilesSkipped, work_id, skipped);
     }
 
-    // ex_type is empty for a refusal decided here (insufficient_space,
-    // app_still_running); it carries the exception for reason=threw.
     [Event(EvtRelocateFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,

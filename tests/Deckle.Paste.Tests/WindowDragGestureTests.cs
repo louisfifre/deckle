@@ -2,10 +2,6 @@ using Xunit;
 
 namespace Deckle.Paste.Tests;
 
-// The Paste to folder window stayed stuck to the cursor after a drag, because
-// the move was handed to a loop that never saw the button's release
-// (v0.135.0). The window now moves itself from this gesture: it follows the
-// pointer while the button is held, and stops the moment the press ends.
 [Trait("Category", "regression")]
 public sealed class WindowDragGestureTests
 {

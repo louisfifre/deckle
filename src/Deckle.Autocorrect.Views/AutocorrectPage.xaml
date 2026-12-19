@@ -5,7 +5,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:ui="using:CommunityToolkit.WinUI"
-    xmlns:vm="using:Deckle.Autocorrect.Views"
     xmlns:catalog="using:Deckle.Catalog">
 
     <ScrollViewer Padding="32,24,32,24"
@@ -20,16 +19,9 @@
                                             x:Uid="AutocorrectPageHeader"
                                             HasResetAll="False" />
 
-                <!-- ── Master switch ─────────────────────────────────────────── -->
                 <StackPanel x:Name="MasterHost"
                             Spacing="{StaticResource SettingsCardSpacing}" />
 
-                <!-- ── Paragraph correction ─────────────────────────────────── -->
-                <!-- Autocorrect decides when a paragraph is offered a correction;
-                     the Rewrite module does the work. Its card sits under the
-                     master switch, in the same stack, present only with that
-                     module and, like the exclusions, only while the master is on.
-                     The bar leads the card: it is what the card needs. -->
                 <StackPanel x:Name="ParagraphGroup"
                             Spacing="{StaticResource SettingsCardSpacing}"
                             Visibility="Collapsed">
@@ -49,80 +41,10 @@
                                 Spacing="{StaticResource SettingsCardSpacing}" />
                 </StackPanel>
 
-                <!-- The two child pages (Lexical domains, Apps enrolled) are
-                     reached from the rail, which expands this module's node;
-                     the drill-in cards that doubled them are gone (triage of
-                     2026-10-14). -->
-
-                <!-- ── Excluded words ────────────────────────────────────────── -->
-                <!-- On the family's landing page: an exclusion crosses every domain
-                     and every app, so it belongs to neither child. Collapsed while
-                     the master is off (mask-never-grey). Bespoke: a live collection
-                     with add and undo gestures no composer kind models. The Tag,
-                     the search scroll-to handle, sits on the section block so
-                     hiding it hides the title with the cards. -->
-                <catalog:SettingsSection x:Name="ExclusionsSection"
-                                         x:Uid="AutocorrectPageExclusionsSection"
-                                         Tag="AutocorrectPage_Section_Exclusions">
-                    <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
-
-                        <!-- First, so a long list of excluded words never pushes it
-                             out of sight. Where the words to keep live: Dictation >
-                             Lexicon, a clickable card shown only when that module is present
-                             (AutocorrectSettingsModule.TranscriptionLexiconPresent).
-                             Tag is the search index's scroll-to handle. -->
-                        <controls:SettingsCard x:Name="DeclaredWordsCard"
-                                               x:Uid="AutocorrectPage_DeclaredWordsCard"
-                                               Tag="AutocorrectPage_DeclaredWordsCard"
-                                               IsClickEnabled="True"
-                                               Visibility="Collapsed"
-                                               Click="DeclaredWords_Click" />
-
-                        <controls:SettingsCard x:Uid="AutocorrectPage_ExcludeCard">
-                            <StackPanel Orientation="Horizontal"
-                                        Spacing="8"
-                                        VerticalAlignment="Center">
-                                <TextBox x:Name="ExclusionBox"
-                                         x:Uid="AutocorrectPage_ExclusionBox"
-                                         Width="200"
-                                         Text="{x:Bind ViewModel.NewExclusion, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                         KeyDown="ExclusionBox_KeyDown" />
-                                <Button x:Uid="AutocorrectPage_ExcludeButton"
-                                        Style="{StaticResource AccentButtonStyle}"
-                                        Command="{x:Bind ViewModel.ExcludeWordCommand}" />
-                            </StackPanel>
-                        </controls:SettingsCard>
-
-                        <ItemsControl x:Name="ExclusionsList"
-                                      ItemsSource="{x:Bind ViewModel.ExcludedWords}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Spacing="4">
-                                        <StackPanel.ChildrenTransitions>
-                                            <TransitionCollection>
-                                                <AddDeleteThemeTransition />
-                                            </TransitionCollection>
-                                        </StackPanel.ChildrenTransitions>
-                                    </StackPanel>
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:AutocorrectExcludedWordRow">
-                                    <controls:SettingsCard Header="{x:Bind Word}">
-                                        <Button x:Uid="AutocorrectPage_IncludeButton"
-                                                Style="{StaticResource SubtleButtonStyle}"
-                                                AutomationProperties.Name="{x:Bind IncludeLabel}"
-                                                Command="{x:Bind IncludeCommand}">
-                                            <FontIcon Glyph="{StaticResource Icon.Delete}"
-                                                      FontSize="16" />
-                                        </Button>
-                                    </controls:SettingsCard>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                    </StackPanel>
-                </catalog:SettingsSection>
+                <controls:SettingsCard x:Uid="AutocorrectPage_LexiconCard"
+                                       Tag="AutocorrectPage_LexiconCard"
+                                       IsClickEnabled="True"
+                                       Click="Lexicon_Click" />
 
             </StackPanel>
         </Grid>

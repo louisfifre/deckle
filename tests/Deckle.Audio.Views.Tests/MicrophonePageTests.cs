@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Audio.Views.Tests;
 
-// The Microphone page, once the Recording page: under the Dictation node (the
-// transcription module's id "whisp"), keeping its page type and tag so every
-// link to it still works, with the recording length gone to Dictation > General.
 [Trait("Category", "unit")]
 public class MicrophonePageTests
 {
@@ -37,6 +34,18 @@ public class MicrophonePageTests
         Assert.DoesNotContain(SettingsSearch.Entries, e => e.LabelKey == "RecordingLimitCard");
         Assert.DoesNotContain("RecordingLimitCard.Header", Resw().Keys);
         Assert.DoesNotContain("RecordingPageRecordingSection.Title", Resw().Keys);
+    }
+
+    [Fact]
+    public void TheMeterIsTheOneMicrophoneTest()
+    {
+        Dictionary<string, string> resw = Resw();
+
+        Assert.DoesNotContain(SettingsSearch.Entries, e => e.LabelKey is "RecordingPageMicCheckCard" or "RecordingPageListeningTestCard");
+        Assert.DoesNotContain("RecordingPageMicCheckButton.Content", resw.Keys);
+        Assert.DoesNotContain("RecordingPageListeningRecordButton.Content", resw.Keys);
+        Assert.Equal("Play back", resw["RecordingVoiceMeterPlayBackButton.Content"]);
+        Assert.Equal("With pre-processing", resw["RecordingVoiceMeterWithPreprocessing.Content"]);
     }
 
     [Fact]

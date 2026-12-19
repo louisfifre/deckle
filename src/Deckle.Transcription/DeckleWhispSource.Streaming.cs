@@ -5,8 +5,6 @@ namespace Deckle.Transcription;
 
 public sealed partial class DeckleWhispSource
 {
-    // ── Streaming pipeline ──────────────────────────────────────────────
-
     [Event(EvtStreamingDrained,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -20,20 +18,14 @@ public sealed partial class DeckleWhispSource
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
            Tags = ObservationTags.Summary,
-           Message = "utterances={0,3} | audio_s={1,6:F1} | whisper_ms={2,6} | words={3,5} | n_seg={4,3}")]
+           Message = "n_utterances={0,3} | audio_s={1,6:F1} | whisper_ms={2,6} | words={3,5} | n_seg={4,3}")]
     public void StreamingDrainedDetail(int n_utterances, double audio_s, long whisper_ms, int words, int n_seg)
     {
-        // The take's utterance totals: a summary record.
         if (OperationalLogAdmission.IsSummaryEnabled(
                 OperationalLogActivity.Transcription, this,
                 EventLevel.Verbose, (EventKeywords)Keywords.Pipeline))
             WriteEvent(EvtStreamingDrainedDetail, n_utterances, audio_s, whisper_ms, words, n_seg);
     }
-
-    // ── Utterance failures: one incident per take ───────────────────────
-    //
-    // The first failed utterance of a take opens the incident with its cause;
-    // later ones stay Verbose; the next utterance that transcribes closes it.
 
     [Event(EvtUtteranceSkipped,
            Level = EventLevel.Warning,
@@ -64,8 +56,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtUtterancesRecovered, skipped);
     }
 
-    // Utterances the segmenter cut but the consumer never transcribed.
-    // reason (closed vocabulary): prime_failed.
     [Event(EvtUtterancesDiscarded,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -75,10 +65,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtUtterancesDiscarded, reason, discarded);
     }
 
-    // An utterance the model decoded but whose result no speaker could have
-    // produced from that audio, left out of the text. Milestone: it is work
-    // declared as not done, with the numbers that justified it.
-    // reason (closed vocabulary): token_rate, low_confidence.
     [Event(EvtUtterancePhantomRejected,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -92,10 +78,6 @@ public sealed partial class DeckleWhispSource
             WriteEvent(EvtUtterancePhantomRejected, index, reason, audio_ms, text_tokens, tokens_per_s, avg_p, min_p);
     }
 
-    // The level of the audio handed to the backend, after preprocessing and the
-    // VAD trim, so it reads against the pre-processing input level. audio_ms and
-    // the levels describe the utterance alone; pad_ms is the noise tail appended
-    // after it, so the backend receives audio_ms + pad_ms.
     [Event(EvtUtteranceSentToBackend,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -106,8 +88,6 @@ public sealed partial class DeckleWhispSource
             WriteEvent(EvtUtteranceSentToBackend, index, audio_ms, rms_dbfs, peak_dbfs, pad_ms);
     }
 
-    // hangover_used_ms is the silence the segmenter actually waited before
-    // closing the utterance; below the configured max, the dynamic ramp is acting.
     [Event(EvtSegmenterUtteranceEmitted,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -118,13 +98,6 @@ public sealed partial class DeckleWhispSource
             WriteEvent(EvtSegmenterUtteranceEmitted, index, voiced_frames, kept_frames, start_s, end_s, hangover_used_ms);
     }
 
-    // Once per second during streaming capture, instead of one event per frame:
-    // per-step detail, admitted by Details only. As a summary it wrote one line
-    // per second of every take into the always-on log, most of that file; the
-    // take's summary is its totals, StreamingDrainedDetail and the capture's
-    // CaptureCompleted. rms_dbfs is the energy mean of the second and
-    // rms_max_dbfs its loudest 50 ms frame; state is the segmenter's at the
-    // tick. A table row (DictationTableTemplateTests).
     [Event(EvtStreamingHeartbeat,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Heartbeat,
@@ -146,45 +119,47 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtStreamingPipelineStarted);
     }
 
-    // Logs the effective segmenter parameters at the start of each segmented
-    // session, so a log is reproducible whether the values come from the
-    // defaults or a settings.json override.
     [Event(EvtSegmenterSettingsSnapshot,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
-           Message = "voice_level_dbfs={0:F1} | hangover_max_ms={1} | hangover_min_ms={2} | ramp_start_ms={3} | ramp_end_ms={4} | curve=({5:F2},{6:F2},{7:F2},{8:F2}) | margin_ms={9} | min_speech_ms={10}")]
+           Version = 2,
+           Message = "cut_silence_ms={0} | paragraph_pause_ms={1} | margin_ms={2} | min_speech_ms={3} | threshold={4:F2}")]
     public void SegmenterSettingsSnapshot(
-        double voice_level_dbfs,
-        int hangover_max_ms,
-        int hangover_min_ms,
-        int ramp_start_ms,
-        int ramp_end_ms,
-        double curve_x1,
-        double curve_y1,
-        double curve_x2,
-        double curve_y2,
+        int cut_silence_ms,
+        int paragraph_pause_ms,
         int margin_ms,
-        int min_speech_ms)
+        int min_speech_ms,
+        double threshold)
     {
         if (IsTakeDetailEnabled((EventKeywords)Keywords.Pipeline))
             WriteEvent(
                 EvtSegmenterSettingsSnapshot,
-                voice_level_dbfs,
-                hangover_max_ms,
-                hangover_min_ms,
-                ramp_start_ms,
-                ramp_end_ms,
-                curve_x1,
-                curve_y1,
-                curve_x2,
-                curve_y2,
+                cut_silence_ms,
+                paragraph_pause_ms,
                 margin_ms,
-                min_speech_ms);
+                min_speech_ms,
+                threshold);
     }
 
-    // A voiced span shorter than the minimum speech (StreamingSettings.MinSpeechMs),
-    // discarded as a noise blip. A flurry of blips says the voice level is too
-    // low for the room.
+    [Event(EvtSegmenterUncut,
+           Level = EventLevel.Informational,
+           Keywords = (EventKeywords)Keywords.Pipeline,
+           Tags = ObservationTags.Milestone,
+           Message = "A take is not cut into utterances because voice detection is not ready")]
+    public void SegmenterUncut()
+    {
+        if (IsEnabled()) WriteEvent(EvtSegmenterUncut);
+    }
+
+    [Event(EvtSegmenterJudgeFailed,
+           Level = EventLevel.Warning,
+           Keywords = (EventKeywords)Keywords.Pipeline,
+           Message = "Voice detection failed during a take, so the rest of it is not cut\nex_type={0} | ex_message={1}")]
+    public void SegmenterJudgeFailed(string ex_type, string ex_message)
+    {
+        if (IsEnabled()) WriteEvent(EvtSegmenterJudgeFailed, ex_type, ex_message);
+    }
+
     [Event(EvtSegmenterBlipDropped,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,
@@ -195,8 +170,6 @@ public sealed partial class DeckleWhispSource
             WriteEvent(EvtSegmenterBlipDropped, voiced_frames, voiced_ms);
     }
 
-    // backlog_after is the channel depth right after this utterance was
-    // dequeued; near 0 means the consumer has caught up with the producer.
     [Event(EvtConsumerUtterance,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Pipeline,

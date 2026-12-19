@@ -13,8 +13,6 @@ using Deckle.Localization;
 
 namespace Deckle.Transcription.Tests;
 
-// In the observability collection because the take-log tests listen to the
-// provider process-wide: no other suite may write Whisp events meanwhile.
 [Collection(OperationalObservabilityCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class LiveTranscriptionPipelineTests
@@ -30,7 +28,8 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             backend,
             capture,
-            clipboard);
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
         var statuses = new ConcurrentQueue<string>();
         var segments = new ConcurrentQueue<string>();
         var snapshots = new ConcurrentQueue<TranscriptSnapshot>();
@@ -81,27 +80,21 @@ public sealed class LiveTranscriptionPipelineTests
         Assert.Equal(1, clipboard.WriteCount);
         Assert.Equal("bonjour\n\nDeckle", clipboard.Text);
         Assert.Equal(["bonjour", "Deckle"], segments.ToArray());
-        // Without a rewrite, the live text is the delivered text at every step.
         Assert.Equal(
             [
                 new TranscriptSnapshot("bonjour", TranscriptChangeKind.Appended),
                 new TranscriptSnapshot("bonjour\n\nDeckle", TranscriptChangeKind.Appended),
             ],
             snapshots.ToArray());
-        // The test inference, then the two utterances; never two at once.
         Assert.Equal(3, backend.CallCount);
         Assert.Equal(1, backend.MaxConcurrentCalls);
         Assert.All(backend.SampleCounts.Skip(1), count =>
-            Assert.Equal(6 * 800 + TrailingNoisePad.PadSamples, count));
-        // The first utterance has nothing to continue; the second is primed with the first's tail.
+            Assert.Equal(ScriptedMicrophoneCapture.UtteranceSamples + TrailingNoisePad.PadSamples, count));
         Assert.Equal("", backend.Contexts[1].PrimingText);
         Assert.Equal("bonjour", backend.Contexts[2].PrimingText);
         Assert.False(engine.IsBusy);
     }
 
-    // The tray dot keeps a failed microphone shown after the HUD fades, until
-    // the engine's next capture starts. The collection runs alone, so the
-    // process-wide registry sees only this test.
     [Fact]
     [Trait("Category", "observability")]
     public async Task AMicrophoneThatCannotOpenIsAUserIncidentUntilTheNextCaptureStarts()
@@ -114,7 +107,8 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             backend,
             capture,
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
 
         Assert.Equal(ToggleResult.IgnoredBusy, engine.RequestToggle());
 
@@ -128,9 +122,6 @@ public sealed class LiveTranscriptionPipelineTests
         Assert.False(UserIncidentRegistry.Instance.IsOpen(UserIncidents.Microphone));
     }
 
-    // 2026-10-21: the warm-up decoded a subtitle credit on silence, and the
-    // backend primed the first utterance of the take with it.
-    // The test inference now runs on a loaded model too, so both starts apply.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -146,7 +137,8 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             backend,
             capture,
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
         var finished = new TaskCompletionSource<TranscriptionOutcome>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         engine.TranscriptionFinished += outcome => finished.TrySetResult(outcome);
@@ -161,15 +153,12 @@ public sealed class LiveTranscriptionPipelineTests
 
         IReadOnlyList<TranscriptionContext> contexts = backend.Contexts;
         Assert.Equal(3, contexts.Count);
-        Assert.False(contexts[0].EmitPreamble);           // the warm-up call
+        Assert.False(contexts[0].EmitPreamble);
         Assert.False(contexts[0].ContinuesPreviousCall);
-        Assert.False(contexts[1].ContinuesPreviousCall);  // first utterance
-        Assert.True(contexts[2].ContinuesPreviousCall);   // second utterance
+        Assert.False(contexts[1].ContinuesPreviousCall);
+        Assert.True(contexts[2].ContinuesPreviousCall);
     }
 
-    // 2026-11-25: the microphone stops at the gesture that stops the dictation.
-    // A hidden 400 ms tail used to keep it open after the press; nothing said
-    // after the press is kept now.
     [Fact]
     [Trait("Category", "regression")]
     public async Task CaptureStopsAtTheStopPress()
@@ -181,7 +170,8 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             backend,
             capture,
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
         var finished = new TaskCompletionSource<TranscriptionOutcome>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         engine.TranscriptionFinished += outcome => finished.TrySetResult(outcome);
@@ -192,18 +182,12 @@ public sealed class LiveTranscriptionPipelineTests
 
         Assert.Equal(ToggleResult.Stopped, engine.RequestToggle());
 
-        // The press returned: the capture token is already cancelled, with no
-        // wait, so the microphone is closing and nothing said from here on is
-        // recorded. The state has left Recording too: a second press finds the
-        // engine already stopping.
         Assert.True(capture.RecordToken.IsCancellationRequested);
         Assert.Equal(ToggleResult.IgnoredBusy, engine.RequestToggle());
 
         await finished.Task.WaitAsync(TimeSpan.FromSeconds(5), testCancellation);
     }
 
-    // 2026-10-21: a short noise blip decoded into twelve doubtful tokens was
-    // pasted after the real sentence.
     [Fact]
     [Trait("Category", "regression")]
     public async Task APhantomUtteranceIsLeftOutOfTheDeliveredText()
@@ -221,16 +205,15 @@ public sealed class LiveTranscriptionPipelineTests
         using var engine = new TranscriptionEngine(
             new StreamingHost(),
             backend,
-            new ScriptedMicrophoneCapture(utteranceCount: 2),
-            clipboard);
+            new ScriptedMicrophoneCapture(utteranceCount: 2, voiceMs: 400),
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         await RunOneTakeAsync(engine, backend, testCancellation);
 
         Assert.Equal("bonjour", clipboard.Text);
     }
 
-    // 2026-10-21: the last words were sometimes dropped when the audio ended on
-    // near-digital silence; the backend must receive a noise tail, never zeros.
     [Fact]
     [Trait("Category", "regression")]
     public async Task EveryUtteranceReachesTheBackendWithANoiseTailAfterItsSpeech()
@@ -241,11 +224,11 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             backend,
             new ScriptedMicrophoneCapture(utteranceCount: 2),
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
 
         await RunOneTakeAsync(engine, backend, testCancellation);
 
-        // The first call is the engine's test inference, not an utterance.
         Assert.All(backend.ReceivedSamples.Skip(1), received =>
         {
             float[] tail = received[^TrailingNoisePad.PadSamples..];
@@ -266,7 +249,8 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             backend,
             capture,
-            clipboard);
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
         var utterances = new ConcurrentQueue<TranscribedUtterance>();
         var finished = new TaskCompletionSource<TranscriptionOutcome>(
             TaskCreationOptions.RunContinuationsAsynchronously);
@@ -297,9 +281,10 @@ public sealed class LiveTranscriptionPipelineTests
         Assert.Equal(2, published.Length);
         Assert.Equal(0, published[0].Index);
         Assert.Equal("bonjour", published[0].Text);
-        Assert.True(published[0].EndedOnSilence);
+        Assert.False(published[0].StartsParagraph);
         Assert.Equal(1, published[1].Index);
         Assert.Equal("Deckle", published[1].Text);
+        Assert.True(published[1].StartsParagraph);
     }
 
     [Fact]
@@ -317,7 +302,8 @@ public sealed class LiveTranscriptionPipelineTests
                 backend,
                 capture,
                 new RecordingClipboardWriter(),
-                recovery: store);
+                recovery: store,
+                voiceJudges: TestVoiceJudges.AnySound);
             var finished = new TaskCompletionSource<TranscriptionOutcome>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
             var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -331,7 +317,6 @@ public sealed class LiveTranscriptionPipelineTests
             await backend.AllCallsCompleted.Task.WaitAsync(
                 TimeSpan.FromSeconds(5), testCancellation);
 
-            // The write follows the backend call on the consumer task, so poll.
             string text = string.Empty;
             for (int i = 0; i < 100 && text != "bonjour\n\nDeckle"; i++)
             {
@@ -342,8 +327,6 @@ public sealed class LiveTranscriptionPipelineTests
             Assert.Equal("bonjour\n\nDeckle", text);
 
             Assert.Equal(ToggleResult.Stopped, engine.RequestToggle());
-            // Finished is raised inside finalize, before the file is cleared;
-            // Ready comes after the worker has settled.
             await finished.Task.WaitAsync(TimeSpan.FromSeconds(5), testCancellation);
             await ready.Task.WaitAsync(TimeSpan.FromSeconds(5), testCancellation);
 
@@ -355,8 +338,6 @@ public sealed class LiveTranscriptionPipelineTests
         }
     }
 
-    // The microphone dropped after two utterances were transcribed. Nothing
-    // reached the clipboard, so the file is the only copy of what was said.
     [Fact]
     [Trait("Category", "regression")]
     public async Task RecoveryFileSurvivesAMicrophoneErrorAfterTranscribedUtterances()
@@ -372,7 +353,8 @@ public sealed class LiveTranscriptionPipelineTests
                 new SequencedBackend([TestInference, "bonjour", "Deckle"]),
                 new ScriptedMicrophoneCapture(utteranceCount: 2, CaptureOutcome.MicError),
                 clipboard,
-                recovery: store);
+                recovery: store,
+                voiceJudges: TestVoiceJudges.AnySound);
 
             await RunTakeToIdleAsync(engine, store, "bonjour\n\nDeckle", testCancellation);
 
@@ -386,8 +368,6 @@ public sealed class LiveTranscriptionPipelineTests
         }
     }
 
-    // The raw copy landed, then the rewrite threw. A file kept here would
-    // overwrite the clipboard with this old text at the next launch.
     [Fact]
     [Trait("Category", "regression")]
     public async Task RecoveryFileIsGoneWhenTheRewriteFailsAfterTheRawCopy()
@@ -405,12 +385,11 @@ public sealed class LiveTranscriptionPipelineTests
                 new ScriptedMicrophoneCapture(utteranceCount: 2),
                 clipboard,
                 rewrite,
-                recovery: store);
+                recovery: store,
+                voiceJudges: TestVoiceJudges.AnySound);
 
             await RunTakeToIdleAsync(engine, store, "bonjour\n\nDeckle", testCancellation);
 
-            // The failure this test is about did happen: without it the file
-            // would be gone on the plain path too.
             Assert.Equal(1, rewrite.Calls);
             Assert.Equal("bonjour\n\nDeckle", clipboard.Text);
             Assert.False(store.Exists);
@@ -421,10 +400,6 @@ public sealed class LiveTranscriptionPipelineTests
         }
     }
 
-    // Starts a take, waits until the recovery file holds the expected text,
-    // stops it, and returns once the take has announced its end and the worker
-    // has settled back to idle. Ready is raised before the end of the take is
-    // announced, so both signals are awaited.
     private static async Task RunTakeToIdleAsync(
         TranscriptionEngine engine,
         DictationRecoveryStore store,
@@ -437,14 +412,12 @@ public sealed class LiveTranscriptionPipelineTests
         engine.TranscriptionFinished += _ => finished.TrySetResult();
         engine.StatusChanged += status =>
         {
-            // Only the Ready the worker raises once it has settled counts.
             if (Volatile.Read(ref stopped) == 1 && status == Loc.Get("Status_Ready"))
                 ready.TrySetResult();
         };
 
         Assert.Equal(ToggleResult.Started, engine.RequestToggle());
 
-        // The write follows the backend call on the consumer task, so poll.
         string text = string.Empty;
         for (int i = 0; i < 100 && text != expectedText; i++)
         {
@@ -459,8 +432,6 @@ public sealed class LiveTranscriptionPipelineTests
         await finished.Task.WaitAsync(TimeSpan.FromSeconds(5), testCancellation);
         await ready.Task.WaitAsync(TimeSpan.FromSeconds(5), testCancellation);
     }
-    // Each utterance is longer than the minimum threshold and ends on a full
-    // stop, so each one closes a batch on its own, with no carried fragment.
     private static readonly string FirstLongUtterance = string.Concat(
         Enumerable.Repeat("Je commence par le premier sujet de cette dictée. ", 5)).Trim();
     private static readonly string SecondLongUtterance = string.Concat(
@@ -479,20 +450,14 @@ public sealed class LiveTranscriptionPipelineTests
             backend,
             capture,
             clipboard,
-            rewrite);
+            rewrite,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         await RunOneTakeAsync(engine, backend, testCancellation);
 
-        // The batches run in parallel on the thread pool, so the calls are
-        // compared without their order; the assembly order is checked on the
-        // clipboard text below.
         Assert.Equal(
             new[] { FirstLongUtterance, SecondLongUtterance }.Order(),
             rewrite.Inputs.Order());
-        // The take as it read at Stop, then the assembled rewrite when it
-        // differs: at most two copies per take, never one per passage. The
-        // first utterance ended on silence, so its passage ends on a pause and
-        // the seam is a paragraph break.
         Assert.InRange(clipboard.WriteCount, 1, 2);
         Assert.Equal(
             "[" + FirstLongUtterance + "]\n\n[" + SecondLongUtterance + "]",
@@ -512,7 +477,8 @@ public sealed class LiveTranscriptionPipelineTests
             backend,
             capture,
             clipboard,
-            rewrite);
+            rewrite,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         await RunOneTakeAsync(engine, backend, testCancellation);
 
@@ -522,10 +488,6 @@ public sealed class LiveTranscriptionPipelineTests
         Assert.Equal("[" + rawTake + "]", clipboard.Text);
     }
 
-    // The first step with "Start at": a length the take's raw transcript
-    // reaches rewrites it, one it does not reach leaves the raw text. A single
-    // character stands for "reached" and a million for "not reached",
-    // whatever the scripted utterances hold.
     [Theory]
     [InlineData(1, true)]
     [InlineData(1_000_000, false)]
@@ -540,7 +502,7 @@ public sealed class LiveTranscriptionPipelineTests
         RewriteProfile byLength = host.Llm.Profiles[1];
         byLength.Id = "by-length";
         host.Llm.Dictation.Steps = [new RewriteStep { FromChars = fromChars, ProfileId = "by-length" }];
-        using var engine = new TranscriptionEngine(host, backend, capture, clipboard, rewrite);
+        using var engine = new TranscriptionEngine(host, backend, capture, clipboard, rewrite, voiceJudges: TestVoiceJudges.AnySound);
 
         await RunOneTakeAsync(engine, backend, testCancellation);
 
@@ -548,8 +510,6 @@ public sealed class LiveTranscriptionPipelineTests
         Assert.Equal(rewritten ? 2 : 1, clipboard.WriteCount);
     }
 
-    // The profile's own shortcut wins over the steps, and holds even with
-    // "Rewrite dictations" off: the press asked for that rewrite.
     [Fact]
     public async Task AProfileShortcutRewritesTheTakeWithThatProfile()
     {
@@ -561,7 +521,7 @@ public sealed class LiveTranscriptionPipelineTests
         StreamingHost host = RewritingHost(batchRewriting: false);
         host.Llm.Dictation.Enabled = false;
         host.Llm.Profiles[1].Id = "shortcut";
-        using var engine = new TranscriptionEngine(host, backend, capture, clipboard, rewrite);
+        using var engine = new TranscriptionEngine(host, backend, capture, clipboard, rewrite, voiceJudges: TestVoiceJudges.AnySound);
 
         await RunOneTakeAsync(engine, backend, testCancellation, rewriteProfileId: "shortcut");
 
@@ -579,7 +539,8 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             backend,
             new ScriptedMicrophoneCapture(utteranceCount: 2),
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
 
         await RunOneTakeAsync(engine, backend, testCancellation);
 
@@ -606,7 +567,8 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             new SequencedBackend([TestInference]),
             new ScriptedMicrophoneCapture(utteranceCount: 0),
-            clipboard);
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
         var finished = new TaskCompletionSource<TranscriptionOutcome>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         var ready = new TaskCompletionSource(
@@ -632,13 +594,9 @@ public sealed class LiveTranscriptionPipelineTests
         Assert.Equal(PayloadOf(started, "work_id"), PayloadOf(ended, "work_id"));
         Assert.Equal(TakeOutcomes.None, PayloadOf(ended, "outcome"));
         Assert.Equal(TakeEndReasons.NoText, PayloadOf(ended, "reason"));
-        // Nothing was said: the person's clipboard keeps what it held.
         Assert.Equal(0, clipboard.WriteCount);
     }
 
-    // The clipboard refused the copy. The person is told, the take counts as
-    // not delivered, and the recovery file still holds what was said, so the
-    // dictation is not lost.
     [Fact]
     [Trait("Category", "regression")]
     public async Task ARefusedClipboardCopyIsAnnouncedAndTheRecoveryFileKeepsTheDictation()
@@ -655,7 +613,8 @@ public sealed class LiveTranscriptionPipelineTests
                 new SequencedBackend([TestInference, "bonjour", "Deckle"]),
                 new ScriptedMicrophoneCapture(utteranceCount: 2),
                 clipboard,
-                recovery: store);
+                recovery: store,
+                voiceJudges: TestVoiceJudges.AnySound);
             var outcomes = new ConcurrentQueue<TranscriptionOutcome>();
             engine.TranscriptionFinished += outcomes.Enqueue;
 
@@ -677,8 +636,6 @@ public sealed class LiveTranscriptionPipelineTests
         }
     }
 
-    // A mic heard too quiet raises a warning, once, and the take goes on:
-    // what is said afterwards is still delivered.
     [Fact]
     [Trait("Category", "regression")]
     public async Task AQuietMicrophoneWarnsOnceAndTheTakeStillDelivers()
@@ -691,7 +648,8 @@ public sealed class LiveTranscriptionPipelineTests
             new StreamingHost(),
             backend,
             new ScriptedMicrophoneCapture(utteranceCount: 2, lowAudioAfterStart: true),
-            clipboard);
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         await RunOneTakeAsync(engine, backend, testCancellation);
 
@@ -727,8 +685,6 @@ public sealed class LiveTranscriptionPipelineTests
 
     private static object? PayloadOf(EventWrittenEventArgs e, string name) =>
         e.Payload![e.PayloadNames!.IndexOf(name)];
-    // Starts a take, stops it once the backend has transcribed both scripted
-    // utterances, and waits until the engine is back to Ready.
     internal static async Task RunOneTakeAsync(
         TranscriptionEngine engine, SequencedBackend backend, CancellationToken testCancellation,
         string? rewriteProfileId = null)
@@ -759,8 +715,6 @@ public sealed class LiveTranscriptionPipelineTests
         await ready.Task.WaitAsync(TimeSpan.FromSeconds(5), testCancellation);
     }
 
-    // Rewriting dictations on, with one step from the beginning on the first
-    // host profile, rewriting while speaking or not, and its block size at the minimum.
     internal static StreamingHost RewritingHost(bool batchRewriting)
     {
         var host = new StreamingHost();
@@ -776,8 +730,6 @@ public sealed class LiveTranscriptionPipelineTests
         return host;
     }
 
-    // Records every Rewrite input and returns it in brackets, so the delivered
-    // text shows which pieces were rewritten and how they were joined.
     private sealed class BracketingRewriteService : IRewriteService
     {
         private readonly ConcurrentQueue<string> _inputs = new();
@@ -796,7 +748,6 @@ public sealed class LiveTranscriptionPipelineTests
         public GenerationResult RewriteParagraph(string paragraph, CancellationToken cancellationToken) => default;
     }
 
-    // Fails every whole-take rewrite, the one step left after the raw copy.
     private sealed class ThrowingRewriteService : IRewriteService
     {
         private int _calls;
@@ -817,19 +768,12 @@ public sealed class LiveTranscriptionPipelineTests
         public StreamingHost()
         {
             Transcription.Streaming.Strategy = PipelineStrategyKind.Streaming;
-            Transcription.Streaming.SpeechTrim.Enabled = false;
-            Transcription.Streaming.Segmenter.HangoverMaxMs = 50;
-            Transcription.Streaming.Segmenter.HangoverMinMs = 50;
-            Transcription.Streaming.Segmenter.HangoverRampStartMs = 50;
-            Transcription.Streaming.Segmenter.HangoverRampEndMs = 50;
-            Transcription.Streaming.Segmenter.MarginMs = 0;
-            Transcription.Streaming.MinSpeechMs = 250;
+            Transcription.Streaming.Segmenter.CutSilenceMs = SegmenterSettings.MinCutSilenceMs;
         }
 
         public TranscriptionSettings Transcription { get; } = new();
         public CaptureSettings Audio { get; } = new();
         public TelemetrySettings Telemetry { get; } = new();
-        // Deckle ships no rewrite profile: the tests that rewrite use these two.
         public LlmSettings Llm { get; } = new()
         {
             Profiles =
@@ -844,21 +788,43 @@ public sealed class LiveTranscriptionPipelineTests
     internal sealed class ScriptedMicrophoneCapture : IMicrophoneCapture
     {
         private const int FrameSamples = 800;
+
+        internal const int UtteranceSamples = 512 + 16 * FrameSamples + SpeechSegmenter.CutMarginMs * 16;
+
+        internal static int TakeSamples(int utteranceCount)
+            => utteranceCount == 0 ? 0 : (utteranceCount * (5_600 + 800) + 5_600) * 16;
+
+        internal static float[] TakeAudio(int utteranceCount)
+        {
+            var audio = new List<float>();
+            for (int utterance = 0; utterance < utteranceCount; utterance++)
+            {
+                audio.AddRange(new float[5_600 * 16]);
+                audio.AddRange(Enumerable.Repeat(0.1f, 800 * 16));
+            }
+            if (utteranceCount > 0)
+                audio.AddRange(new float[5_600 * 16]);
+            return audio.ToArray();
+        }
+
         private readonly int _utteranceCount;
         private readonly CaptureOutcome _outcome;
         private readonly bool _lowAudioAfterStart;
+        private readonly int _pauseFrames;
+        private readonly int _voiceFrames;
 
-        // lowAudioAfterStart makes the fake raise LowAudioDetected once, right
-        // after the capture starts: the mic the real capture reports as heard
-        // too quiet in its first seconds.
         public ScriptedMicrophoneCapture(
             int utteranceCount,
             CaptureOutcome outcome = CaptureOutcome.Completed,
-            bool lowAudioAfterStart = false)
+            bool lowAudioAfterStart = false,
+            int pauseMs = 5_600,
+            int voiceMs = 800)
         {
             _utteranceCount = utteranceCount;
             _outcome = outcome;
             _lowAudioAfterStart = lowAudioAfterStart;
+            _pauseFrames = pauseMs / 50;
+            _voiceFrames = voiceMs / 50;
         }
 
         public event Action<float>? AudioLevel { add { } remove { } }
@@ -866,19 +832,13 @@ public sealed class LiveTranscriptionPipelineTests
         public event Action? CaptureStarted;
         public event Action? LowAudioDetected;
 
-        // The token the engine handed to Record, and the moment the fake saw it
-        // fire (Stopwatch timestamp), so a test can tell when capture stopped.
         public CancellationToken RecordToken { get; private set; }
         public long StopObservedTimestamp { get; private set; }
 
-        // StopObserved completes when the capture sees its token fire. When
-        // HoldAfterStop is set, Record then waits for it before it returns: the
-        // take stays stopping, so a test can press while the engine ends it.
         public TaskCompletionSource StopObserved { get; } = new(
             TaskCreationOptions.RunContinuationsAsynchronously);
         public ManualResetEventSlim? HoldAfterStop { get; init; }
 
-        // Set to make the next probes fail the way an unplugged microphone does.
         public bool ProbeFails { get; set; }
 
         public ProbeResult Probe(string endpointId) => ProbeFails
@@ -894,20 +854,23 @@ public sealed class LiveTranscriptionPipelineTests
             if (_lowAudioAfterStart)
                 LowAudioDetected?.Invoke();
             var captured = new List<float>();
-            for (int utterance = 0; utterance < _utteranceCount; utterance++)
+            void Emit(float level, int frames)
             {
-                for (int frameIndex = 0; frameIndex < 6; frameIndex++)
+                for (int frameIndex = 0; frameIndex < frames; frameIndex++)
                 {
                     var samples = new float[FrameSamples];
-                    Array.Fill(samples, 0.1f);
+                    Array.Fill(samples, level);
                     captured.AddRange(samples);
-                    Frame?.Invoke(new CaptureFrame(samples, 0.1f));
+                    Frame?.Invoke(new CaptureFrame(samples, level));
                 }
-
-                var silence = new float[FrameSamples];
-                captured.AddRange(silence);
-                Frame?.Invoke(new CaptureFrame(silence, 0f));
             }
+            for (int utterance = 0; utterance < _utteranceCount; utterance++)
+            {
+                Emit(0f, _pauseFrames);
+                Emit(0.1f, _voiceFrames);
+            }
+            if (_utteranceCount > 0)
+                Emit(0f, _pauseFrames);
 
             if (!cancellationToken.WaitHandle.WaitOne(TimeSpan.FromSeconds(5)))
                 throw new TimeoutException("The scripted live capture was not stopped.");
@@ -926,9 +889,6 @@ public sealed class LiveTranscriptionPipelineTests
         public void Dispose() { }
     }
 
-    // The engine's test inference opens every take, so the first scripted call
-    // is always that one, whether the model was loaded or not; the utterances
-    // follow. Its text never reaches the take.
     internal const string TestInference = "test inference";
 
     internal sealed class SequencedBackend : IAsrBackend
@@ -943,8 +903,6 @@ public sealed class LiveTranscriptionPipelineTests
         private int _maxConcurrentCalls;
         private volatile bool _modelLoaded;
 
-        // The engine's test inference takes the first text, loaded model or not;
-        // a backend created without a loaded model also makes it load first.
         public SequencedBackend(
             IReadOnlyList<string> texts,
             bool modelLoaded = true,
@@ -957,15 +915,10 @@ public sealed class LiveTranscriptionPipelineTests
             _loadFails = loadFails;
         }
 
-        // The model never loads, as when the file is gone or the GPU refuses.
         private readonly bool _loadFails;
 
-        // When set, call i reports this segment instead of a perfect one.
         private readonly IReadOnlyList<TranscriptionSegment>? _scriptedSegments;
 
-        // When set, the model load waits for it before it answers, so a test
-        // decides whether a press lands before or after the load's result.
-        // LoadEntered completes once the engine has asked for the load.
         public ManualResetEventSlim? HoldLoad { get; init; }
         public TaskCompletionSource LoadEntered { get; } = new(
             TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1042,11 +995,8 @@ public sealed class LiveTranscriptionPipelineTests
         public int WriteCount => Volatile.Read(ref _writeCount);
         public string? Text { get; private set; }
 
-        // What the next writes answer: Success, or a refusal the way Windows
-        // gives one. A refused write is still counted, and still recorded.
         public ClipboardWriteStatus Status { get; set; } = ClipboardWriteStatus.Success;
 
-        // Every text written, in order.
         public string[] Texts => _texts.ToArray();
 
         public ClipboardWriteResult TryWriteText(string text)

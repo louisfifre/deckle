@@ -1,17 +1,11 @@
 using System.Text.Json;
 using Deckle.Browser.Views;
+using Deckle.Diagnostics;
 using Deckle.Hosting.SelfCheck;
 using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
 
 namespace Deckle.Browser.App;
 
-// The history between windows, on local pages only. The main window visits A,
-// a private window (kept in memory, never written) visits B and is closed, the
-// main window visits C. Then the main window writes its history now and the file
-// and the suggestions must hold A and C and not B.
-//
-// Ctrl+Shift+N is a key, and no real key is pressed here: the private window is
-// made by the code the shortcut runs (new BrowserWindow(true)), shown off screen.
 internal static class HistoryWalk
 {
     private const string Host = "browser.test";
@@ -53,7 +47,7 @@ internal static class HistoryWalk
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
-            detail = ex.GetType().Name;
+            detail = ExceptionTypeName.Of(ex);
         }
 
         bool a = urls.Any(u => u.EndsWith("hist-a.html", StringComparison.Ordinal));

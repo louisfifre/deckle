@@ -6,20 +6,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Catalog;
 
-// Draws one IconChoice: the symbol in its tint, or, with the background on,
-// the symbol on a square of its tint (as drawn for specs/folders/deckle-folders.md: the
-// background is always a square). Wherever a chosen icon shows, the pane of
-// added folders, the address bar, the picker's own tiles, it is this view,
-// so all of them draw it alike.
-//
-// BoxSize is the side of the square the view takes either way: the symbol
-// alone fills most of it, the symbol on its square is smaller so the square
-// keeps a margin around it, and both weigh the same in a row of icons.
-//
-// The tints are not theme resources (IconTintPalette), so the view redraws
-// itself when its theme changes or Windows' accent colour does.
-//
-// It is decoration: whatever holds it says the name to a screen reader.
 public sealed partial class IconChoiceView : UserControl
 {
     private const double GlyphShare = 0.8;

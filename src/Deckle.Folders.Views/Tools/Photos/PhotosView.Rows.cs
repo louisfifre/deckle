@@ -7,27 +7,12 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Folders.Views;
 
-// The bar's View in Media (spec, "Moving among folders" 5 and 7): the gallery
-// of tiles is today's gallery; the list and the large rows show the same photos
-// and videos as rows, the file tool's own (FileRowTemplates, one template for
-// both tools), with the properties the person chose for each view
-// (ViewProperties, kept for every folder and every mode). The marks, the menus,
-// the selection, the large view and its strip work from a row as from a tile.
-//
-// One display holds the items at a time, as the file tool's does: the others
-// have no items source, so only the shown one realizes containers. The
-// selection goes from one display to the next with the person's view.
 internal sealed partial class PhotosView
 {
-    // The gallery until the bar says otherwise: Media's own first view.
     private FileListDisplay _display = FileListDisplay.Gallery;
 
-    // The photos by path, for the row a display of rows hands back.
     private Dictionary<string, PhotoTile> _byPath = new(FolderPaths.Comparer);
 
-    // The bar's View as it stood before Media took the gallery, when the person
-    // had not chosen one: given back when Media is left, so the file tool, which
-    // starts on the list, keeps its own.
     private FileListDisplay? _barBefore;
 
     internal FileListDisplay Display => _display;
@@ -41,9 +26,6 @@ internal sealed partial class PhotosView
 
     private FrameworkElement ShownHost => _display == FileListDisplay.Gallery ? Gallery : RowsHost;
 
-    // The display the bar asks for. Until the person has chosen a View, the bar
-    // starts on the list, and Media keeps the gallery it always showed and says
-    // so in the bar; choosing a View, in any mode, is followed here.
     private void FollowBar()
     {
         FileListDisplay wanted = _host.Display;
@@ -61,9 +43,6 @@ internal sealed partial class PhotosView
         _barBefore = null;
     }
 
-    // The same folder in another display: the photos move to its control with
-    // their whole selection, scrolled to the last one, and the panel is left as
-    // it is, since what is selected has not changed.
     internal void ShowDisplay(FileListDisplay display)
     {
         _host.SetDisplayShown(display);
@@ -84,7 +63,6 @@ internal sealed partial class PhotosView
             RowsHeader.Visibility = display == FileListDisplay.List ? Visibility.Visible : Visibility.Collapsed;
             MediaRows.Visibility = display == FileListDisplay.List ? Visibility.Visible : Visibility.Collapsed;
             MediaLargeRows.Visibility = display == FileListDisplay.LargeRows ? Visibility.Visible : Visibility.Collapsed;
-            // A photo seen large keeps the place; the display shows when it is left.
             ShownHost.Visibility = _largeTile is null ? Visibility.Visible : Visibility.Collapsed;
             ApplyArrangement();
             foreach (PhotoTile tile in selected.Where(_tiles.Contains)) AddToSelection(tile);
@@ -96,9 +74,6 @@ internal sealed partial class PhotosView
         }
     }
 
-    // ── The selection and the containers, whichever display holds the items ──
-
-    // The photo a tile or a row of a display stands for.
     private PhotoTile? TileOf(object? item) => item switch
     {
         PhotoTile tile => tile,
@@ -116,20 +91,14 @@ internal sealed partial class PhotosView
 
     private DependencyObject? ContainerOf(PhotoTile tile) => Shown.ContainerFromItem(ItemOf(tile));
 
-    // ── The properties the person chose, as in the file tool ────────────────
-
-    // The columns after Name that the list shows now, and the ids of the large
-    // rows' line.
     private IReadOnlyList<ListColumn> _columns = [];
     private IReadOnlyList<string> _largeIds = [];
     private IReadOnlyList<string> _listIds = [ViewPropertyId.Name];
 
-    // The rows a display has realized a container for.
     private readonly HashSet<FileRow> _realized = [];
 
     public IReadOnlyList<ListColumn> ColumnsNow => _columns;
 
-    // Listens while the view is in the window: the choice belongs to the process.
     private void WatchViewProperties()
     {
         Loaded += (_, _) =>
@@ -143,8 +112,6 @@ internal sealed partial class PhotosView
 
     private void OnViewPropertiesChanged(PropertyView view) => DispatcherQueue.TryEnqueue(SyncViewProperties);
 
-    // Reads the choice again and brings the headings, the cells and the lines
-    // to it; a choice that is the one shown changes nothing.
     internal void SyncViewProperties()
     {
         ViewProperties choice = FoldersToolCatalog.ViewProperties;
@@ -182,8 +149,6 @@ internal sealed partial class PhotosView
         if (ShowsStoredProperty()) FileRowStored.Ensure(row);
     }
 
-    // A right click, the menu key or Shift+F10 on the headings: the menu that
-    // lists every property, as in the file tool.
     private void OnRowsHeaderContextRequested(UIElement sender, ContextRequestedEventArgs e)
     {
         MenuFlyout menu = ListColumn.BuildMenu(ChooseListProperty);
@@ -201,8 +166,6 @@ internal sealed partial class PhotosView
         else choice.Remove(PropertyView.List, id);
         SyncViewProperties();
     }
-
-    // ── Pictures and cells, when a container is realized ──────────────────
 
     private const double ListIconCell = 16;
     private const double LargeIconCell = 32;

@@ -1,20 +1,11 @@
 namespace Deckle.Folders;
 
-// The project the self-check shows the map on, written under the sample folder
-// (SampleFolder) in Projets\carnet, close to the one boards 12.8a to 12.8c
-// draw: two context files, two skills, two MCP servers, scripts and the
-// standard files of a repository, citing one another so the panel's graph
-// has links both ways and more than four to count as "+N". Made from nothing
-// and dated, so two runs photograph the same thing. Kept apart from
-// SampleFolder so the tools built in parallel each add their own part.
 public static class MapSampleFolder
 {
     public const string RelativePath = @"Projets\carnet";
 
     private static readonly DateTime Base = new(2026, 11, 9, 18, 0, 0, DateTimeKind.Local);
 
-    // Writes <sampleRoot>\Projets\carnet, replacing what a previous run left,
-    // and returns its path.
     public static string Create(string sampleRoot)
     {
         string root = Path.Combine(sampleRoot, RelativePath);

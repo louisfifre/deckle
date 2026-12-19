@@ -3,9 +3,6 @@ using System.Text.Json;
 
 namespace Deckle.Browser.App;
 
-// The walk's checks written as data: one JSON line per check in checks.jsonl of
-// the output folder, for the scoring of a run to read. The detail holds counts
-// only, never an address or a page title.
 internal static class WalkChecks
 {
     public const string FileName = "checks.jsonl";

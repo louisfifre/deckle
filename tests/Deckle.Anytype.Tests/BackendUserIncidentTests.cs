@@ -6,9 +6,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The tray shows a backend that Deckle cannot bring back on its own, from the
-// point the log marks it (a failing streak, a give-up, a held port) to the
-// recovery. A backend that comes back within a restart or two shows nothing.
 [Trait("Category", "observability")]
 [Collection(AnytypeUserIncidentCollection.Name)]
 public sealed class BackendUserIncidentTests
@@ -79,7 +76,6 @@ public sealed class BackendUserIncidentTests
             Assert.Equal(BackendStartOutcome.Started, await supervisor.EnsureRunningAsync(Ct));
             first.Exit(1);
             Assert.True(SpinWait.SpinUntil(() => reconciler.Calls == 2, TimeSpan.FromSeconds(10)));
-            // Disposal drains the restart, so whatever it would report is in.
             await supervisor.DisposeAsync();
 
             Assert.Equal(0, Volatile.Read(ref changes));
@@ -121,8 +117,6 @@ public sealed class BackendUserIncidentTests
         Assert.False(IsOpen);
     }
 
-    // ── The bound on the restart ladder ───────────────────────────────────
-
     private static string Field(EventWrittenEventArgs e, string name)
         => Convert.ToString(e.Payload![e.PayloadNames!.IndexOf(name)])!;
 
@@ -159,7 +153,6 @@ public sealed class BackendUserIncidentTests
     {
         UserIncidentRegistry.Instance.Close(UserIncidents.AnytypeBackend);
         using var listener = new TestEventListener("Deckle-Anytype");
-        // The first serve dies, then seven restarts are rejected: eight failures in a row.
         var reconciler = new SequenceBackendReconciler(OneStartThenRejections(7, lastExitCode: 3));
         await using var supervisor = new BackendSupervisor(
             reconciler, new FakeBackendHealth(), new ControlledBackendTime());
@@ -204,8 +197,6 @@ public sealed class BackendUserIncidentTests
     [Trait("Category", "regression")]
     public async Task ABackendThatStartsAndDiesAtOnceIsStoppedByTheSameBound()
     {
-        // Every restart "succeeds", so no failed attempt ever counts: only the
-        // deaths before the stable uptime can end the loop.
         UserIncidentRegistry.Instance.Close(UserIncidents.AnytypeBackend);
         using var listener = new TestEventListener("Deckle-Anytype");
         var results = Enumerable.Range(0, 9)
@@ -234,8 +225,6 @@ public sealed class BackendUserIncidentTests
         using var listener = new TestEventListener("Deckle-Anytype");
         var stable = TimeSpan.FromMinutes(10);
         var serving = new FakeBackendProcess(99, Path.GetFullPath("anytype.exe"));
-        // Seven early deaths, one that lived ten minutes, then early deaths again:
-        // without the reset the ninth start would never be reached.
         var results = Enumerable.Range(0, 7)
             .Select(i => Dead(30 + i))
             .Append(Dead(40, stable))
@@ -268,7 +257,6 @@ public sealed class BackendUserIncidentTests
 
         Assert.False(supervisor.Resume());
         await supervisor.EnsureRunningAsync(Ct);
-        // The reason is the last thing the bound writes, after the flag Resume reads.
         Assert.True(SpinWait.SpinUntil(() => IsExhausted, TimeSpan.FromSeconds(10)));
 
         Assert.True(supervisor.Resume());

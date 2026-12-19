@@ -3,12 +3,9 @@ using Xunit;
 
 namespace Deckle.Transcription.Tests.Lexicon;
 
-// The lexicon as the settings file stores it. Version 0.144 wrote a boost
-// strength the settings no longer carry; such a file must keep its words.
 [Trait("Category", "unit")]
 public sealed class LexiconSettingsFileTests
 {
-    // The options the settings service persists with.
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
@@ -24,5 +21,21 @@ public sealed class LexiconSettingsFileTests
 
         Assert.Equal(["Deckle", "WinUI"], settings.Lexicon.Terms);
         Assert.False(settings.Lexicon.BoostEnabled);
+        Assert.Empty(settings.Lexicon.HeardForms);
+    }
+
+    [Fact]
+    public void HeardFormsAreSavedWithTheirWordAndReadBack()
+    {
+        var settings = new TranscriptionSettings();
+        settings.Lexicon.Terms = ["Deckle", "WinUI"];
+        settings.Lexicon.HeardForms["Deckle"] = ["des cols", "Decal"];
+
+        var reloaded = JsonSerializer.Deserialize<TranscriptionSettings>(
+            JsonSerializer.Serialize(settings, Options), Options)!;
+
+        Assert.Equal(["Deckle", "WinUI"], reloaded.Lexicon.Terms);
+        Assert.Equal(["des cols", "Decal"], reloaded.Lexicon.HeardForms["Deckle"]);
+        Assert.False(reloaded.Lexicon.HeardForms.ContainsKey("WinUI"));
     }
 }

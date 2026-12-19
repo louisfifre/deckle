@@ -3,8 +3,6 @@ using Deckle.Core;
 
 namespace Deckle.Folders.Tests;
 
-// Home and folders in one history: Back and Forward cross both, and removing
-// an added folder leaves Home where it was.
 [Trait("Category", "unit")]
 public sealed class DestinationHistoryTests
 {

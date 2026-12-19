@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// Which rows share one icon, and which pictures are told apart.
 [Trait("Category", "unit")]
 public sealed class FileIconKeyTests
 {
@@ -46,8 +45,6 @@ public sealed class FileIconKeyTests
     [Fact]
     public void AFolderIsKeyedByItsPathWhateverItsName()
     {
-        // A folder named like a file type is still a folder, and can carry a
-        // custom icon of its own (desktop.ini).
         FileIconKey folder = FileIconKey.For(@"C:\Notes\Archive.zip", isFolder: true, 20);
         Assert.True(folder.PerFile);
         Assert.NotEqual(folder, FileIconKey.For(@"C:\Notes\Other.zip", isFolder: true, 20));

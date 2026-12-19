@@ -1,15 +1,9 @@
 namespace Deckle.Browser;
 
-// What the user typed in the address field, turned into the page to open.
 public static class AddressInput
 {
     private static readonly string[] OpenSchemes = ["http", "https", "file", "about"];
 
-    /// <summary>The URI to open for what was typed, or null when nothing was
-    /// typed. An address that names a scheme is kept as it is; a host
-    /// (<c>example.com</c>, <c>localhost:5000/x</c>) opens over https; anything
-    /// else is a search, by the default engine of <paramref name="engines"/>
-    /// (Google when none is given).</summary>
     public static Uri? Resolve(string typed, SearchEngines? engines = null)
     {
         string text = (typed ?? "").Trim();
@@ -31,8 +25,6 @@ public static class AddressInput
         return Uri.TryCreate(text, UriKind.Absolute, out uri);
     }
 
-    // No space, a dot or "localhost", an optional port and path. The host
-    // part is what comes before the first slash, question mark or hash.
     private static bool LooksLikeHost(string text)
     {
         if (text.Any(char.IsWhiteSpace)) return false;

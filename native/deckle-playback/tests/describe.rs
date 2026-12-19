@@ -1,5 +1,3 @@
-//! What `matroska::describe` answers for a file, good or damaged.
-
 mod support;
 
 use std::io::Cursor;
@@ -135,7 +133,6 @@ fn current_language_form_wins_over_the_old_one() {
 
 #[test]
 fn track_that_plays_faster_than_it_stores_answers_the_played_frequency() {
-    // HE-AAC as a film on disk writes it: 24 kHz stored, 48 kHz played.
     let sound = parent(
         AUDIO,
         &[float(SAMPLING_FREQUENCY, 24000.0), float(OUTPUT_SAMPLING_FREQUENCY, 48000.0)],
@@ -161,7 +158,6 @@ fn track_that_plays_as_it_stores_answers_the_stored_frequency() {
 
 #[test]
 fn duration_is_counted_in_the_unit_the_file_names() {
-    // 90 units of one tenth of a second, the scale written after the duration.
     let file = matroska_file(&[
         parent(INFO, &[float(DURATION, 90.0), unsigned(TIMESTAMP_SCALE, 100_000_000)]),
         parent(TRACKS, &[track(1, 2, "A_FLAC", &[])]),
@@ -198,7 +194,6 @@ fn element_it_does_not_know_is_stepped_over() {
 
 #[test]
 fn media_is_never_read() {
-    // The Cluster holds bytes that are not elements: reading into it fails.
     let file = matroska_file(&[
         parent(TRACKS, &[track(1, 2, "A_FLAC", &[])]),
         element(CLUSTER, &[0x00; 64]),
@@ -256,10 +251,9 @@ fn file_cut_short_is_reported_as_damaged() {
 
 #[test]
 fn element_longer_than_its_parent_is_reported_as_damaged() {
-    // A track whose codec name claims more bytes than the track holds.
     let mut entry = unsigned(TRACK_NUMBER, 1);
     entry.extend_from_slice(CODEC_ID);
-    entry.push(0x90); // a size of 16, with only 2 bytes behind it
+    entry.push(0x90);
     entry.extend_from_slice(b"A_");
     let file = matroska_file(&[parent(TRACKS, &[element(TRACK_ENTRY, &entry)])]);
 
@@ -281,20 +275,6 @@ fn file_without_a_track_list_before_its_media_is_reported() {
     assert!(matches!(describe(Cursor::new(file)), Err(Error::TracksNotFound)));
 }
 
-/// A file FFmpeg wrote, read the way ffprobe reads it.
-///
-/// Made with FFmpeg 9.0.2:
-///
-/// ```text
-/// ffmpeg -f lavfi -i "testsrc=d=0.25:s=64x36:r=24" -f lavfi -i "sine=f=440:d=0.25:r=48000" -i line.srt
-///   -map 0:v -map 1:a -map 2:s -c:v ffv1 -c:a flac -sample_fmt s32 -ac 2 -c:s srt
-///   -metadata title="Playback fixture" -metadata:s:a:0 language=fre -metadata:s:a:0 title="Stereo"
-///   -metadata:s:s:0 language=eng -disposition:v:0 default -disposition:a:0 default -disposition:s:0 forced
-///   -fflags +bitexact -flags:v +bitexact -flags:a +bitexact three-tracks.mkv
-/// ```
-///
-/// The expected values are the ones `ffprobe -show_streams -show_format`
-/// printed for that file.
 #[test]
 fn file_written_by_ffmpeg_reads_as_ffprobe_reads_it() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/three-tracks.mkv");

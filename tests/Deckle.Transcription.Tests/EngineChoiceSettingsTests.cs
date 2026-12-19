@@ -4,14 +4,9 @@ using Xunit;
 
 namespace Deckle.Transcription.Tests;
 
-// The engine settings as the settings file stores them. Parakeet is the only
-// engine, so the file carries no engine choice; a file written while Whisper was
-// an option still holds that choice and its Whisper-only values, and must load
-// with every other value intact.
 [Trait("Category", "unit")]
 public sealed class EngineChoiceSettingsTests : IDisposable
 {
-    // The options the settings service persists with.
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
@@ -78,7 +73,7 @@ public sealed class EngineChoiceSettingsTests : IDisposable
               "outputFilters": { "suppressBlank": false },
               "decoding": { "beamSize": 8 },
               "context": { "useContext": false },
-              "streaming": { "strategy": 0, "minSpeechMs": 400 },
+              "streaming": { "strategy": 0, "segmenter": { "cutSilenceMs": 1500 } },
               "lexicon": { "terms": ["Deckle", "WinUI"], "boostEnabled": false }
             }
             """);
@@ -92,7 +87,7 @@ public sealed class EngineChoiceSettingsTests : IDisposable
         Assert.Equal(ParakeetEncoderPrecision.Fp16, loaded.Engine.ParakeetEncoder);
         Assert.False(loaded.Engine.UseGpu);
         Assert.Equal(PipelineStrategyKind.Monolithic, loaded.Streaming.Strategy);
-        Assert.Equal(400, loaded.Streaming.MinSpeechMs);
+        Assert.Equal(1500, loaded.Streaming.Segmenter.CutSilenceMs);
         Assert.Equal(new[] { "Deckle", "WinUI" }, loaded.Lexicon.Terms);
         Assert.False(loaded.Lexicon.BoostEnabled);
     }
@@ -116,5 +111,64 @@ public sealed class EngineChoiceSettingsTests : IDisposable
         Assert.DoesNotContain("ggml-base.bin", rewritten);
         Assert.DoesNotContain("\"language\"", rewritten);
         Assert.Contains("\"useGpu\": false", rewritten);
+    }
+
+    private const string OldSegmenterFile = """
+        {
+          "streaming": {
+            "strategy": 1,
+            "segmenter": {
+              "hangoverMaxMs": 4000,
+              "hangoverMinMs": 900,
+              "hangoverRampStartMs": 12000,
+              "hangoverRampEndMs": 90000,
+              "hangoverCurveX1": 0.8,
+              "hangoverCurveY1": 0.1,
+              "hangoverCurveX2": 0.9,
+              "hangoverCurveY2": 0.2,
+              "marginMs": 175
+            },
+            "speechTrim": { "enabled": false, "threshold": 0.6 },
+            "minSpeechMs": 300
+          }
+        }
+        """;
+
+    [Fact]
+    public void A_file_with_the_old_segmenter_keys_loads_the_two_cut_lengths_at_their_defaults()
+    {
+        string path = Path.Combine(_folder, "settings.json");
+        File.WriteAllText(path, OldSegmenterFile);
+
+        using var store = new JsonSettingsStore<TranscriptionSettings>(
+            path, @"Deckle-Test-EngineChoice-" + Guid.NewGuid().ToString("N"), Options);
+        TranscriptionSettings loaded = store.Current;
+
+        Assert.Equal(PipelineStrategyKind.Streaming, loaded.Streaming.Strategy);
+        Assert.Equal(1_000, loaded.Streaming.Segmenter.CutSilenceMs);
+        Assert.Equal(5_000, loaded.Streaming.Segmenter.ParagraphPauseMs);
+        Assert.Equal(0.6f, loaded.Streaming.SpeechTrim.Threshold);
+    }
+
+    [Fact]
+    public void The_next_save_of_an_old_file_drops_the_old_segmenter_keys()
+    {
+        string path = Path.Combine(_folder, "settings.json");
+        File.WriteAllText(path, OldSegmenterFile);
+
+        using (var store = new JsonSettingsStore<TranscriptionSettings>(
+            path, @"Deckle-Test-EngineChoice-" + Guid.NewGuid().ToString("N"), Options))
+        {
+            store.Flush();
+        }
+
+        string rewritten = File.ReadAllText(path);
+        Assert.Contains("\"segmenter\"", rewritten);
+        Assert.Contains("\"cutSilenceMs\": 1000", rewritten);
+        Assert.Contains("\"paragraphPauseMs\": 5000", rewritten);
+        Assert.DoesNotContain("hangover", rewritten, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("marginMs", rewritten);
+        Assert.DoesNotContain("minSpeechMs", rewritten);
+        Assert.DoesNotContain("\"enabled\"", rewritten);
     }
 }

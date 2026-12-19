@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Audio.Tests;
 
-// Pins how a capture error code is printed, read and weighed: HRESULTs in hex,
-// PortAudio errors in decimal, the three-way classification, and which
-// failures end the walk down the fallback modes.
 public class CaptureErrorsTests
 {
     [Fact]

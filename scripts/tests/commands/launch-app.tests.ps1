@@ -6,10 +6,6 @@ function Assert-True([bool]$Condition, [string]$Case) {
     if (-not $Condition) { throw "${Case}: condition was false" }
 }
 
-# Regression: launch-app.ps1 -App folders with no Release build ended on
-# "ScriptHalted": the trap re-raised with a bare throw, which hides the real
-# message. The executable is also resolved before the running app is stopped,
-# so this run, on an empty target, stops no process.
 $target = Join-Path ([IO.Path]::GetTempPath()) "deckle-launch-app-$([guid]::NewGuid())"
 try {
     $null = New-Item -ItemType Directory -Path $target

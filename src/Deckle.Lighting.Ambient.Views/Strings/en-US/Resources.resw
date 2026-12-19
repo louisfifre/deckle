@@ -378,6 +378,12 @@
     <value>Live preview</value>
   </data>
 
+  <!-- The Live preview link on the Behaviour and Fine tuning titles
+       (AmbientPage, Loc.GetFrom): its words and its accessible name. -->
+  <data name="AmbientPreviewLink" xml:space="preserve">
+    <value>Live preview</value>
+  </data>
+
   <!-- AmbientPreviewCard (x:Uid). The block's empty text shows only
        when no display can be read; otherwise the stage shows the display's frame. -->
   <data name="AmbientPreviewBlock.EmptyHeader" xml:space="preserve">
@@ -508,5 +514,23 @@
   </data>
   <data name="SettingsModuleNavLabel" xml:space="preserve">
     <value>Ambient Light</value>
+  </data>
+  <data name="AmbientTuningProfileSaveButton.Content" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="AmbientTuningProfileSaveButton.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Save the current tuning as a profile</value>
+  </data>
+  <data name="AmbientTuningProfileNamePlaceholder" xml:space="preserve">
+    <value>Profile name</value>
+  </data>
+  <data name="AmbientTuningProfileDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="AmbientTuningProfileReplaceTitle" xml:space="preserve">
+    <value>Replace your current tuning?</value>
+  </data>
+  <data name="AmbientTuningProfileReplaceBody" xml:space="preserve">
+    <value>Your current tuning is not saved in a profile and will be lost.</value>
   </data>
 </root>

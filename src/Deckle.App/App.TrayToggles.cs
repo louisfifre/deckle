@@ -10,9 +10,6 @@ using Deckle.Localization;
 
 namespace Deckle.App;
 
-// Each switch only flips and saves the module's Enabled flag; the module's own
-// settings observer starts or stops it, exactly as from its Settings page. Ids
-// name the switch in logs and stay stable.
 public partial class App
 {
     private static IReadOnlyList<TrayToggle> BuildTrayToggles(StartupContext context)
@@ -49,7 +46,6 @@ public partial class App
                 }));
         }
 
-        // Always composed, so its switch is always offered.
         toggles.Add(new(
             "taskbar-cover",
             Loc.Get("TrayMenu_TaskbarCover"),
@@ -78,8 +74,6 @@ public partial class App
 
         if (context.RewritePresent)
         {
-            // "Rewrite dictations", the first switch of the Rewriting page:
-            // the page has no master switch any more (2026-12-11).
             toggles.Add(new(
                 "rewrite",
                 Loc.Get("TrayMenu_Rewrite"),
@@ -96,9 +90,6 @@ public partial class App
         return toggles;
     }
 
-    // Ambient Light in a group of its own, after the background switches: a
-    // visual thing one launches, not a setting left on (Louis, 2026-10-14);
-    // the actions follow it at the bottom of the menu.
     private static IReadOnlyList<TrayToggle> BuildTrayFooterToggles(StartupContext context)
     {
         if (!context.AmbientPresent)

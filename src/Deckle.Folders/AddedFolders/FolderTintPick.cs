@@ -2,12 +2,6 @@ using Deckle.Core;
 
 namespace Deckle.Folders;
 
-// The colour a folder takes when it is added: from the palette the icon
-// picker offers (IconTint, in the order it draws them), the one the fewest
-// added folders wear, the first in palette order on a tie, so that folders
-// added one after another differ until the palette is used up.
-//
-// Pure: it reads the icons of the folders already added.
 public static class FolderTintPick
 {
     private static readonly IconTint[] Palette = Enum.GetValues<IconTint>();

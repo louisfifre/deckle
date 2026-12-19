@@ -12,11 +12,7 @@
 #include "../../log.h"
 #include "../../util.h"
 
-// The rule model, the per-type value conversion and the apply / re-assert /
-// restore cycle follow Windhawk's windows-11-taskbar-styler mod, GPL-3.0, by
-// m417z and the mod authors:
-// https://github.com/ramensoftware/windhawk-mods/blob/main/mods/windows-11-taskbar-styler.wh.cpp
-// See NOTICE.md.
+// Follows Windhawk's windows-11-taskbar-styler mod, GPL-3.0, https://github.com/ramensoftware/windhawk-mods/blob/main/mods/windows-11-taskbar-styler.wh.cpp
 
 namespace
 {
@@ -33,12 +29,11 @@ namespace
     constexpr auto kWaitForUiThread = 3000ms;
     constexpr auto kSettleTime = 10s;
 
-    // One rule of the current document, ready to match.
     struct RuleRuntime
     {
         RuleDefinition definition;
         Selector selector;
-        std::wstring problem;   // why the rule can never apply; empty when it can
+        std::wstring problem;
         std::shared_ptr<OverrideCounters> counters = std::make_shared<OverrideCounters>();
     };
 
@@ -56,7 +51,6 @@ namespace
         std::vector<std::wstring> problems;
     };
 
-    // What the XAML parser made of a rule's property and value, on one UI thread.
     struct Resolved
     {
         wux::DependencyProperty property{ nullptr };
@@ -64,13 +58,12 @@ namespace
         bool shareable = true;
     };
 
-    // One override in force (or waiting for its visual state).
     struct Held
     {
-        void* target = nullptr;     // the element's identity
-        void* property = nullptr;   // the DependencyProperty's identity
+        void* target = nullptr;
+        void* property = nullptr;
         std::shared_ptr<PropertyOverride> override_;
-        wux::VisualStateGroup group{ nullptr };   // the gate of a rule with a visualState
+        wux::VisualStateGroup group{ nullptr };
         winrt::event_token stateToken{};
     };
 
@@ -80,8 +73,6 @@ namespace
         winrt::weak_ref<wux::FrameworkElement> element;
     };
 
-    // Everything the engine keeps about one UI thread. The lists belong to that
-    // thread: only functions running on it may read or change them.
     struct ThreadContext
     {
         DWORD tid = 0;
@@ -154,7 +145,7 @@ namespace deckle::rules
 {
     struct Engine::Impl
     {
-        std::mutex lock;   // the contexts map and `current`
+        std::mutex lock;
         std::map<DWORD, std::unique_ptr<ThreadContext>> contexts;
         std::shared_ptr<const RuleSet> current;
         uint64_t generation = 0;
@@ -163,7 +154,6 @@ namespace deckle::rules
         HANDLE tickerStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
         std::thread ticker;
 
-        // Touched by the ticker and by Apply, under statusLock.
         std::mutex statusLock;
         std::wstring lastStatus;
         Clock::time_point lastStatusAt{};
@@ -209,9 +199,6 @@ namespace deckle::rules
             return result;
         }
 
-        // Runs `work` on the context's thread. With a wait, returns whether it
-        // finished in time; without, whether it was queued. A function that
-        // outlives the wait still runs later, so it must only hold shared state.
         static bool RunOn(ThreadContext& context, std::function<void()> work, std::chrono::milliseconds wait)
         {
             if (GetCurrentThreadId() == context.tid)
@@ -246,8 +233,6 @@ namespace deckle::rules
             if (wait.count() == 0) return true;
             return WaitForSingleObject(signal->event, static_cast<DWORD>(wait.count())) == WAIT_OBJECT_0;
         }
-
-        // ── On a UI thread ────────────────────────────────────────────────
 
         static void Track(ThreadContext& context, wux::FrameworkElement const& element)
         {
@@ -304,12 +289,11 @@ namespace deckle::rules
 
             void* target = Identity(element);
             void* property = winrt::get_abi(resolved.property);
-            if (Find(context, target, property)) return;   // an earlier rule, or this one on an earlier report, holds it
+            if (Find(context, target, property)) return;
 
             wf::IInspectable value = resolved.value;
             if (!resolved.shareable)
             {
-                // A Transform, say, has one parent: each element gets its own.
                 try
                 {
                     std::wstring type = rule.selector.path.back().typeName;
@@ -343,8 +327,6 @@ namespace deckle::rules
             }
             else if (auto group = FindVisualStateGroup(element, rule.selector.path.back().visualStateGroup))
             {
-                // The override waits for the state: it applies when the group
-                // enters it and is given back when the group leaves.
                 std::weak_ptr<PropertyOverride> weak = held.override_;
                 std::wstring wanted = rule.definition.visualState;
                 held.group = group;
@@ -394,7 +376,7 @@ namespace deckle::rules
                     return wf::PropertyValue::CreateString(winrt::hstring(behaviors::FormatClockBlock(*configuration, block)));
                 },
                 set.clockCounters,
-                true);   // Explorer writes the text each minute: the last write is the one to give back
+                true);
             if (held.override_->Apply())
             {
                 Log(LogLevel::Info, L"clock_block_applied", L"The clock text is now written by Deckle",
@@ -435,8 +417,6 @@ namespace deckle::rules
         {
             if (!set.startMenuWidth.enabled) return;
 
-            // The tree reports FrameRoot before its content, so the hold is also
-            // tried when MainMenu (FrameRoot > AnimationRoot > MainMenu) arrives.
             wux::FrameworkElement frameRoot = element;
             if (element.Name() == L"MainMenu")
             {
@@ -534,8 +514,6 @@ namespace deckle::rules
             }
         }
 
-        // ── Status ────────────────────────────────────────────────────────
-
         static const wchar_t* StateOf(const std::wstring& problem, OverrideCounters& counters, bool settled)
         {
             if (!problem.empty()) return L"error";
@@ -544,7 +522,7 @@ namespace deckle::rules
             if (counters.contested > 0) return L"contested";
             if (active > 0) return L"applied";
             if (counters.matched == 0) return settled ? L"never_matched" : L"pending";
-            return L"idle";   // matched, but the element is gone or the visual state is off
+            return L"idle";
         }
 
         static json::JsonObject RuleStatus(std::wstring_view id, const std::wstring& problem, OverrideCounters& counters, bool settled)
@@ -608,8 +586,6 @@ namespace deckle::rules
             deckle::Channel::Instance().Post(deckle::util::ToUtf8(text));
         }
 
-        // ── The timer thread ──────────────────────────────────────────────
-
         void TickerMain()
         {
             while (WaitForSingleObject(tickerStop, 500) == WAIT_TIMEOUT)
@@ -618,8 +594,6 @@ namespace deckle::rules
                 {
                     const auto now = Clock::now();
 
-                    // Parked too: the watcher keeps reporting elements while no
-                    // document is in force, and the dead ones must still go.
                     if (now - lastPrune >= 5s)
                     {
                         lastPrune = now;
@@ -632,9 +606,6 @@ namespace deckle::rules
                     auto set = Current();
                     if (!set) continue;
 
-                    // The clock: rewrite the text when the minute changes, and
-                    // every 30 s regardless, in case a write of Explorer's
-                    // slipped past the property callback.
                     if (set->clock && set->clock->enabled)
                     {
                         const int64_t minute = behaviors::CurrentMinute();
@@ -660,8 +631,6 @@ namespace deckle::rules
 
     Engine& Engine::Instance()
     {
-        // Leaked on purpose, like the channel: a static destroyed at explorer's
-        // exit could run after this DLL is gone.
         static Engine* instance = new Engine();
         return *instance;
     }

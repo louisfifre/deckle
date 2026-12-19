@@ -1,5 +1,3 @@
-# Generic tracked-file inventory used by targeted repository scans.
-
 Set-StrictMode -Version Latest
 
 Import-Module (Join-Path $PSScriptRoot 'source-metrics.psm1') -Force

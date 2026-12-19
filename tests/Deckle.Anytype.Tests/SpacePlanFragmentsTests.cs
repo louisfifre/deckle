@@ -6,7 +6,6 @@ namespace Deckle.Anytype.Tests;
 [Trait("Category", "unit")]
 public class SpacePlanFragmentsTests
 {
-    // The `properties` array a space read through the reader gives.
     private static JsonArray SpaceProperties() => new()
     {
         new JsonObject { ["key"] = "kind", ["name"] = "Kind", ["format"] = "select", ["tags"] = new JsonArray { new JsonObject { ["name"] = "A", ["color"] = "red" } } },
@@ -42,13 +41,10 @@ public class SpacePlanFragmentsTests
         JsonObject type = plan["types"]!.AsArray().Single()!.AsObject();
         Assert.Equal(["owner", "kind"], type["properties"]!.AsArray().Select(p => p!.GetValue<string>()));
         Assert.Empty(type["panel"]!["hidden"]!.AsArray());
-        // The fragment passes the plan validator: nothing in the panel is outside the properties.
         Assert.Empty(SpacePlanValidator.Validate(SpacePlan.Parse(plan)));
     }
 
-    // Measured on a live space: a type created without a panel holds its own
-    // properties in the regular section, in the order they were declared, so the
-    // fragment states only that order and leaves the panel to Anytype's default.
+    // A type created without a panel holds its properties in the regular section, in declared order.
     [Fact]
     public void ForType_WithoutAPanelKeepsTheDeclaredOrderInTheRegularSection()
     {
@@ -94,7 +90,6 @@ public class SpacePlanFragmentsTests
     [Fact]
     public void ForType_LetsAPropertyEveryRenamedOrSystemSpaceShipsThrough()
     {
-        // `description` ships with every space and a plan never declares it; `status` is declared by the space.
         JsonObject plan = SpacePlanFragments.ForType(SpaceProperties(), Args(
             """{"key":"recipe","name":"Recette","properties":["description","status"]}"""));
         Assert.Equal(["status"], plan["properties"]!.AsArray().Select(p => p!["key"]!.GetValue<string>()));

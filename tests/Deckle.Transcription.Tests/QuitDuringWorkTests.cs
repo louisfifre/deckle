@@ -5,12 +5,6 @@ using static Deckle.Transcription.Tests.LiveTranscriptionPipelineTests;
 
 namespace Deckle.Transcription.Tests;
 
-// What the engine does when the host quits while it is working
-// (TranscriptionEngine.Shutdown.cs). The fakes are the ones of the live
-// pipeline tests; the recovery store is a real file in a temporary directory.
-//
-// In the observability collection because the engine writes Whisp events and
-// the take-log tests listen to the provider process-wide.
 [Collection(OperationalObservabilityCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class QuitDuringWorkTests : IDisposable
@@ -34,7 +28,8 @@ public sealed class QuitDuringWorkTests : IDisposable
             new StreamingHost(),
             backend,
             new ScriptedMicrophoneCapture(utteranceCount: 2),
-            clipboard);
+            clipboard,
+            voiceJudges: TestVoiceJudges.AnySound);
         var outcomes = new List<TranscriptionOutcome>();
         engine.TranscriptionFinished += outcome => { lock (outcomes) outcomes.Add(outcome); };
 
@@ -60,7 +55,8 @@ public sealed class QuitDuringWorkTests : IDisposable
             new StreamingHost(),
             new SequencedBackend([TestInference]),
             new ScriptedMicrophoneCapture(utteranceCount: 0),
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
 
         DrainResult result = await Task.Run(
             () => engine.FinishInFlightWork("test", TimeSpan.FromSeconds(10)), testCancellation);
@@ -68,9 +64,6 @@ public sealed class QuitDuringWorkTests : IDisposable
         Assert.Equal(DrainResult.NothingInFlight, result);
     }
 
-    // The raw copy is the moment the recovery file is allowed to go
-    // (TranscriptionEngine.Recovery.cs). A clipboard that never answers holds
-    // the take before that moment, so the bound passes with the text on disk only.
     [Fact]
     public async Task AQuitPastTheBoundLeavesTheTextInTheRecoveryFile()
     {
@@ -83,7 +76,8 @@ public sealed class QuitDuringWorkTests : IDisposable
             backend,
             new ScriptedMicrophoneCapture(utteranceCount: 2),
             clipboard,
-            recovery: recovery);
+            recovery: recovery,
+            voiceJudges: TestVoiceJudges.AnySound);
 
         Assert.Equal(ToggleResult.Started, engine.RequestToggle());
         await backend.AllCallsCompleted.Task.WaitAsync(TimeSpan.FromSeconds(5), testCancellation);
@@ -100,7 +94,6 @@ public sealed class QuitDuringWorkTests : IDisposable
         }
         finally
         {
-            // Lets the stuck worker finish, so that the Dispose of `using` joins it.
             clipboard.Release();
         }
     }
@@ -113,7 +106,8 @@ public sealed class QuitDuringWorkTests : IDisposable
             new StreamingHost(),
             new SequencedBackend([TestInference]),
             new ScriptedMicrophoneCapture(utteranceCount: 0),
-            new RecordingClipboardWriter());
+            new RecordingClipboardWriter(),
+            voiceJudges: TestVoiceJudges.AnySound);
 
         await Task.Run(
             () => engine.FinishInFlightWork("test", TimeSpan.FromSeconds(1)), testCancellation);
@@ -122,7 +116,6 @@ public sealed class QuitDuringWorkTests : IDisposable
         Assert.False(engine.IsBusy);
     }
 
-    // Holds the raw copy until the test releases it.
     private sealed class BlockingClipboardWriter : IClipboardWriter, IDisposable
     {
         private readonly ManualResetEventSlim _gate = new(false);

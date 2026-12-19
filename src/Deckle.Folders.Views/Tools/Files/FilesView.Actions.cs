@@ -3,21 +3,11 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Folders.Views;
 
-// What the file tool asks of Windows for one item, from its menu: open a file
-// in its application, show an item in File Explorer, send it to the Recycle Bin.
-// Each runs off the UI thread, since the shell blocks, and says in a bar
-// above the list what Windows did not do, in a sentence that names the item.
-// What went as asked says nothing, as File Explorer says nothing.
-//
-// The Recycle Bin asks no question first: Windows 11's File Explorer sends
-// an item there without one, and the bin is where it is restored from.
 internal sealed partial class FilesView
 {
     private readonly IRecycleBin _bin;
     private IFileLauncher _launcher;
 
-    // Rows whose item is on its way to the bin, so a second press on the same
-    // row while the shell works asks for nothing more.
     private readonly HashSet<FileRow> _recycling = [];
 
 
@@ -35,8 +25,6 @@ internal sealed partial class FilesView
         Report(row, outcome, "Files_ShowInFolder_Failed_Format");
     }
 
-    // An item gone from its folder leaves the list as well, as File Explorer
-    // drops it on its next look.
     private void Report(FileRow row, LaunchOutcome outcome, string failedKey)
     {
         switch (outcome.Status)
@@ -51,12 +39,6 @@ internal sealed partial class FilesView
         }
     }
 
-    // "Move to Recycle Bin" on one row, and the Delete key on every row
-    // selected, in one call to the bin, which recycles them one by one so a
-    // refusal stops only its own item. A row leaves the list once its item
-    // has left its folder, and leaves the selection and its panel with it; an
-    // item Windows kept keeps its row, and the bar says so: by its name when
-    // it is one, by their number when they are several.
     internal Task RecycleAsync(FileRow row) => RecycleAsync([row]);
 
     internal async Task RecycleAsync(IReadOnlyList<FileRow> rows)
@@ -64,7 +46,6 @@ internal sealed partial class FilesView
         FileRow[] going = [.. rows.Where(_recycling.Add)];
         if (going.Length == 0) return;
         string[] paths = [.. going.Select(r => r.Entry.Path)];
-        // An outcome the bin never gave reads as not done, so its row stays.
         RecycleOutcome[] outcomes = [.. going.Select(_ => new RecycleOutcome(RecycleStatus.NotDone))];
         var clock = System.Diagnostics.Stopwatch.StartNew();
         try
@@ -96,9 +77,6 @@ internal sealed partial class FilesView
 
     private void RemoveRow(FileRow row) => RemoveRows([row]);
 
-    // The keyboard stays in the list: the focus goes to the row that took the
-    // place of the first one removed, or to the new last one, so Delete can
-    // be pressed again on the next item without reaching for the pointer.
     private void RemoveRows(IReadOnlyList<FileRow> rows)
     {
         int index = rows.Select(_rows.IndexOf).Where(i => i >= 0).DefaultIfEmpty(-1).Min();
@@ -117,7 +95,6 @@ internal sealed partial class FilesView
                 while (_rows.Remove(row)) { }
                 _all.Remove(row);
             }
-            // The sections' counts follow: grouped, the items are given again.
             if (_groups is not null) ApplyArrangement(items, [.. selected.Except(rows)]);
         }
         finally
@@ -127,8 +104,6 @@ internal sealed partial class FilesView
         if (selectionChanged) _ = ShowSelectionAsync();
         if (_all.Count == 0) ShowMessage(FoldersText.Get("Files_Empty"));
 
-        // The focus moves the way it came: a key press keeps a keyboard focus,
-        // so the next row shows its actions; a click does not.
         if (focus == FocusState.Unfocused) return;
         FocusState next = focus == FocusState.Keyboard ? FocusState.Keyboard : FocusState.Programmatic;
         int at = Math.Min(index, _rows.Count - 1);
@@ -139,8 +114,6 @@ internal sealed partial class FilesView
         });
     }
 
-    // How the focused element got its focus, when it is inside the element;
-    // Unfocused when the focus is elsewhere.
     private static FocusState FocusWithin(UIElement element)
     {
         if (element.XamlRoot is null) return FocusState.Unfocused;

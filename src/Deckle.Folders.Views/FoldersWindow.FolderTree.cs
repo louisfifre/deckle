@@ -5,23 +5,14 @@ using Deckle.Core;
 
 namespace Deckle.Folders.Views;
 
-// The folder tree of the navigation (spec, Moving among folders 1 and 2): the
-// folders of the added folder the window is in, and only those, nested under
-// a line beneath the added folders, with the folder the window is in marked.
-// A node reads its children when it is expanded, off the UI thread, by the
-// rule the Files tool lists by (FolderListing.ListFolders).
 public sealed partial class FoldersWindow
 {
-    // The added folder the tree shows; null when no tree shows (Home).
     private string? _treeRoot;
     private int _treeRequest;
     private Task _treeShown = Task.CompletedTask;
 
-    // The nodes whose children are being read, so a second ask waits for the
-    // first rather than reading the folder twice.
     private readonly Dictionary<TreeViewNode, Task> _treeLoads = [];
 
-    // Room kept for what the pane draws above and below its items.
     private const double TreePaneReserve = 64;
     private const double TreeMinHeight = 96;
 
@@ -46,9 +37,6 @@ public sealed partial class FoldersWindow
         if (!ReferenceEquals(FolderTree.SelectedNode, node)) FolderTree.SelectedNode = node;
     }
 
-    // Shows the tree of the place's added folder, its ancestors expanded and
-    // the place selected; no place (Home) shows none. A newer call supersedes
-    // an older one.
     private async Task ShowFolderTreeAsync(FolderPlace? place)
     {
         int request = ++_treeRequest;
@@ -83,8 +71,6 @@ public sealed partial class FoldersWindow
             await LoadChildrenAsync(node);
             if (request != _treeRequest) return;
             TreeViewNode? child = node.Children.FirstOrDefault(c => IsTreeNodeOf(c, segment.Path));
-            // A folder the tree leaves out (a hidden one the person typed the
-            // path of) still shows, so the mark is never missing.
             if (child is null)
             {
                 child = NewTreeNode(segment.Name, segment.Path);
@@ -117,8 +103,6 @@ public sealed partial class FoldersWindow
         return load;
     }
 
-    // A folder that cannot be read keeps its node, with no children and the
-    // reason as its tooltip; nothing here throws.
     private async Task ReadChildrenAsync(TreeViewNode node)
     {
         var entry = (FolderTreeEntry)node.Content;
@@ -147,7 +131,6 @@ public sealed partial class FoldersWindow
     private void OnFolderTreeExpanding(TreeView sender, TreeViewExpandingEventArgs args) =>
         _ = LoadChildrenAsync(args.Node);
 
-    // A click on a node goes to that folder as entering it from Files does.
     private void OnFolderTreeItemInvoked(TreeView sender, TreeViewItemInvokedEventArgs args)
     {
         string? path = args.InvokedItem switch
@@ -166,19 +149,14 @@ public sealed partial class FoldersWindow
         return NavigateTo(place.Enter(path));
     }
 
-    // Shown while the pane is open and an added folder is in; the
-    // rail of icons has no room for a tree.
     private void UpdateFolderTreeVisibility()
     {
         FolderTreeHost.Visibility = Nav.IsPaneOpen && _treeRoot is not null ? Visibility.Visible : Visibility.Collapsed;
         DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, ApplyFolderTreeMark);
     }
 
-    // The tree takes the height the added folders above it leave, and scrolls
-    // on its own past it.
     private void FitFolderTreeHeight()
     {
-        // The pinned title line takes its height off the pane too.
         double used = FoldersHeadingLine.Visibility == Visibility.Visible ? FoldersHeadingLine.ActualHeight : 0;
         foreach (object item in Nav.MenuItems)
             if (item is FrameworkElement { Visibility: Visibility.Visible } element) used += element.ActualHeight;
@@ -200,9 +178,6 @@ public sealed partial class FoldersWindow
         return null;
     }
 
-    // The node of that folder expanded as its chevron expands it, and the
-    // names of the folders it then lists; null when the tree holds no such
-    // node (or shows none).
     public async Task<IReadOnlyList<string>?> ExpandFolderTreeForReviewAsync(string path)
     {
         await _treeShown;
@@ -212,8 +187,6 @@ public sealed partial class FoldersWindow
         return [.. node.Children.Select(c => ((FolderTreeEntry)c.Content).Name)];
     }
 
-    // A click on the node of that folder, as the tree takes it. False when the
-    // tree holds no such node.
     public async Task<bool> InvokeFolderTreeForReviewAsync(string path)
     {
         await _treeShown;
@@ -239,8 +212,6 @@ public sealed partial class FoldersWindow
         return overflowing;
     }
 
-    // What the self-check reads: the folder the tree marks, once the tree
-    // has settled; null when no tree shows.
     public async Task<string?> FolderTreeMarkForReviewAsync()
     {
         await _treeShown;

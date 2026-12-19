@@ -2,14 +2,10 @@
 # build output directory, and stop it for scripts that replace the locked
 # artifacts under artifacts\bin\Deckle.App.
 
-# A running Deckle.exe holds its executable and every loaded assembly open, so
-# a build writing into the directory it was launched from cannot replace the
-# outputs that changed. A process whose path cannot be read is not reported.
 function Get-DeckleProcessInDirectory {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)][string]$Directory,
-        # The executable's process name: Deckle, or DeckleMail / DeckleFolders / DeckleMovies / DeckleBrowser.
         [string]$ProcessName = 'Deckle'
     )
 
@@ -24,7 +20,6 @@ function Stop-DeckleProcess {
     [CmdletBinding()]
     param(
         [scriptblock]$WriteEvent = { param([string]$Role, [string]$Message) Write-Host $Message },
-        # Stops the processes of this executable only: the apps of the suite run side by side.
         [string]$ProcessName = 'Deckle',
         [int]$TimeoutSeconds = 10
     )

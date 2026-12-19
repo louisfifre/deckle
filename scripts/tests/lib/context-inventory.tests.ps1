@@ -9,10 +9,8 @@ function Assert-Equal($Expected, $Actual, [string]$Case) {
 
 Assert-Equal 'Automatic instructions' (Get-ContextLoadingMode 'src/Deckle.App/AGENTS.md') 'AGENTS loading mode'
 Assert-Equal 'Automatic instructions' (Get-ContextLoadingMode 'src/Deckle.App/CLAUDE.md') 'CLAUDE loading mode'
-Assert-Equal 'On-demand references' (Get-ContextLoadingMode 'GLOSSARY-MAP.md') 'glossary loading mode'
 Assert-Equal 'AGENTS' (Get-ContextDocumentType 'src/Deckle.App/AGENTS.md') 'AGENTS type'
 Assert-Equal 'CLAUDE' (Get-ContextDocumentType 'src/Deckle.App/CLAUDE.md') 'CLAUDE type'
-Assert-Equal 'Glossary' (Get-ContextDocumentType 'GLOSSARY-MAP.md') 'glossary type'
 Assert-Equal 'Skill' (Get-ContextDocumentType '.agents/skills/winui-app/SKILL.md') 'skill type'
 Assert-Equal 'Skill reference' (Get-ContextDocumentType '.agents/skills/winui-app/references/foundation-setup.md') 'skill reference type'
 Assert-Equal 'ADR' (Get-ContextDocumentType 'docs/adr/0001-decision.md') 'ADR type'

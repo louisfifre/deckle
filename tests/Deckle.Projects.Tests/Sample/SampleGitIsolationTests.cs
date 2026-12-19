@@ -3,20 +3,12 @@ using Xunit;
 
 namespace Deckle.Projects.Tests;
 
-// The tests below change the process's environment, which every git command of
-// every test inherits: they run alone.
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class MachineGitConfigurationCollection
 {
     public const string Name = "machine git configuration";
 }
 
-// The sample world is the same whatever git setup the machine and the calling
-// terminal carry. The self-check's P1 failed from a terminal without the
-// maintainer's GIT_AUTHOR_* variables: his global configuration holds a
-// commit-msg hook that refuses any other author, so the sample's commit was
-// refused, its tags had nothing to point at, and Deckle's sample read "No
-// version yet" with every file uncommitted.
 [Collection(MachineGitConfigurationCollection.Name)]
 [Trait("Category", "regression")]
 public sealed class SampleGitIsolationTests : IDisposable
@@ -38,8 +30,6 @@ public sealed class SampleGitIsolationTests : IDisposable
     {
         Assert.SkipUnless(SampleGit.IsAvailable, "git is not on the PATH");
 
-        // A global configuration with hooks that refuse every commit, and a
-        // terminal whose identity variables name someone else.
         string hostile = _scratch.File(
             "[hook \"refuse-message\"]\n\tevent = commit-msg\n\tcommand = exit 1\n"
             + "[hook \"refuse-commit\"]\n\tevent = pre-commit\n\tcommand = exit 1\n"
@@ -53,7 +43,6 @@ public sealed class SampleGitIsolationTests : IDisposable
 
         ProjectsSample sample = ProjectsSampleWorld.Create(_scratch.Path);
 
-        // Read without the hostile configuration: the reader is not under test.
         foreach ((string name, string? value) in _saved) Environment.SetEnvironmentVariable(name, value);
         string deckle = sample.PathOf(SampleProjectNames.Deckle);
         ProjectReading reading = await new ProjectReader().ReadAsync(deckle, CancellationToken.None);

@@ -6,28 +6,18 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Deckle.Autocorrect.Views;
 
-// ViewModel for AutocorrectPage. Load() seeds the bound state with writes
-// suppressed (_isSyncing), then each user change routes back through the
-// service that owns it.
 public sealed partial class AutocorrectViewModel : ObservableObject
 {
     private bool _isSyncing;
 
-    // Master switch — when off, the engine corrects nothing, in any app.
     [ObservableProperty]
     public partial bool Enabled { get; set; }
 
-    // "Offer to correct a paragraph": the correction runs in the Rewrite module,
-    // and this switch, kept with the Autocorrect settings, says whether it acts.
     [ObservableProperty]
     public partial bool ParagraphCorrection { get; set; }
 
-    // Words the user pulled out of correction's reach, whatever lexicon carried
-    // them.
     public ObservableCollection<AutocorrectExcludedWordRow> ExcludedWords { get; } = new();
 
-    // What the user is typing into the exclusion field. Not persisted — it
-    // becomes an entry only on the add gesture.
     [ObservableProperty]
     public partial string NewExclusion { get; set; } = string.Empty;
 
@@ -68,10 +58,6 @@ public sealed partial class AutocorrectViewModel : ObservableObject
         AutocorrectSettingsService.Instance.SetParagraphCorrection(value);
     }
 
-    // The service owns the normalization and answers with the form it
-    // registered, so the list shows the stored key rather than what was typed.
-    // Text that cannot name a single word — blank, or several words — clears
-    // the field and adds nothing, with no error message.
     [RelayCommand]
     private void ExcludeWord()
     {

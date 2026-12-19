@@ -1,7 +1,5 @@
 namespace Deckle.Folders.Cli;
 
-// Finds a property by the id or the name an agent gave, and states what the
-// agent may do with it.
 internal static class PropertyLookup
 {
     public static ItemProperty Find(ItemPropertyStore store, string idOrName)

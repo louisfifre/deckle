@@ -7,9 +7,6 @@ namespace Deckle.Vision;
 
 public sealed partial class FrameSampler
 {
-    // The legacy path's textures: the full-size intermediate with its mip
-    // chain, and the grid-sized staging texture. Built at construction on
-    // the legacy path, or on the first frame if the shader path gives up.
     private void CreateLegacyResources()
     {
         if (_intermediateTex != 0) return;
@@ -21,8 +18,6 @@ public sealed partial class FrameSampler
             EventLevel.Verbose,
             (EventKeywords)Keywords.Resource);
         _intermediateTexAcquiredTicks = resourceDetailOpen ? Stopwatch.GetTimestamp() : 0;
-        // size_bytes counts mip 0 only; the full mip chain is about 4/3 of
-        // that.
         if (resourceDetailOpen)
         {
             int bytesPerPixel = _isHdr ? 8 : 4;
@@ -32,7 +27,6 @@ public sealed partial class FrameSampler
         }
 
         _intermediateSrv = CreateIntermediateSrv();
-        // An SRV is a view with no memory of its own: size_bytes 0.
         if (resourceDetailOpen)
         {
             DeckleResourceSource.Log.ResourceAcquired(
@@ -56,7 +50,7 @@ public sealed partial class FrameSampler
         {
             Width             = (uint)_sourceWidth,
             Height            = (uint)_sourceHeight,
-            MipLevels         = 0,           // 0 = full mip chain
+            MipLevels         = 0,
             ArraySize         = 1,
             Format            = _dxgiFormat,
             SampleDescCount   = 1,
@@ -82,8 +76,6 @@ public sealed partial class FrameSampler
 
     private nint CreateIntermediateSrv()
     {
-        // null SRV desc → SRV inherits the texture's format and full
-        // mip chain. Sufficient for GenerateMips.
         unsafe
         {
             var deviceVtbl = *(nint**)_d3dDevice;
@@ -139,15 +131,11 @@ public sealed partial class FrameSampler
                 EventLevel.Verbose,
                 (EventKeywords)Keywords.Resource);
 
-            // Only the sampler's own resources are traced; the device and
-            // context are references to the capture service's device.
             if (_intermediateSrv != 0)
             {
                 long h = resourceDetailOpen ? (long)_intermediateSrv : 0;
                 Marshal.Release(_intermediateSrv);
                 _intermediateSrv = 0;
-                // The SRV has no stamp of its own: the texture's stamp tells
-                // whether its acquire was traced, and its age is logged as 0.
                 if (resourceDetailOpen && _intermediateTexAcquiredTicks != 0)
                     DeckleResourceSource.Log.ResourceReleased(
                         "dxgi-resource", h, 0, "frame-sampler");

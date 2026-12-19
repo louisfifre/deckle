@@ -1,22 +1,10 @@
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
+using Deckle.Diagnostics;
 
 namespace Deckle.Anytype;
 
-// The delete's second validation, carried between two processes. The gateway
-// runs the MCP gestures but cannot show a toast; the resident app can. The
-// gateway asks over a named pipe restricted to the current user, the app asks
-// the person and answers. One request and one answer per connection, each a
-// single JSON line.
-//
-// The trust boundary stays the one DeletionApproval states: a checkpoint, not a
-// lock. Any process of the same user could answer, as it could click the toast.
-
-// The gateway's side: an IDeletionApproval that asks the resident app. When no
-// app listens (Deckle closed, or an older Deckle without the relay) the delete
-// fails closed with Unavailable, the answer the person already gets when toasts
-// cannot be shown.
 public sealed class PipeDeletionApproval(string pipeName, TimeSpan connectTimeout) : IDeletionApproval
 {
     public PipeDeletionApproval(string pipeName) : this(pipeName, TimeSpan.FromSeconds(2)) { }
@@ -54,17 +42,14 @@ public sealed class PipeDeletionApproval(string pipeName, TimeSpan connectTimeou
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            DeckleAnytypeSource.Log.DeletionApprovalRelayFailed("gateway", step, ex.GetType().Name, ex.Message);
+            DeckleAnytypeSource.Log.DeletionApprovalRelayFailed("gateway", step, ExceptionTypeName.Of(ex), ex.Message);
             return DeletionApprovalOutcome.Unavailable;
         }
     }
 }
 
-// The resident app's side: listens on the pipe and hands each request to the
-// approval that can reach the person (the toast).
 public sealed class DeletionApprovalPipeServer : IAsyncDisposable
 {
-    // A delete waits on a person; a few concurrent asks is already unusual.
     private const int MaxConnections = 4;
 
     private readonly string _pipeName;
@@ -87,9 +72,6 @@ public sealed class DeletionApprovalPipeServer : IAsyncDisposable
         _run = Task.WhenAll(Enumerable.Range(0, MaxConnections).Select(_ => Task.Run(() => ServeAsync(_cts.Token))));
     }
 
-    // Wait before the next listen after consecutive failures: 1 s, doubling to a
-    // 30 s cap. A pipe that cannot be created (another session of the same
-    // machine holds the name) would otherwise spin.
     internal static TimeSpan RetryDelay(int consecutiveFailures) =>
         TimeSpan.FromSeconds(Math.Min(30, 1 << Math.Clamp(consecutiveFailures - 1, 0, 5)));
 
@@ -126,21 +108,16 @@ public sealed class DeletionApprovalPipeServer : IAsyncDisposable
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
             {
-                // A gateway that hung up, or a malformed request: this connection
-                // ends, the listener goes on. A streak of failures is one
-                // incident: only its first is logged, and the retries slow down.
-                // A connection that broke after it was made is not a listen
-                // failure: it logs and listens again at once.
                 if (step != "listen")
                 {
                     failures = 0;
-                    DeckleAnytypeSource.Log.DeletionApprovalRelayFailed("app", step, ex.GetType().Name, ex.Message);
+                    DeckleAnytypeSource.Log.DeletionApprovalRelayFailed("app", step, ExceptionTypeName.Of(ex), ex.Message);
                     continue;
                 }
 
                 failures++;
                 if (failures == 1)
-                    DeckleAnytypeSource.Log.DeletionApprovalRelayFailed("app", step, ex.GetType().Name, ex.Message);
+                    DeckleAnytypeSource.Log.DeletionApprovalRelayFailed("app", step, ExceptionTypeName.Of(ex), ex.Message);
                 try { await Task.Delay(RetryDelay(failures), ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) { return; }
             }
@@ -162,7 +139,6 @@ public sealed class DeletionApprovalPipeServer : IAsyncDisposable
 
 internal static class DeletionApprovalWire
 {
-    // A request is a name, a type key and a count: far below this bound.
     private const int MaxLineBytes = 64 * 1024;
 
     public static async Task WriteLineAsync(Stream stream, string line, CancellationToken ct)
@@ -172,7 +148,6 @@ internal static class DeletionApprovalWire
         await stream.FlushAsync(ct).ConfigureAwait(false);
     }
 
-    // Reads up to the newline. Null when the other side closed first.
     public static async Task<string?> ReadLineAsync(Stream stream, CancellationToken ct)
     {
         var buffer = new MemoryStream();

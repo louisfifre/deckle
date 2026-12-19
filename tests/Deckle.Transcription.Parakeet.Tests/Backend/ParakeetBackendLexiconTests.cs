@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Parakeet.Tests.Backend;
 
-// The lexicon through the backend, on the fake model that says "hello world.".
 [Trait("Category", "unit")]
 public sealed class ParakeetBackendLexiconTests
 {
@@ -55,5 +54,35 @@ public sealed class ParakeetBackendLexiconTests
         using var backend = await LoadedAsync(host);
 
         Assert.Equal("Hello world.", (await backend.TranscribeAsync(Audio(1), null, Ct)).FullText);
+    }
+
+    [Fact]
+    public async Task TheTextAndTheSinkCarryTheWordInPlaceOfItsHeardForm()
+    {
+        var host = new FakeHost();
+        host.Transcription.Lexicon.Terms = ["Halo"];
+        host.Transcription.Lexicon.HeardForms["Halo"] = ["hello"];
+        using var backend = await LoadedAsync(host);
+        var sunk = new List<TranscriptionSegment>();
+
+        TranscriptionResult result = await backend.TranscribeAsync(Audio(1), sunk.Add, Ct);
+
+        Assert.Equal("Halo world.", result.FullText);
+        Assert.Equal("Halo world.", Assert.Single(sunk).Text);
+    }
+
+    [Fact]
+    public async Task AnEditToTheHeardFormsAppliesAtTheNextCall()
+    {
+        var host = new FakeHost();
+        host.Transcription.Lexicon.Terms = ["Halo"];
+        using var backend = await LoadedAsync(host);
+
+        string first = (await backend.TranscribeAsync(Audio(1), null, Ct)).FullText;
+        host.Transcription.Lexicon.HeardForms["Halo"] = ["hello"];
+        string second = (await backend.TranscribeAsync(Audio(1), null, Ct)).FullText;
+
+        Assert.Equal("hello world.", first);
+        Assert.Equal("Halo world.", second);
     }
 }

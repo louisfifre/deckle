@@ -77,9 +77,6 @@ public sealed class AmbientColorSmootherTests
             Assert.InRange(channel, 0f, 1f);
         }
     }
-    // The change threshold acts on the colour the smoothing aims at, not on
-    // the smoothed colour: a slow fade reaches the lights as a glide on every
-    // tick, never as steps of the threshold's size (Louis, 2026-12-06).
     [Fact]
     [Trait("Category", "regression")]
     public void ASlowFadeUnderAThresholdGlidesInsteadOfStepping()

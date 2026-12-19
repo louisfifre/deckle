@@ -8,8 +8,6 @@ namespace Deckle.Input.PrecisionScroll.Tests;
 [Trait("Category", "unit")]
 public sealed class PerceptualBaselineTests
 {
-    // The injector's coordinates are himetric units, 1/100 mm
-    // (PrecisionTouchpadInjector); the fixture states travel in millimetres.
     private const double HimetricPerMillimeter = 100;
 
     public static TheoryData<string> ScenarioNames()
@@ -20,8 +18,6 @@ public sealed class PerceptualBaselineTests
         return names;
     }
 
-    // One case per scenario so a failure names the scenario that drifted instead of
-    // stopping a shared loop at the first one.
     [Theory]
     [MemberData(nameof(ScenarioNames))]
     public void NamedScenarioPreservesItsAcceptedPerceptualContract(string name)

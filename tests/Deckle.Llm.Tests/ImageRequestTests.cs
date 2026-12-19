@@ -6,9 +6,6 @@ using Xunit;
 
 namespace Deckle.Llm.Tests;
 
-// A request that carries an image goes only to a server on this machine.
-// Anything else is refused before a byte is sent: the handler below records
-// every request the engine would have sent, and stays empty.
 [Trait("Category", "unit")]
 public sealed class ImageRequestTests
 {
@@ -141,8 +138,6 @@ public sealed class ImageRequestTests
     public void LoopbackMeansThisMachineOnly(string? endpoint, bool expected) =>
         Assert.Equal(expected, LocalEndpoint.IsLoopback(endpoint));
 
-    // Stands in for the network: records what the engine sends and answers
-    // with a fixed body. Nothing leaves the process.
     sealed class RecordingHandler(string answer = "{}", HttpStatusCode status = HttpStatusCode.OK) : HttpMessageHandler
     {
         public List<(string Url, JsonDocument Body)> Sent { get; } = [];

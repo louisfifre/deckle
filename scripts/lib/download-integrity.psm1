@@ -1,20 +1,6 @@
-# Reads the SHA-256 the C# code pins for each downloaded model and checks a
-# file against one, so a setup script never trusts a download on its size
-# alone. The hashes stay in ParakeetModelCatalog.cs and SileroVadModel.cs,
-# which the app's setup wizard also checks; nothing here keeps a copy of them.
-
 $ErrorActionPreference = 'Stop'
 
 function Get-DeckleParakeetModelFiles {
-    <#
-    .SYNOPSIS
-        The files of the Parakeet model ParakeetModelCatalog.cs pins: path,
-        size, SHA-256 and download URL.
-    .DESCRIPTION
-        Reads the default file list (the FP32 set the wizard downloads), not the
-        optional FP16 encoder. The URL is built from the catalog's repository
-        and revision, the way ParakeetModelFile.Url is.
-    #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$SourcePath
@@ -54,10 +40,6 @@ function Get-DeckleParakeetModelFiles {
 }
 
 function Get-DeckleSileroVadHash {
-    <#
-    .SYNOPSIS
-        The SHA-256 SileroVadModel.cs pins for the Silero VAD model.
-    #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$SourcePath
@@ -76,10 +58,6 @@ function Get-DeckleSileroVadHash {
 }
 
 function Test-DeckleFileSha256 {
-    <#
-    .SYNOPSIS
-        True when the file exists and its SHA-256 equals the expected one.
-    #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$Path,

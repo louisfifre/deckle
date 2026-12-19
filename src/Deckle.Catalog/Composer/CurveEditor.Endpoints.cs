@@ -12,37 +12,16 @@ using Windows.System;
 
 namespace Deckle.Catalog;
 
-// ── CurveEditor: the endpoint handles ─────────────────────────────────────────
-//
-// The two fixed points of the Bézier, (0,0) and (1,1) of the unit square, are
-// where the frame puts its origin and its end. With EndpointLimits set, each
-// gets a handle that moves those frame coordinates: for the cut curve the
-// origin is (ramp start, max wait) and the end (ramp end, min wait), so one
-// handle carries two anchors and dragging the corner is dragging what the
-// drawing shows. The handle is a square, the vector-drawing convention for a
-// point on the curve; the control points stay round, the convention for a
-// handle off it.
-//
-// The gesture rule holds: while a handle is dragged the frame is moved in a
-// copy (_frameDrag) and the plot's data space stays the one the drag started
-// in, so nothing rescales under the pointer; at the release the editor raises
-// FrameCommitted with the moved frame and the owner writes its anchors, then
-// hands back a frame recomputed from them. An arrow key moves one step of the
-// anchor's grain (ten with Shift) and commits at once. CurveEndpointLimits
-// keeps every move on the grain, in the bounds, and the frame drawable.
 public sealed partial class CurveEditor
 {
     private readonly Thumb _originHandle;
     private readonly Thumb _endHandle;
 
-    // The frame an endpoint drag is moving, null when none is in flight.
     private CurveFrame? _frameDrag;
     private Point _endpointPixel;
 
     private CurveEndpointLimits? _endpointLimits;
 
-    // Which frame coordinates the endpoint handles move, and within what; null
-    // (the default) draws no endpoint handle. A plain property, set by the owner.
     public CurveEndpointLimits? EndpointLimits
     {
         get => _endpointLimits;
@@ -53,8 +32,6 @@ public sealed partial class CurveEditor
         }
     }
 
-    // The handles' accessible names ("Ramp start, Max wait"), read by a screen
-    // reader with their values as the item status.
     public string? OriginHandleName
     {
         get => AutomationProperties.GetName(_originHandle);
@@ -67,9 +44,6 @@ public sealed partial class CurveEditor
         set => AutomationProperties.SetName(_endHandle, value ?? string.Empty);
     }
 
-    // Raised at the release of an endpoint drag, or at an arrow key on an
-    // endpoint handle, with the frame the handle asks for. The owner writes the
-    // values it binds to those coordinates and sets Frame back.
     public event EventHandler<CurveFrame>? FrameCommitted;
 
     private Thumb BuildEndpointHandle(bool origin)
@@ -84,9 +58,6 @@ public sealed partial class CurveEditor
             Visibility = Visibility.Collapsed,
         };
 
-        // A 12 px square with slightly rounded corners, the accent fill and the
-        // ring in the base background colour the round handles wear, in the same
-        // 24 px target.
         const string template =
             "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
             "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Thumb'>" +
@@ -120,9 +91,6 @@ public sealed partial class CurveEditor
         PlotRect g = Geometry();
         if (!g.Valid) return;
 
-        // The pointer, unsnapped, kept inside the plot's data space: a bound
-        // beyond the visible axis (a ramp end of 230 s on a 140 s axis) is
-        // reached by releasing, letting the axis grow, and dragging again.
         _endpointPixel = new Point(_endpointPixel.X + e.HorizontalChange, _endpointPixel.Y + e.VerticalChange);
         (double x, double y) = g.ToData(_endpointPixel);
         x = Math.Clamp(x, 0, g.XMax);
@@ -155,8 +123,6 @@ public sealed partial class CurveEditor
         if (moved != Frame) FrameCommitted?.Invoke(this, moved);
     }
 
-    // Each endpoint handle on its point, shown only on an axes plot whose
-    // owner lets that endpoint move; its values as the accessible item status.
     private void PlaceEndpoints(PlotRect g, Point p0, Point p3)
     {
         bool axes = g.Frame.Axes;

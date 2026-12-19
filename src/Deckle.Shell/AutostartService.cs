@@ -1,27 +1,14 @@
 using System;
+using Deckle.Diagnostics;
 using Microsoft.Win32;
 
 namespace Deckle.Shell;
 
-// Autostart through the HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Deckle
-// value, pointing at the current exe. The Run key rather than a scheduled task:
-// HKCU needs no UAC prompt, while a /RL HIGHEST task needs elevation to create,
-// and the Run key is what Windows 11 Settings > Startup apps shows the user.
-//
-// The value name is fixed, so only one install (dev or published) can own
-// autostart. IsEnabled reports ON only for the install the value points at,
-// Disable deletes only its own entry, and Enable always takes over.
-//
-// Registry refusals (machine GPO, corrupted profile) are logged and reported
-// as false, never thrown: the Settings toggle must not crash the UI.
 public static class AutostartService
 {
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ValueName  = "Deckle";
 
-    // The registry is the source of truth, so the default is "not registered":
-    // off. Exposed so the Startup toggle resets to the state a fresh profile
-    // starts from.
     public static bool DefaultEnabled => false;
 
     public static bool IsEnabled()
@@ -34,7 +21,7 @@ public static class AutostartService
         }
         catch (Exception ex)
         {
-            DeckleShellSource.Log.AutostartProbeFailed(ex.GetType().Name, ex.Message);
+            DeckleShellSource.Log.AutostartProbeFailed(ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }
@@ -48,8 +35,6 @@ public static class AutostartService
             return false;
         }
 
-        // Wrap the path in quotes so spaces in the install path don't split
-        // it into arguments when Windows launches the entry.
         string command = $"\"{exePath}\"";
 
         try
@@ -68,7 +53,7 @@ public static class AutostartService
         }
         catch (Exception ex)
         {
-            DeckleShellSource.Log.AutostartEnableFailed(ex.GetType().Name, ex.Message);
+            DeckleShellSource.Log.AutostartEnableFailed(ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }
@@ -93,13 +78,11 @@ public static class AutostartService
         }
         catch (Exception ex)
         {
-            DeckleShellSource.Log.AutostartDisableFailed(ex.GetType().Name, ex.Message);
+            DeckleShellSource.Log.AutostartDisableFailed(ExceptionTypeName.Of(ex), ex.Message);
             return false;
         }
     }
 
-    // Enable writes a quoted path; an unquoted value is tolerated too, and any
-    // arguments are ignored for the ownership comparison.
     private static string? ExtractExePath(string command)
     {
         if (string.IsNullOrWhiteSpace(command)) return null;

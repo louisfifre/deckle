@@ -54,8 +54,6 @@ public sealed class RunMarkerTests : IDisposable
     {
         RunMarker.Begin(_directory, "old", 100, T0);
         RunMarker.End(_directory, "old");
-        // The successor starts before the old process has finished exiting and
-        // the old one ends its own run a second time.
         RunMarker.Begin(_directory, "new", 200, T0.AddSeconds(1));
         RunMarker.End(_directory, "old");
 

@@ -1,9 +1,5 @@
 namespace Deckle.Movies;
 
-// The words of a film's sheet that this logic library says: labels, section
-// titles and the fixed values. This library has no catalog (the resw files
-// live in the views library), so they stand here as English constants; they
-// move to a catalog with the app's localisation.
 public static class SheetLabels
 {
     public const string FileSection = "File";
@@ -26,8 +22,6 @@ public static class SheetLabels
     public const string OutputSamplingFrequency = "Output sampling frequency";
     public const string BitDepth = "Bit depth";
 
-    // What a row says when the file wrote nothing for a value that has no
-    // default: a fact of the file, not a value the format filled in.
     public const string NoneWritten = "None written";
     public const string Yes = "Yes";
     public const string No = "No";

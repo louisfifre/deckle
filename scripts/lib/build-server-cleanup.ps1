@@ -1,5 +1,3 @@
-# .NET build server inspection and shutdown.
-
 function Format-ByteSize {
     param([int64]$Bytes)
     if     ($Bytes -ge 1GB) { '{0:N1} GB' -f ($Bytes / 1GB) }
@@ -8,10 +6,6 @@ function Format-ByteSize {
     else                    { "$Bytes B" }
 }
 
-# Classifies one process from its name and command line. Kept apart from the
-# process listing so the rule is testable on plain strings. A dotnet.exe is a
-# build server only when its command line proves it; it is never guessed,
-# because the same executable also runs the user's own applications.
 function Get-BuildServerKind {
     param(
         [Parameter(Mandatory)][string]$ProcessName,
@@ -35,8 +29,6 @@ function Get-DotnetBuildServerProcesses {
         Get-CimInstance Win32_Process -Filter "Name = 'dotnet.exe' OR Name = 'VBCSCompiler.exe'" |
             ForEach-Object { $commandLines[[int]$_.ProcessId] = [string]$_.CommandLine }
     } catch {
-        # Keep the cleanup usable in restricted shells. Without command lines
-        # VBCSCompiler is still identified, but dotnet.exe is never guessed.
     }
 
     foreach ($process in $processes) {

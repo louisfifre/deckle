@@ -3,7 +3,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// Sizes and dates read as the boards write them.
 [Trait("Category", "unit")]
 public sealed class EntryFormatTests
 {

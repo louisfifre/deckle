@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Browser.App.Tests;
 
-// An EventSource with a duplicate id cannot build its event table, so the
-// whole provider goes silent. This test reads the [Event] attributes the
-// runtime reads and names the clash.
 [Trait("Category", "regression")]
 public sealed class DeckleBrowserAppSourceEventIdTests
 {
@@ -27,8 +24,6 @@ public sealed class DeckleBrowserAppSourceEventIdTests
     }
 }
 
-// Every template of the app's provider follows the shape of its level, as
-// TemplateDoctrine states it.
 [Trait("Category", "observability")]
 public sealed class MessageTemplateDoctrineTests
 {
@@ -39,7 +34,7 @@ public sealed class MessageTemplateDoctrineTests
     [Fact]
     public void EveryTemplateFollowsTheShapeOfItsLevel()
     {
-        IReadOnlyList<string> failures = TemplateDoctrine.Violations([typeof(DeckleBrowserAppSource)], KnownBreaches);
+        IReadOnlyList<string> failures = TemplateDoctrine.Violations([typeof(DeckleBrowserAppSource), typeof(Deckle.Browser.Views.DeckleBrowserViewsSource)], KnownBreaches);
 
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }

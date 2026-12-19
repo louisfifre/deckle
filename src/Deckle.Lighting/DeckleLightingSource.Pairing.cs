@@ -5,8 +5,6 @@ namespace Deckle.Lighting;
 
 public sealed partial class DeckleLightingSource
 {
-    // ── Pairing ─────────────────────────────────────────────────────────
-
     [Event(EvtPairingStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -19,11 +17,11 @@ public sealed partial class DeckleLightingSource
     [Event(EvtPairingStartedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "bridge_ip={0} | timeout_sec={1} | devicetype={2}")]
-    public void PairingStartedDetail(string bridge_ip, int timeout_sec, string devicetype)
+           Message = "bridge_ip={0} | timeout_s={1} | devicetype={2}")]
+    public void PairingStartedDetail(string bridge_ip, int timeout_s, string devicetype)
     {
         if (!IsHueDetailEnabled(Keywords.Lifecycle)) return;
-        WriteEvent(EvtPairingStartedDetail, bridge_ip, timeout_sec, devicetype);
+        WriteEvent(EvtPairingStartedDetail, bridge_ip, timeout_s, devicetype);
     }
 
     [Event(EvtBridgePaired,
@@ -47,8 +45,6 @@ public sealed partial class DeckleLightingSource
     }
 
 
-    // error_type stays a literal: 101 (link button not pressed) is the only
-    // bridge error that keeps the poll going; every other one is rejected.
     [Event(EvtPairingWaiting,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -62,10 +58,10 @@ public sealed partial class DeckleLightingSource
     [Event(EvtPairingRejected,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The Hue bridge refused pairing, so Deckle is not paired\nerror_type={0} | description={1}")]
-    public void PairingRejected(int error_type, string description)
+           Message = "The Hue bridge refused pairing, so Deckle is not paired\nhue_error={0} | description={1}")]
+    public void PairingRejected(int hue_error, string description)
     {
-        if (IsEnabled()) WriteEvent(EvtPairingRejected, error_type, description);
+        if (IsEnabled()) WriteEvent(EvtPairingRejected, hue_error, description);
     }
 
     [Event(EvtPairingTimedOut,

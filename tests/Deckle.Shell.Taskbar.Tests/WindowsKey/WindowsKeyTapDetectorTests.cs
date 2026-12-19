@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// The key sequences that make a Windows key press a lone tap, a shortcut or
-// noise. The detector takes events and returns actions, so each sequence is
-// written as the events a keyboard would raise.
 [Trait("Category", "unit")]
 public sealed class WindowsKeyTapDetectorTests
 {
@@ -46,8 +43,6 @@ public sealed class WindowsKeyTapDetectorTests
         Assert.Equal(WindowsKeyAction.None, Up(LeftWindows));
     }
 
-    // Windows + click: the release must not bring the taskbar forward, and a
-    // click with no Windows key held changes nothing for the next tap.
     [Fact]
     public void AClickWhileTheWindowsKeyIsHeldMakesItAShortcut()
     {
@@ -60,7 +55,6 @@ public sealed class WindowsKeyTapDetectorTests
         Assert.Equal(WindowsKeyAction.FocusTaskbar, Up(LeftWindows));
     }
 
-    // Windows + Shift + S: a modifier is a key like any other.
     [Fact]
     public void AModifierPressedWithTheWindowsKeyMakesItAShortcut()
     {
@@ -73,7 +67,6 @@ public sealed class WindowsKeyTapDetectorTests
     [Fact]
     public void AKeyReleasedAloneInsideTheWindowsPressDoesNotMakeItAShortcut()
     {
-        // A key held before the Windows key, released while it is down.
         Assert.Equal(WindowsKeyAction.SuppressStart, Down(LeftWindows));
         Assert.Equal(WindowsKeyAction.None, Up(KeyE));
         Assert.Equal(WindowsKeyAction.FocusTaskbar, Up(LeftWindows));
@@ -110,8 +103,6 @@ public sealed class WindowsKeyTapDetectorTests
         Assert.Equal(WindowsKeyAction.None, Up(LeftWindows));
     }
 
-    // The tracker's own throwaway key and Windows + T arrive as injected events;
-    // reading them would loop.
     [Fact]
     public void InjectedEventsAreIgnored()
     {
@@ -150,13 +141,11 @@ public sealed class WindowsKeyTapDetectorTests
         Assert.Equal(WindowsKeyAction.None, Up(LeftWindows));
     }
 
-    // Win+L: the lock screen takes the Windows key's release, so the tracker
-    // never sees it. The next press must still be answered.
     [Fact]
     public void AWindowsKeyPressedAfterAShortcutWhoseReleaseWasLostIsANewPress()
     {
         Assert.Equal(WindowsKeyAction.SuppressStart, Down(LeftWindows));
-        Assert.Equal(WindowsKeyAction.None, Down(0x4C)); // L, then the lock screen
+        Assert.Equal(WindowsKeyAction.None, Down(0x4C));
 
         Assert.Equal(WindowsKeyAction.SuppressStart, Down(LeftWindows));
         Assert.Equal(WindowsKeyAction.FocusTaskbar, Up(LeftWindows));

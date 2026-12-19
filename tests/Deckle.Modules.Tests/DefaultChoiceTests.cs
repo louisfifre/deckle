@@ -4,8 +4,6 @@ using Xunit;
 
 namespace Deckle.Modules.Tests;
 
-// What the selector pre-checks for a new person: the modules flagged
-// DefaultSelected plus what they need. Every other module stays selectable.
 [Trait("Category", "unit")]
 public class DefaultChoiceTests
 {

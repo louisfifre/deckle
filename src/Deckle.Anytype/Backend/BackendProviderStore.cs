@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text.Json;
+using Deckle.Diagnostics;
 
 namespace Deckle.Anytype;
 
@@ -9,9 +10,6 @@ internal interface IBackendProviderCatalog
     IReadOnlyList<string> TrustedExecutablePaths();
 }
 
-// Version directories are immutable. Activation is one small replaceable file,
-// so an interrupted provisioning attempt can leave staging behind but can never
-// expose a partially extracted provider as current.
 internal sealed class BackendProviderStore(
     string providerDirectory,
     string legacyDirectory,
@@ -68,18 +66,11 @@ internal sealed class BackendProviderStore(
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             DeckleAnytypeSource.Log.BackendProviderFileOperationFailed(
-                "read_activation", ex.GetType().Name, ex.Message);
+                "read_activation", ExceptionTypeName.Of(ex), ex.Message);
             return null;
         }
     }
 
-    // "Installed" means this exact version is both present and activated. An older
-    // active version, or a legacy executable alone, does not satisfy a newer pin:
-    // the install wizard must still download it. When the pin changes (0.3.6 to
-    // 0.5.0), the new version is extracted to versions/<version> beside the old
-    // one and active.json is repointed in one atomic replace; the old directory
-    // stays, and its executable stays trusted so a backend still running from it
-    // is recognized rather than treated as foreign.
     internal bool IsInstalled(string version) =>
         string.Equals(ActiveVersion(), version, StringComparison.OrdinalIgnoreCase);
 
@@ -177,7 +168,7 @@ internal sealed class BackendProviderStore(
             catch (Exception ex)
             {
                 DeckleAnytypeSource.Log.BackendProviderFileOperationFailed(
-                    "delete_activation_temp", ex.GetType().Name, ex.Message);
+                    "delete_activation_temp", ExceptionTypeName.Of(ex), ex.Message);
             }
         }
     }
@@ -201,9 +192,8 @@ internal sealed class BackendProviderStore(
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            // An unreadable manifest reads as "not provisioned"; this keeps why.
             DeckleAnytypeSource.Log.BackendProviderFileOperationFailed(
-                "read_activation", ex.GetType().Name, ex.Message);
+                "read_activation", ExceptionTypeName.Of(ex), ex.Message);
             return null;
         }
     }
@@ -257,12 +247,11 @@ internal sealed class BackendProviderStore(
 
     private static void TryDelete(string path)
     {
-        // Leftover staging is harmless: activation never points into it.
         try { if (Directory.Exists(path)) Directory.Delete(path, recursive: true); }
         catch (Exception ex)
         {
             DeckleAnytypeSource.Log.BackendProviderFileOperationFailed(
-                "delete_staging", ex.GetType().Name, ex.Message);
+                "delete_staging", ExceptionTypeName.Of(ex), ex.Message);
         }
     }
 

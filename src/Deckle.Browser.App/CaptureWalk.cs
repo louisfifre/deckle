@@ -5,19 +5,8 @@ using Deckle.Hosting.SelfCheck;
 
 namespace Deckle.Browser.App;
 
-// Capturing the page, on a local page taller than the window (the virtual host
-// browser.test mapped to the walk's pages folder; nothing leaves the machine).
-//
-// The save dialog is the window's seam (PickCaptureFile): the walk gives a path
-// of its own output folder, so no dialog shows and no file lands outside it. The
-// walk captures the page to PNG (its height read in the header: the whole page,
-// not the window's part), to WebP (the RIFF/WEBP header) and to PDF (the %PDF
-// header), then presses the capture button through its automation peer and checks
-// a file came. Ctrl+Shift+S is a key and no real key is pressed: the command the
-// shortcut runs (RunShortcut) is what the walk runs, as the other walks say.
 internal static class CaptureWalk
 {
-    /// <summary>The target's name on the command line.</summary>
     public const string Slug = "capture";
 
     private const string Host = "browser.test";
@@ -61,7 +50,6 @@ internal static class CaptureWalk
         {
             double windowHeight = browser.PageHeightForReview;
 
-            // PNG: the file exists and its picture is the whole page, not the window's part.
             string png = Path.Combine(captures, "page.png");
             next = png;
             await browser.CapturePageAsync();
@@ -73,7 +61,6 @@ internal static class CaptureWalk
             Record("png-name-suggested", asked.Count == 1 && asked[0].Length > 0 && asked[0].IndexOfAny(Path.GetInvalidFileNameChars()) < 0,
                 $"{asked.Count} asked");
 
-            // WebP: a RIFF container of the WEBP kind.
             string webp = Path.Combine(captures, "page.webp");
             next = webp;
             await browser.CapturePageAsync();
@@ -81,20 +68,17 @@ internal static class CaptureWalk
             Record("webp", head.Length >= 12 && head.AsSpan(0, 4).SequenceEqual("RIFF"u8) && head.AsSpan(8, 4).SequenceEqual("WEBP"u8),
                 $"{head.Length} bytes read");
 
-            // PDF.
             string pdf = Path.Combine(captures, "page.pdf");
             next = pdf;
             await browser.CapturePageAsync();
             head = ReadHead(pdf, 4);
             Record("pdf", head.Length >= 4 && head.AsSpan(0, 4).SequenceEqual("%PDF"u8), $"{head.Length} bytes read");
 
-            // A cancelled dialog writes nothing.
             string cancelled = Path.Combine(captures, "cancelled.png");
             next = null;
             await browser.CapturePageAsync();
             Record("cancel-writes-nothing", !File.Exists(cancelled) && asked.Count == 4, $"{asked.Count} asked");
 
-            // The button, through its automation peer: a file comes.
             string byButton = Path.Combine(captures, "button.png");
             next = byButton;
             bool invoked = browser.ClickCaptureForReview();
@@ -103,7 +87,6 @@ internal static class CaptureWalk
             Record("button", invoked && File.Exists(byButton) && new FileInfo(byButton).Length > 0,
                 $"invoked={invoked}; {clock.ElapsedMilliseconds} ms");
 
-            // The shortcut's command, via its handler.
             string byKey = Path.Combine(captures, "key.png");
             next = byKey;
             browser.RunShortcut(ShortcutCommand.CapturePage);

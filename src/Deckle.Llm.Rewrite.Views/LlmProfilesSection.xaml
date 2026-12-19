@@ -7,9 +7,6 @@
     xmlns:catalog="using:Deckle.Catalog"
     x:Name="Root">
 
-    <!-- Tag is the search index's scroll-to handle (LabelKey "LlmProfilesSection").
-         No reset: the profiles are the person's own prompts and Deckle ships
-         none to go back to. -->
     <catalog:SettingsSection x:Uid="LlmProfilesBlock"
                              Tag="LlmProfilesSection">
     <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
@@ -20,10 +17,6 @@
             </ItemsRepeater.Layout>
             <ItemsRepeater.ItemTemplate>
                 <DataTemplate x:DataType="vm:ProfileViewModel">
-                    <!-- One card per profile, its chevron leading to the
-                         profile's own page (LlmProfilePage), as Windows 11
-                         Settings lists devices. Tag carries the profile: the
-                         repeater leaves DataContext unset under x:Bind. -->
                     <controls:SettingsCard
                         Header="{x:Bind Name, Mode=OneWay}"
                         Description="{x:Bind Summary, Mode=OneWay}"

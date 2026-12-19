@@ -2,18 +2,7 @@ using System.Text;
 
 namespace Deckle.Orchestration;
 
-// Reads Valve KeyValues text, the format of Steam's libraryfolders.vdf and
-// appmanifest_<appid>.acf files. Pure: it takes the text, returns the nodes,
-// and throws FormatException (with the line number) on a malformed document.
-//
-// Grammar, as Steam writes these files:
-//   document := node*
-//   node     := key ( value | "{" node* "}" )
-//   key, value := "quoted string" | bare-token
-// Quoted strings understand \" \\ \n \t. "//" starts a comment to the end of
-// the line. A line whose first token starts with "#include" or "#base" pulls
-// in another file in Valve's tools; Steam's own files never use it, so the
-// line is skipped. Whitespace and line breaks carry no meaning.
+// Valve KeyValues: key then value or {nodes}; quoted/bare tokens; escapes \" \\ \n \t; // comments; #include/#base skipped.
 public static class KeyValuesReader
 {
     public static IReadOnlyList<KeyValuesNode> Parse(string text)
@@ -110,7 +99,7 @@ public static class KeyValuesReader
         private Token ReadQuoted()
         {
             int startLine = _line;
-            _position++; // opening quote
+            _position++;
             var builder = new StringBuilder();
             while (_position < text.Length)
             {
@@ -127,7 +116,6 @@ public static class KeyValuesReader
                         case 'n': builder.Append('\n'); break;
                         case 't': builder.Append('\t'); break;
                         default:
-                            // Unknown escape: keep both characters, as Valve's reader does.
                             builder.Append('\\').Append(escaped);
                             if (escaped == '\n') _line++;
                             break;

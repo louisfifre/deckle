@@ -39,17 +39,10 @@ internal sealed class FakeHomeAnytypeServer : IDisposable
 
     public IReadOnlyList<Received> Requests => _requests.ToArray();
 
-    // The most rows a listing serves per page, whatever limit the caller asks
-    // for. The live API honors a limit up to its maximum, but a caller must not
-    // assume it did: it has to advance by the rows it received.
     public int? PageCap { get; set; }
 
-    // Makes the templates listing announce more pages forever while serving
-    // none, the shape of a server that lost its place.
     public bool StuckTemplates { get; set; }
 
-    // Refuses the next request the predicate matches with a 400, once, so a
-    // test can make one step of a multi-request gesture fail.
     public void FailNext(Func<Received, bool> match) => _failures.Add(match);
 
     public void SetObjects(params JsonObject[] values)
@@ -58,7 +51,6 @@ internal sealed class FakeHomeAnytypeServer : IDisposable
         _objects.AddRange(values);
     }
 
-    // Puts the schema back to the compiled manifest, as when the person repairs the space.
     public void RestoreSchema() => _schemaManifest = HomeSchema.CreateRequiredSchemaManifest();
 
     public void RemoveSchemaProperty(string key)
@@ -69,8 +61,6 @@ internal sealed class FakeHomeAnytypeServer : IDisposable
         if (target is not null) properties.Remove(target);
     }
 
-    // Seeds a template on a type, addressed the way the live API addresses it:
-    // by the type's id, with the name the app shows.
     public void AddTemplate(string typeKey, string templateId, string name)
     {
         if (!_templates.TryGetValue(typeKey, out List<(string, string)>? seeded))
@@ -95,8 +85,6 @@ internal sealed class FakeHomeAnytypeServer : IDisposable
         _schemaManifest["properties"]!.AsArray().OfType<JsonObject>()
             .Single(property => property["key"]!.GetValue<string>() == key)["format"] = format;
 
-    // Seeds a live option on an open select: a space-grown option the
-    // compiled manifest does not carry.
     public void AddSchemaTag(string propertyKey, string key, string name)
     {
         JsonObject property = ((JsonArray)_schemaManifest["properties"]!).OfType<JsonObject>()
@@ -105,7 +93,6 @@ internal sealed class FakeHomeAnytypeServer : IDisposable
         tags.Add(new JsonObject { ["key"] = key, ["name"] = name });
     }
 
-    // A made-up id in the real shape (bafy + lowercase base32): the client refuses any other.
     public static string Id(string label, int n) =>
         ("bafyrei" + label + string.Concat(n.ToString(System.Globalization.CultureInfo.InvariantCulture).Select(d => (char)('a' + (d - '0'))))).PadRight(56, 'x');
 
@@ -358,8 +345,6 @@ internal sealed class FakeHomeAnytypeServer : IDisposable
         return Slice(data, query);
     }
 
-    // Serves the page the query names: from offset, at most limit rows and at
-    // most PageCap, with has_more telling the truth about what remains.
     private JsonObject Slice(JsonArray all, System.Collections.Specialized.NameValueCollection query)
     {
         int offset = int.TryParse(query["offset"], out int parsedOffset) ? Math.Max(parsedOffset, 0) : 0;
@@ -386,7 +371,6 @@ internal sealed class FakeHomeAnytypeServer : IDisposable
     private (int Status, string Json) Create(string body)
     {
         JsonObject payload = (JsonObject)JsonNode.Parse(body)!;
-        // A real id shape (bafy + lowercase base32), which the client now requires.
         string id = ("bafyreicreated" + (char)('a' + Interlocked.Increment(ref _nextId))).PadRight(56, 'a');
         string typeKey = payload["type_key"]?.GetValue<string>() ?? "";
         bool isNote = ((JsonArray)_schemaManifest["types"]!).OfType<JsonObject>().Any(value =>

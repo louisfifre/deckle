@@ -6,8 +6,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The dictation lexicon reaches the correctors through PersonalLexiconWithTerms:
-// a declared word is adopted at once, live, and only single words take part.
 [Trait("Category", "unit")]
 public class PersonalLexiconWithTermsTests
 {

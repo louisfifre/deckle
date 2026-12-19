@@ -24,8 +24,6 @@ public sealed class JsonlLineSerializerTests
 
     private static JsonElement Serialize(EventKeywords keywords, JsonlSchema schema)
     {
-        // The serializer reuses its buffer, so the line is parsed before the
-        // next Serialize call.
         ReadOnlyMemory<byte> line = new JsonlLineSerializer().Serialize(Entry(keywords), "log", schema);
         return JsonDocument.Parse(Encoding.UTF8.GetString(line.Span)).RootElement.Clone();
     }
@@ -78,7 +76,6 @@ public sealed class JsonlLineSerializerTests
     [Fact]
     public void SelfDescribingNamesTheTransverseKeywordsInDeclarationOrder()
     {
-        // Passed in reverse order on purpose: the output follows the enum, not the caller.
         JsonElement root = Serialize(
             (EventKeywords)(Keywords.Capture | Keywords.Lifecycle),
             JsonlSchema.SelfDescribing);
@@ -97,7 +94,6 @@ public sealed class JsonlLineSerializerTests
     [Fact]
     public void SelfDescribingIgnoresProviderLocalBits()
     {
-        // Bit 10 is a provider-local keyword; only the transverse bit is named.
         JsonElement root = Serialize(
             (EventKeywords)((long)Keywords.Network | (1L << 10)),
             JsonlSchema.SelfDescribing);
@@ -149,7 +145,6 @@ public sealed class JsonlLineSerializerTests
         ReadOnlyMemory<byte> line = new JsonlLineSerializer().Serialize(entry, "log", JsonlSchema.SelfDescribing);
         ReadOnlySpan<byte> bytes = line.Span;
 
-        // The sink counts rows by raw line feeds, so only the terminator may be one.
         Assert.Equal(bytes.Length - 1, bytes.IndexOf((byte)'\n'));
         JsonElement root = JsonDocument.Parse(Encoding.UTF8.GetString(bytes)).RootElement;
         Assert.Equal("Something failed\nreason=x", root.GetProperty("message").GetString());

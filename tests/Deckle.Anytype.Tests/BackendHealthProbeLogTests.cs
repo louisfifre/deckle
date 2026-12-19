@@ -7,11 +7,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The supervisor probes the backend every 30 s for as long as Deckle runs. A
-// line per probe that only repeated healthy=True filled the trace, so the probe
-// writes its line when the outcome changes, and still counts every probe for
-// the stall watch. The class joins the serialized collection: its events belong
-// to the process-wide Deckle-Anytype provider, as the hot-loop counts do.
 [Collection(AnytypeHotLoopCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class BackendHealthProbeLogTests

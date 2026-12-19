@@ -3,36 +3,16 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Hud;
 
-// EventSource provider for the Deckle.Hud module. A module cannot depend on the
-// host, so the module that emits owns its provider.
-//
-// Every Verbose event belongs to the Windowing activity: the HUD is a set of
-// window surfaces, and its per-show and per-frame detail stays out of the
-// log stream unless that verbosity control admits it. Warnings, Errors and
-// recoveries always pass.
-//
-// The window show and placement incidents (a refused topmost raise, a refused
-// MoveAndResize) are not this provider's: the HUD surfaces report them through
-// `WindowingProbe`, into `DeckleWindowingSource`.
 [EventSource(Name = "Deckle-Hud")]
 public sealed class DeckleHudSource : DeckleEventSource
 {
     public static readonly DeckleHudSource Log = new();
 
-    // ── EventIds: never reused (public in the ETW manifest) ─────────────
-    // 1 retired.
     public const int EvtStateChanged        = 2;
     public const int EvtFadeInStarted       = 3;
-    // 4 retired.
-    // 5 reserved: a removed event; never reuse the id.
     public const int EvtProximityRollup     = 6;
-    // 7 retired.
-    // 8 retired.
-    // 9 reserved: a removed event; never reuse the id.
     public const int EvtRevealGeometry      = 10;
-    // 11 retired.
     public const int EvtTranscriptPanelVisibilityChanged = 12;
-    // 13 retired.
     public const int EvtRevealMaskDegraded        = 14;
     public const int EvtRevealBuildAttemptFailed  = 15;
     public const int EvtRevealMaskRecovered       = 16;
@@ -40,28 +20,23 @@ public sealed class DeckleHudSource : DeckleEventSource
     public const int EvtStrokeCreationFailed      = 18;
     public const int EvtStrokeCreationRecovered   = 19;
     public const int EvtStrokeCreationAttemptFailed = 20;
-    // 21 retired.
-    // 22 retired.
     public const int EvtHudDisplaySuppressed      = 23;
     public const int EvtOverlayCardChanged        = 24;
     public const int EvtCleanupFailed             = 25;
     public const int EvtFadeInEnded               = 26;
-    // 27, 28 retired: the HUD settings store, removed with the Playground.
     public const int EvtHudFirstFramePresented    = 29;
+    public const int EvtBackdropThemeCopyFailed   = 30;
+    public const int EvtThemeMissRepaired         = 31;
+    public const int EvtThemeMissPersisted        = 32;
+    public const int EvtSurfaceCoveredRepaired    = 33;
+    public const int EvtSurfaceTheme              = 34;
+    public const int EvtSurfacePlacement          = 35;
 
-    // Callers test this before any measurement made only for the log.
     [NonEvent]
     public bool IsHudDetailEnabled(EventKeywords keywords)
         => OperationalLogAdmission.IsDetailEnabled(
             OperationalLogActivity.Windowing, this, EventLevel.Verbose, keywords);
 
-    // ─── Digit reveal mask ──────────────────────────────────────────────
-    //
-    // One incident across takes: the Warning opens once the build has failed
-    // past the transient window, carrying the last cause; the recovery closes
-    // it on the first take whose six masks build. The face shows the flat
-    // accent meanwhile, so a degraded reveal isn't mistaken for a design
-    // choice. Every `attempts` here counts the take's failed build attempts.
     [Event(EvtRevealMaskDegraded,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -81,7 +56,6 @@ public sealed class DeckleHudSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtRevealMaskRecovered, attempts);
     }
 
-    // One per failed vsync build attempt, up to the latch.
     [Event(EvtRevealBuildAttemptFailed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -92,9 +66,6 @@ public sealed class DeckleHudSource : DeckleEventSource
         WriteEvent(EvtRevealBuildAttemptFailed, attempt, ex_type, ex_message);
     }
 
-    // The end of one take's build loop. `outcome`: built (six masks),
-    // latched (the retry budget ran out, flat accent for the take) or
-    // abandoned (the take left the reveal before any outcome).
     [Event(EvtRevealBuildEnded,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -105,26 +76,16 @@ public sealed class DeckleHudSource : DeckleEventSource
         WriteEvent(EvtRevealBuildEnded, outcome, attempts);
     }
 
-    // The inputs of the reveal placement (conicCentre = apex − cellOffset), so
-    // a misplaced digit reveal can be read straight off the log.
     [Event(EvtRevealGeometry,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "cell={0}x{1} | offset={2},{3} | host={4}x{5}")]
-    public void RevealGeometry(double cellW, double cellH, double offX, double offY, double hostW, double hostH)
+           Message = "cell_w={0} | cell_h={1} | offset_x={2} | offset_y={3} | host_w={4} | host_h={5}")]
+    public void RevealGeometry(double cell_w, double cell_h, double offset_x, double offset_y, double host_w, double host_h)
     {
         if (!IsHudDetailEnabled((EventKeywords)Keywords.Lifecycle)) return;
-        WriteEvent(EvtRevealGeometry, cellW, cellH, offX, offY, hostW, hostH);
+        WriteEvent(EvtRevealGeometry, cell_w, cell_h, offset_x, offset_y, host_w, host_h);
     }
 
-    // ─── Processing stroke ──────────────────────────────────────────────
-    //
-    // Composition refused the stroke (device lost, surface creation,
-    // expression parse); the exception still reaches the caller, which used to
-    // be the only trace. One incident: every failure is Verbose, the first one
-    // also opens the Warning, and the next successful attach closes it.
-    // `phase`: attach (a state change); rebuild, a settings change, went with
-    // the HUD settings store, and the field stays for the logs' shape.
     [Event(EvtStrokeCreationFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -154,10 +115,6 @@ public sealed class DeckleHudSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtStrokeCreationRecovered, failures);
     }
 
-    // A visible state or a feedback card the Overlay.Enabled setting turned
-    // away, so a feedback emitted upstream never reached the screen.
-    // `surface`: hud, overlay or transcript-panel. `severity`: 0=Info,
-    // 1=Warning, 2+=Error, -1 for a state without a message.
     [Event(EvtHudDisplaySuppressed,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -168,7 +125,6 @@ public sealed class DeckleHudSource : DeckleEventSource
         WriteEvent(EvtHudDisplaySuppressed, surface, state, severity, reason);
     }
 
-    // `change`: shown or closed. `cards` counts the stack after the change.
     [Event(EvtOverlayCardChanged,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -179,9 +135,6 @@ public sealed class DeckleHudSource : DeckleEventSource
         WriteEvent(EvtOverlayCardChanged, change, slot, severity, cards);
     }
 
-    // A teardown step that threw and was abandoned: the overlay card may stay on
-    // screen with nothing left tracking it, so this is a Warning, not detail.
-    // `what`: overlay-expiry, overlay-shutdown.
     [Event(EvtCleanupFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -191,11 +144,82 @@ public sealed class DeckleHudSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtCleanupFailed, what, ex_type, ex_message);
     }
 
-    // ─── State machine transitions ──────────────────────────────────────
-    //
-    // `alpha` and `dpi` are the window's parameters at the transition; a bad
-    // alpha or unexpected dpi often points to a fade-in or DPI-aware resizing
-    // bug.
+    [Event(EvtBackdropThemeCopyFailed,
+           Level = EventLevel.Warning,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "The HUD material could not read its window's theme and took its content's theme\nex_type={0} | hresult={1} | fallback_theme={2}")]
+    public void BackdropThemeCopyFailed(string ex_type, int hresult, string fallback_theme)
+    {
+        if (IsEnabled()) WriteEvent(EvtBackdropThemeCopyFailed, ex_type, hresult, fallback_theme);
+    }
+
+    [Event(EvtThemeMissRepaired,
+           Level = EventLevel.Warning,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "A HUD surface missed a theme switch and was brought back to the expected theme\nsurface={0} | expected={1} | root_theme={2} | material_theme={3}")]
+    public void ThemeMissRepaired(string surface, string expected, string root_theme, string material_theme)
+    {
+        if (IsEnabled()) WriteEvent(EvtThemeMissRepaired, surface, expected, root_theme, material_theme);
+    }
+
+    [Event(EvtThemeMissPersisted,
+           Level = EventLevel.Warning,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "A HUD surface missed a theme switch and still shows the wrong theme after a repair\nsurface={0} | expected={1} | root_theme={2} | material_theme={3}")]
+    public void ThemeMissPersisted(string surface, string expected, string root_theme, string material_theme)
+    {
+        if (IsEnabled()) WriteEvent(EvtThemeMissPersisted, surface, expected, root_theme, material_theme);
+    }
+
+    [Event(EvtSurfaceCoveredRepaired,
+           Level = EventLevel.Warning,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "A window landed above a visible HUD surface and the surface was put back on top\nsurface={0} | above_process={1} | above_class={2}")]
+    public void SurfaceCoveredRepaired(string surface, string above_process, string above_class)
+    {
+        if (IsEnabled()) WriteEvent(EvtSurfaceCoveredRepaired, surface, above_process, above_class);
+    }
+
+    [Event(EvtSurfaceTheme,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Lifecycle,
+           Message = "surface={0} | setting={1} | system_apps_theme={2} | requested_theme={3} | actual_theme={4} | material_theme={5} | high_contrast={6} | primary_color={7} | secondary_color={8}")]
+    public void SurfaceTheme(
+        string surface, string setting, string system_apps_theme, string requested_theme, string actual_theme,
+        string material_theme, bool high_contrast, string primary_color, string secondary_color)
+    {
+        if (!IsHudDetailEnabled((EventKeywords)Keywords.Lifecycle)) return;
+        WriteEvent(EvtSurfaceTheme,
+            surface, setting, system_apps_theme, requested_theme, actual_theme,
+            material_theme, high_contrast, primary_color, secondary_color);
+    }
+
+    [Event(EvtSurfacePlacement,
+           Level = EventLevel.Verbose,
+           Keywords = (EventKeywords)Keywords.Windowing,
+           Message = "surface={0} | monitor_left_px={1} | monitor_top_px={2} | monitor_right_px={3} | monitor_bottom_px={4} | work_left_px={5} | work_top_px={6} | work_right_px={7} | work_bottom_px={8} | left_px={9} | top_px={10} | right_px={11} | bottom_px={12} | taskbar_edge={13} | taskbar_left_px={14} | taskbar_top_px={15} | taskbar_right_px={16} | taskbar_bottom_px={17} | taskbar_autohide={18} | foreground_process={19} | foreground_class={20} | foreground_fullscreen={21} | foreground_left_px={22} | foreground_top_px={23} | foreground_right_px={24} | foreground_bottom_px={25} | topmost={26}")]
+    public void SurfacePlacement(
+        string surface,
+        int monitor_left_px, int monitor_top_px, int monitor_right_px, int monitor_bottom_px,
+        int work_left_px, int work_top_px, int work_right_px, int work_bottom_px,
+        int left_px, int top_px, int right_px, int bottom_px,
+        string taskbar_edge, int taskbar_left_px, int taskbar_top_px, int taskbar_right_px, int taskbar_bottom_px,
+        bool taskbar_autohide, string foreground_process, string foreground_class, string foreground_fullscreen,
+        int foreground_left_px, int foreground_top_px, int foreground_right_px, int foreground_bottom_px,
+        bool topmost)
+    {
+        if (!IsHudDetailEnabled((EventKeywords)Keywords.Windowing)) return;
+        WriteEvent(EvtSurfacePlacement,
+            surface,
+            monitor_left_px, monitor_top_px, monitor_right_px, monitor_bottom_px,
+            work_left_px, work_top_px, work_right_px, work_bottom_px,
+            left_px, top_px, right_px, bottom_px,
+            taskbar_edge, taskbar_left_px, taskbar_top_px, taskbar_right_px, taskbar_bottom_px,
+            taskbar_autohide, foreground_process, foreground_class, foreground_fullscreen,
+            foreground_left_px, foreground_top_px, foreground_right_px, foreground_bottom_px,
+            topmost);
+    }
+
     [Event(EvtStateChanged,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -206,11 +230,6 @@ public sealed class DeckleHudSource : DeckleEventSource
         WriteEvent(EvtStateChanged, from, to, reason, alpha, dpi);
     }
 
-    // The HUD reached the screen: one per state change that a shortcut press
-    // caused, written on the first frame of the new state. `hud_visible_ms` runs
-    // from that press, so the lag the person feels at a stop reads straight
-    // off the log. Not governed: it is the figure of one unit of work, and
-    // the logs must hold it without the detailed logs.
     [Event(EvtHudFirstFramePresented,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -221,10 +240,6 @@ public sealed class DeckleHudSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtHudFirstFramePresented, state, hud_visible_ms);
     }
 
-    // ─── Live transcript panel visibility ──────────────────────────────
-    //
-    // Content-free by design: the side and the length of the text on screen,
-    // never the transcript text.
     [Event(EvtTranscriptPanelVisibilityChanged,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -235,24 +250,16 @@ public sealed class DeckleHudSource : DeckleEventSource
         WriteEvent(EvtTranscriptPanelVisibilityChanged, shown, side, chars);
     }
 
-    // ─── Fade-in ────────────────────────────────────────────────────────
-    //
-    // `scope` names the surface that owns the alpha animator: "hud" for
-    // HudWindow, "overlay" for HudOverlayWindow.
     [Event(EvtFadeInStarted,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "scope={0} | duration_ms={1} | from={2} | to={3}")]
+           Message = "scope={0} | duration_ms={1} | from_alpha={2} | to_alpha={3}")]
     public void FadeInStarted(string scope, int duration_ms, byte from_alpha, byte to_alpha)
     {
         if (!IsHudDetailEnabled((EventKeywords)Keywords.Lifecycle)) return;
         WriteEvent(EvtFadeInStarted, scope, duration_ms, from_alpha, to_alpha);
     }
 
-    // The end of every FadeInStarted. `outcome`: completed (the ramp ended,
-    // or snapped to its target when animations were turned off) or cancelled
-    // (a hide, a fade-out or a new fade-in replaced it). `alpha` is the alpha
-    // the window holds at that moment.
     [Event(EvtFadeInEnded,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -263,12 +270,6 @@ public sealed class DeckleHudSource : DeckleEventSource
         WriteEvent(EvtFadeInEnded, scope, outcome, elapsed_ms, alpha);
     }
 
-    // ─── Proximity smoothstep (per-session rollup) ──────────────────────
-    //
-    // Proximity runs on every cursor move, too hot for the log: heartbeats
-    // under one second are never logged. HudWindow aggregates one visibility
-    // (shown → hidden) into this single summary. `duration_ms` is the actual
-    // visibility duration, not a fixed period.
     [Event(EvtProximityRollup,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Heartbeat,

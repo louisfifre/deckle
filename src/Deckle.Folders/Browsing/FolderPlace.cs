@@ -2,10 +2,6 @@ using Deckle.Core;
 
 namespace Deckle.Folders;
 
-// Where the window stands: a folder inside one added folder. The address bar
-// starts at the added folder, not at the drive (boards 12.1, 12.12a: "Photos ›
-// 2026 › …"), and Up stops there (Up is disabled at an added folder's root,
-// 12.1), because the app shows nothing outside what was added.
 public sealed record FolderPlace
 {
     public AddedFolder Root { get; }
@@ -25,13 +21,11 @@ public sealed record FolderPlace
 
     public string Name => IsRoot ? Root.Name : System.IO.Path.GetFileName(Path);
 
-    // Null at the added folder's root: Up has nowhere to go.
     public FolderPlace? Parent =>
         IsRoot ? null : new FolderPlace(Root, System.IO.Path.GetDirectoryName(Path)!);
 
     public FolderPlace Enter(string childPath) => new(Root, childPath);
 
-    // The added folder first, then one segment per folder down to this one.
     public IReadOnlyList<PathSegment> Segments
     {
         get
@@ -58,5 +52,4 @@ public sealed record FolderPlace
         HashCode.Combine(FolderPaths.Comparer.GetHashCode(Root.Path), FolderPaths.Comparer.GetHashCode(Path));
 }
 
-// One segment of the address bar: what it shows and where a click on it goes.
 public sealed record PathSegment(string Name, string Path);

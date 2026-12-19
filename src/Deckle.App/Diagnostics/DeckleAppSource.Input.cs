@@ -5,11 +5,6 @@ namespace Deckle.App;
 
 public sealed partial class DeckleAppSource
 {
-    // A module that consumes the shared Raw Input host could not run while
-    // its switch says on. Deckle-Input logs the host's own cause; this line
-    // names the consumer the person loses. consumer: precision-scroll,
-    // trackpad, paragraph-rewrite. reason:
-    // host_start_failed or engine_start_failed.
     [Event(EvtInputConsumerUnavailable,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,

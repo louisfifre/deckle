@@ -4,10 +4,6 @@ using Microsoft.UI.Xaml.Navigation;
 
 namespace Deckle.Mail.Hub;
 
-// Add mailbox. The form is drawn and works in memory: Add puts the mailbox in
-// the navigation and in Settings, connected and empty, and nothing connects.
-// The app password is read for its length only, to enable Add, and is
-// dropped with the page: it is never stored, logged or written anywhere.
 public sealed partial class AddMailboxPage : Page
 {
     private IMailShell? _shell;
@@ -30,8 +26,6 @@ public sealed partial class AddMailboxPage : Page
         UpdateForm();
     }
 
-    // The page leaves with whatever was typed: the PasswordBox is emptied so
-    // nothing of it stays in memory longer than the page.
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         PasswordField.Password = "";
@@ -42,8 +36,6 @@ public sealed partial class AddMailboxPage : Page
 
     private void OnPasswordChanged(object sender, RoutedEventArgs e) => UpdateForm();
 
-    // A known provider fills the server and says so under the address; an
-    // unknown one opens the server settings for the person (frame 1.4).
     private void UpdateForm()
     {
         string address = AddressBox.Text.Trim();
@@ -79,8 +71,6 @@ public sealed partial class AddMailboxPage : Page
         PasswordField.Password = "";
         _shell.Session.AddMailbox(address, NameBox.Text, server);
         DeckleMailHubSource.Log.GestureApplied("add_mailbox", true);
-        // Open 38 leaves open whether the person is taken to Triage or stays
-        // in Settings; Settings shows the new card at once.
         _shell.Go(MailDestination.Settings);
     }
 

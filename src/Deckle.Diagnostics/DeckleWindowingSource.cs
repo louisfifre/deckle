@@ -2,54 +2,6 @@ using System.Diagnostics.Tracing;
 
 namespace Deckle.Diagnostics;
 
-// Cross-cutting sub-provider: positioning and sizing of every WinUI 3 or Win32
-// app window (HUD, HudOverlay, tray popup, SettingsWindow, LogWindow,
-// SetupWindow, FolderPicker). Without this event, a DPI or multi-monitor
-// placement bug leaves no trace. The primitive is strictly non-business
-// (platform wiring) and consumed by several modules with exactly the same
-// parameter set.
-//
-// Coordinate convention: absolute screen pixels everywhere. Internal
-// calculations may start from DIPs, but events always carry pixels to allow
-// reversal through `dpi`. Consistent with what `GetCursorPos`, `GetWindowRect`,
-// and `GetMonitorInfo` return.
-//
-// `WindowPositioned` is the common trunk emitted by every site that positions
-// or resizes a window. Stacked overlays ALSO emit `OverlaySlotAssigned`, popups
-// anchored to a parent control ALSO emit `PopupAnchored`, and topmost
-// no-activate surfaces may ALSO emit `WindowZOrderState`.
-//
-// Two tiers. The measurements above are governed by the Windowing activity:
-// they cost P/Invokes and run per show. A failure is not a
-// measurement: `WindowShowFailed`, `WindowPlacementFailed` and the incident
-// recovery bypass the activity, so a HUD that never appeared
-// leaves a trace on a default install. `WindowingProbe.Report*` runs the
-// incident rule for the show and placement failures.
-//
-// Closed `window` vocabulary (short logical name for the common trunk):
-//   "hud"           — main HudWindow (bottom-center)
-//   "hud-overlay"   — stacked transient HudOverlayWindow card
-//   "transcript-panel" — TranscriptPanelWindow, the live dictation transcript
-//   "settings"      — SettingsWindow
-//   "log"           — LogWindow
-//   "setup"         — SetupWindow first-run wizard
-//   "tray-popup"    — tray icon developer menu anchor (right click, Developer mode on)
-//   "tray-actions"  — tray icon everyday menu anchor (left click)
-//   "folder-picker" — system FolderPicker opened from Settings
-//   "taskbar-cover" — opaque band masking the taskbar (native, own thread)
-// Any new window added to the project must extend this vocabulary before
-// emission, to preserve listener-side grep-ability.
-//
-// Closed `anchor` vocabulary (code-side placement intent, not a measurement):
-//   "BottomCenter"    — HUD in BottomCenter mode (default)
-//   "TopCenter"       — HUD in TopCenter mode
-//   "Center"          — window centered on the work area (Settings, Log,
-//                       Setup)
-//   "CursorRelative"  — placement relative to the cursor (tray popup)
-//   "ParentRelative"  — placement relative to a parent control (folder
-//                       picker)
-//   "absolute"        — no logical anchor, only a move/resize (raw Win32
-//                       placement)
 [EventSource(Name = "Deckle-Windowing")]
 public sealed class DeckleWindowingSource : DeckleEventSource
 {
@@ -61,25 +13,19 @@ public sealed class DeckleWindowingSource : DeckleEventSource
         => OperationalLogAdmission.IsEnabled(OperationalLogActivity.Windowing)
         && IsEnabled(EventLevel.Verbose, (EventKeywords)Keywords.Windowing);
 
-    // ── EventIds ────────────────────────────────────────────────────────
     public const int EvtWindowPositioned     = 1;
     public const int EvtOverlaySlotAssigned  = 2;
     public const int EvtPopupAnchored        = 3;
     public const int EvtWindowZOrderState    = 4;
-    // 5 retired.
-    // 6 retired.
     public const int EvtWindowLoadComplete   = 7;
     public const int EvtWindowShowFailed     = 8;
     public const int EvtWindowPlacementFailed = 9;
     public const int EvtWindowFailureRepeated = 10;
     public const int EvtWindowFailureRecovered = 11;
-    // 12 retired.
     public const int EvtWindowCreated        = 13;
     public const int EvtWindowOpenFailed     = 14;
     public const int EvtWindowOperationFailed = 15;
 
-    // Common trunk. `hmon` comes from `MonitorFromWindow`, `dpi` from
-    // `GetDpiForWindow`.
     [Event(EvtWindowPositioned,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Windowing,
@@ -92,9 +38,6 @@ public sealed class DeckleWindowingSource : DeckleEventSource
         WriteEvent(EvtWindowPositioned, window, hmon, dpi, anchor, pos_x, pos_y, size_w, size_h);
     }
 
-    // Stacked overlay specialization: `slot=0` is the closest to the main HUD.
-    // `WindowPositioned` is also emitted with window="hud-overlay", so the
-    // trunk stays complete while a listener can follow overlays alone.
     [Event(EvtOverlaySlotAssigned,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Windowing,
@@ -107,11 +50,6 @@ public sealed class DeckleWindowingSource : DeckleEventSource
         WriteEvent(EvtOverlaySlotAssigned, slot, hmon, pos_x, pos_y, size_w, size_h);
     }
 
-    // Anchored popup specialization: `parent_rect` is the anchored control's
-    // rectangle (e.g. tray icon, FolderPicker button) in absolute screen
-    // pixels, serialized as string "x,y,w,h" to fit in 6 EventSource
-    // parameters. A popup whose HWND the app does not own (system FolderPicker
-    // dialog) emits only this event, without the common trunk.
     [Event(EvtPopupAnchored,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Windowing,
@@ -124,15 +62,6 @@ public sealed class DeckleWindowingSource : DeckleEventSource
         WriteEvent(EvtPopupAnchored, popup, parent_rect, pos_x, pos_y, size_w, size_h);
     }
 
-    // Z-order specialization: captures native state around a ShowWindow /
-    // SetWindowPos topmost operation. `visible_above_count` remains raw
-    // z-order: a Win32-visible window can be cloaked, outside the target
-    // rectangle, or a Shell/IME helper without real occlusion.
-    // `occluding_above_count` is the real occlusion signal: visible,
-    // non-cloaked, non-empty rect, and geometric intersection with the target.
-    // `setpos_ok/last_error` reflect the SetWindowPos call when the stage
-    // follows that call, otherwise true/0. They describe the z-order context;
-    // the failure itself reaches the log through WindowShowFailed.
     [Event(EvtWindowZOrderState,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Windowing,
@@ -171,17 +100,6 @@ public sealed class DeckleWindowingSource : DeckleEventSource
             setpos_ok, last_error);
     }
 
-    // Lazy first-open construction cost of a secondary window. `load_ms` spans
-    // `new <Window>()` plus the synchronous placement-restore and first-time
-    // wiring inside the lazy guard, NOT the per-open Show/Activate path. One
-    // complete event with no paired start: the span is synchronous and has no
-    // intermediate phase to bracket.
-    //
-    // Not governed: it fires at most once per window per process and costs
-    // one Stopwatch, so a slow first open stays readable in a field report.
-    // A Summary record, so that it reaches log.jsonl, where the measurement
-    // bench (scripts/bench) and a field report read it: Verbose alone stayed
-    // out of that file.
     [Event(EvtWindowLoadComplete,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Windowing,
@@ -193,14 +111,6 @@ public sealed class DeckleWindowingSource : DeckleEventSource
         WriteEvent(EvtWindowLoadComplete, window, load_ms);
     }
 
-    // ── Failures (never governed) ───────────────────────────────────────
-    //
-    // `stage` names the call that failed, snake_case ("setwindowpos_topmost",
-    // "show_window", "move_and_resize"). A Win32 call carries `win32_error`
-    // (GetLastError right after the call) with hr=0 and empty ex_*; a WinRT or
-    // managed call carries the exception and its HResult with win32_error=0.
-    // Emitted through WindowingProbe.ReportShow*/ReportPlacement*, which opens
-    // one incident per (window, stage).
     [Event(EvtWindowShowFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Windowing,
@@ -223,9 +133,6 @@ public sealed class DeckleWindowingSource : DeckleEventSource
         WriteEvent(EvtWindowPlacementFailed, window, stage, hr, win32_error, ex_type, ex_message);
     }
 
-    // Raw attempt inside an open incident: the Warning already said the
-    // window is failing, so a repeat is detail and follows the activity gate.
-    // `failures` counts the incident's failures including this one.
     [Event(EvtWindowFailureRepeated,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Windowing,
@@ -236,8 +143,6 @@ public sealed class DeckleWindowingSource : DeckleEventSource
         WriteEvent(EvtWindowFailureRepeated, window, stage, failures, hr, win32_error);
     }
 
-    // Closes the incident at the first success of the same (window, stage).
-    // Milestone-tagged: the log keeps the Warning, so it keeps its end too.
     [Event(EvtWindowFailureRecovered,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Windowing,
@@ -249,7 +154,6 @@ public sealed class DeckleWindowingSource : DeckleEventSource
         WriteEvent(EvtWindowFailureRecovered, window, stage, failures);
     }
 
-    // Once per window per process: later opens re-activate the same window.
     [Event(EvtWindowCreated,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -260,7 +164,6 @@ public sealed class DeckleWindowingSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtWindowCreated, window);
     }
 
-    // The window does not open; the exception goes on to the crash net.
     [Event(EvtWindowOpenFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -270,10 +173,6 @@ public sealed class DeckleWindowingSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtWindowOpenFailed, window, ex_type, ex_message);
     }
 
-    // One event for any secondary window step that failed without breaking
-    // the window. operation names the step (placement_restore, placement_save,
-    // placement_load...); reason is exception when ex_type and ex_message
-    // carry the cause.
     [Event(EvtWindowOperationFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Windowing,

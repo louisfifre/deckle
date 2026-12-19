@@ -68,9 +68,9 @@
 
   <!-- ─── AutocorrectPage ────────────────────────────────────────────
        Settings page for the Autocorrect module — title + subtitle, the master
-       switch, the two drill-ins to the child pages, the exclusion register, then
-       Diagnostics. The two child pages carry their own key prefixes
-       (AppsEnrolledPage_*, LexicalDomainsPage_*) further down.
+       switch, paragraph correction, the card to the Lexicon page. The child page
+       and the sections lent to the Lexicon page carry their own key prefixes
+       (AppsEnrolledPage_*, LexicalDomains*) further down.
        x:Uid keys follow <Page>_<Element>(.<Property>) — plain TextBlocks bind
        .Text, SettingsCards bind .Header / .Description. -->
   <data name="AutocorrectPageHeader.Title" xml:space="preserve">
@@ -119,9 +119,18 @@
     <value>Open Rewriting</value>
   </data>
 
-  <!-- Excluded words — the settings mirror of the exclusion register. It sits on
-       this page rather than on a child because an exclusion holds against every
-       domain and every app at once. The caption states both halves of what an
+  <!-- The card that leads to the Lexicon page, where the excluded words and the
+       lexical domains are. -->
+  <data name="AutocorrectPage_LexiconCard.Header" xml:space="preserve">
+    <value>Lexicon</value>
+  </data>
+  <data name="AutocorrectPage_LexiconCard.Description" xml:space="preserve">
+    <value>Excluded words and lexical domains.</value>
+  </data>
+
+  <!-- Excluded words — the settings mirror of the exclusion register, a section
+       of the Lexicon page (ExcludedWordsSection). The keys keep their
+       AutocorrectPage prefix from the time it sat on that page. The caption states both halves of what an
        exclusion does, because the second half is the surprising one: the word
        stops being a correction target AND stops being protected. Precedence is
        exclusions &gt; domains &gt; base lexicon, so the wording says "whatever it came
@@ -140,12 +149,6 @@
   </data>
   <data name="AutocorrectPage_ExcludeButton.Content" xml:space="preserve">
     <value>Exclude</value>
-  </data>
-  <data name="AutocorrectPage_DeclaredWordsCard.Header" xml:space="preserve">
-    <value>Lexicon</value>
-  </data>
-  <data name="AutocorrectPage_DeclaredWordsCard.Description" xml:space="preserve">
-    <value>Words in your Dictation lexicon are never corrected either.</value>
   </data>
   <data name="AutocorrectPage_IncludeButton_NameFormat" xml:space="preserve">
     <value>Put back {0}</value>
@@ -183,11 +186,11 @@
     <value>Turn on Autocorrect to choose where it runs.</value>
   </data>
 
-  <!-- ── Lexical domains (child page) ─────────────────────────────────────── -->
+  <!-- ── Lexical domains (a section of the Lexicon page) ──────────────────── -->
   <!-- A domain is a field of writing whose vocabulary the corrector can be
        taught; a row inside it is one language of that domain. The word "pack"
        (the code's term for the intersection) never surfaces here. -->
-  <data name="LexicalDomainsPageHeader.Title" xml:space="preserve">
+  <data name="LexicalDomainsSection.Title" xml:space="preserve">
     <value>Lexical domains</value>
   </data>
 
@@ -204,19 +207,9 @@
     <value>{0} ({1:N0} terms)</value>
   </data>
 
-  <!-- Shown instead of the whole section while the master switch is off: no
-       domain reaches the corrector then, so the rows are hidden rather than
-       greyed, and this line says where to change that. -->
-  <data name="LexicalDomainsPage_Disabled.Text" xml:space="preserve">
-    <value>Turn on Autocorrect to pick your domains.</value>
-  </data>
-
-  <!-- Rail labels: the module's own entry, then its two nested children. -->
+  <!-- Rail labels: the module's own entry, then its nested child. -->
   <data name="SettingsModuleNavLabel" xml:space="preserve">
     <value>Autocorrect</value>
-  </data>
-  <data name="SettingsModuleNavLabel_LexicalDomains" xml:space="preserve">
-    <value>Lexical domains</value>
   </data>
   <data name="SettingsModuleNavLabel_AppsEnrolled" xml:space="preserve">
     <value>Apps enrolled</value>

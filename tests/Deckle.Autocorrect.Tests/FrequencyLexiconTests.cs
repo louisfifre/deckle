@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The form→frequency store: parsing rules (comments, malformed lines), the
-// additive merge of duplicate forms, and the lowercase/NFC normalization the
-// gate's lookups depend on.
 [Trait("Category", "unit")]
 public class FrequencyLexiconTests
 {
@@ -39,7 +36,7 @@ public class FrequencyLexiconTests
         var lex = Load("# header\nécole\t200\n\n# trailing\n");
 
         Assert.Equal(1, lex.Count);
-        Assert.Equal(0, lex.SkippedLines); // comments/blanks are not "skipped" malformed lines.
+        Assert.Equal(0, lex.SkippedLines);
     }
 
     [Fact]
@@ -54,7 +51,6 @@ public class FrequencyLexiconTests
     [Fact]
     public void DuplicateFormsSumFrequencies()
     {
-        // Lexique splits a surface form across rows (POS variants); merge is additive.
         var lex = Load("marche\t85\nmarche\t40\n");
 
         Assert.Equal(1, lex.Count);

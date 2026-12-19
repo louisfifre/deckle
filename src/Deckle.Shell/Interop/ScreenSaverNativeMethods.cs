@@ -3,16 +3,8 @@ using System.Text;
 
 namespace Deckle.Shell;
 
-// Module-local Win32 surface for the hotkeys that follow the screen saver
-// onto its desktop, beyond what Deckle.Core's NativeMethods declares.
 internal static class ScreenSaverNativeMethods
 {
-    // ── Desktop switch signal ────────────────────────────────────────────────
-    //
-    // Out of context, the hook delivers on the thread that set it, which must
-    // pump messages; measured: a hook set from Default receives the switch to
-    // the screen saver's desktop and the switch back.
-
     public const uint EVENT_SYSTEM_DESKTOPSWITCH = 0x0020;
     public const uint WINEVENT_OUTOFCONTEXT      = 0x0000;
 
@@ -29,12 +21,9 @@ internal static class ScreenSaverNativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool UnhookWinEvent(IntPtr hWinEventHook);
 
-    // ── Desktops ─────────────────────────────────────────────────────────────
-
     public const uint DESKTOP_READOBJECTS  = 0x0001;
     public const uint DESKTOP_CREATEWINDOW = 0x0002;
-    // SendInput from a thread on the desktop needs it: without it the mouse
-    // nudge was refused with ERROR_ACCESS_DENIED (measured).
+    // SendInput from a thread on the screen saver desktop is refused with ERROR_ACCESS_DENIED without this desktop access right.
     public const uint DESKTOP_JOURNALPLAYBACK = 0x0020;
     public const uint DESKTOP_WRITEOBJECTS = 0x0080;
     public const int  UOI_NAME             = 2;
@@ -57,8 +46,6 @@ internal static class ScreenSaverNativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool GetUserObjectInformation(
         IntPtr hObj, int nIndex, StringBuilder pvInfo, int nLength, out int lpnLengthNeeded);
-
-    // ── Relay thread ─────────────────────────────────────────────────────────
 
     public const uint WM_QUIT = 0x0012;
 
@@ -100,11 +87,6 @@ internal static class ScreenSaverNativeMethods
 
     [DllImport("kernel32.dll")]
     public static extern uint GetCurrentThreadId();
-
-    // ── Mouse nudge ──────────────────────────────────────────────────────────
-    //
-    // INPUT is 40 bytes on x64: the union starts at offset 8 and MOUSEINPUT
-    // is its largest member.
 
     public const uint INPUT_MOUSE      = 0;
     public const uint MOUSEEVENTF_MOVE = 0x0001;

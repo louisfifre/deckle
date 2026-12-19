@@ -6,33 +6,14 @@ namespace Deckle.Transcription;
 
 public sealed partial class TranscriptionEngine
 {
-    // What the take delivers once its raw text is on the clipboard
-    // (specs/dictation/deckle-dictation.md, Stopping):
-    //   - a profile's own shortcut rewrites the whole raw text with it;
-    //   - else the highest step the raw text reaches decides: with "Rewrite
-    //     while I speak", the take is its blocks, already sent during the
-    //     recording, and only the block left open waits for the step
-    //     (TranscriptionEngine.BatchRewrite.cs); without it, the step's
-    //     profile rewrites the whole raw text, while the raw text copied first
-    //     waits on the clipboard;
-    //   - below the first step, the take stays as said.
-    //
-    // delivered is what the clipboard holds now: the fallback whenever a
-    // rewrite fails, so the text the take reports is the text the person has.
-    //
-    // streaming is the live take's plan and rewriter; null on the monolithic
-    // strategy, where the plan is read here and every step rewrites at Stop.
-    // The rewriter exists only when the plan rewrites while speaking.
-    private FinalizeRewrite ApplyRewrite(
-        string rawText, string delivered, bool isFileRun, StreamingRewrite? streaming = null)
+    private RewriteJob? PlanRewrite(
+        DictationRecord dictation, RewriteStepPlan plan, DictationBatchRewriter? rewriter)
     {
-        if (isFileRun) return FinalizeRewrite.Verbatim(rawText);
-
-        RewriteStepPlan plan = streaming?.Plan
-            ?? RewriteProfileSelection.ForTake(_host.Llm, TakeProfileId, streamingTranscription: false);
+        string rawText = dictation.RawText;
+        string delivered = dictation.Delivered;
 
         if (plan.Forced is { } forced)
-            return RewriteWhole(rawText, delivered, forced);
+            return new RewriteJob(dictation, forced, copy => RewriteWhole(rawText, delivered, forced, copy));
 
         if (plan.MissingProfileAbove(rawText.Length) is { } missing)
         {
@@ -41,20 +22,21 @@ public sealed partial class TranscriptionEngine
         }
 
         if (plan.Highest(rawText.Length) is not { Profile: { } profile } top)
-            return FinalizeRewrite.Verbatim(delivered);
+            return null;
 
-        if (streaming?.Rewriter is { } rewriter)
-            return ApplyPassageRewrite(delivered, rewriter, profile, top.BlockChars);
+        if (rewriter is not null)
+        {
+            int blockChars = top.BlockChars;
+            return new RewriteJob(
+                dictation, profile, copy => ApplyPassageRewrite(delivered, rewriter, profile, blockChars, copy));
+        }
 
-        return RewriteWhole(rawText, delivered, profile);
+        return new RewriteJob(dictation, profile, copy => RewriteWhole(rawText, delivered, profile, copy));
     }
 
-    // Rewrites the whole raw text with profile. On success its text replaces
-    // what the clipboard holds; on failure the clipboard keeps it, and the
-    // rewrite service has already told the person why.
-    private FinalizeRewrite RewriteWhole(string rawText, string delivered, RewriteProfile profile)
+    private FinalizeRewrite RewriteWhole(
+        string rawText, string delivered, RewriteProfile profile, Func<string, bool> copy)
     {
-        RaiseStatus(StatusPhase.Rewriting, Loc.Format("Status_Rewriting_Format", profile.Name));
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         var result = _rewrite.Rewrite(rawText, profile);
         stopwatch.Stop();
@@ -62,18 +44,14 @@ public sealed partial class TranscriptionEngine
         string finalText = delivered;
         if (string.IsNullOrWhiteSpace(result.Text))
         {
-            // The rewriter's own provider logs why it returned nothing; this
-            // records that the take went out unrewritten.
             DeckleWhispSource.Log.RewriteFellBackToRaw("empty_result", stopwatch.ElapsedMilliseconds);
         }
-        else if (CopyToClipboard(result.Text))
+        else if (copy(result.Text))
         {
             finalText = result.Text;
         }
         else
         {
-            // The earlier copy stays on the clipboard, and is what the take
-            // delivers.
             DeckleWhispSource.Log.RewriteFellBackToRaw("copy_failed", stopwatch.ElapsedMilliseconds);
         }
 
@@ -96,10 +74,6 @@ public sealed partial class TranscriptionEngine
             TailChars: rawText.Length);
     }
 
-    // LlmPromptTokens is the input billed at the plain price. A streamed take
-    // keeps its profile's prompt in the provider's cache: what was stored and
-    // what was read back come apart, each at its own price, and the prompt
-    // the model read is the three together.
     private readonly record struct FinalizeRewrite(
         string Text,
         RewriteProfile? Profile,

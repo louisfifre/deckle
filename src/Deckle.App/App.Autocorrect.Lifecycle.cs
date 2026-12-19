@@ -1,12 +1,10 @@
 using System;
 using System.Threading.Tasks;
 using Deckle.Autocorrect;
+using Deckle.Diagnostics;
 
 namespace Deckle.App;
 
-// Autocorrect activation owns the expensive runtime as one resource. Disabled
-// means no lexicons or input-host reference remains alive. Settings callbacks can arrive on the debounce
-// thread, so every transition is serialized with an in-flight build.
 public partial class App
 {
     private readonly object _autocorrectLifecycleLock = new();
@@ -32,9 +30,6 @@ public partial class App
         public AutocorrectEngine Engine { get; }
         public PersonalDictionary Dictionary { get; }
 
-        // Identifies the effective lexicon this engine was built over — the
-        // active domain packs. The merge happens once at load, so a change here
-        // cannot be applied in place: the runtime is torn down and rebuilt.
         public string LexiconKey { get; }
 
         public void Dispose()
@@ -46,7 +41,6 @@ public partial class App
         }
     }
 
-    // Cheap at boot: the expensive build starts only when the switch is on.
     private void InitializeAutocorrect()
     {
         lock (_autocorrectLifecycleLock)
@@ -75,11 +69,6 @@ public partial class App
                 return;
             }
 
-            // A domain pack flip cannot be reconciled in place: the merged table,
-            // the accent index and every policy built over them are bound at
-            // construction. Enrolling an app leaves the key equal, and the engine
-            // reads the decision map live. Writes arrive debounced, so a burst of
-            // edits costs one rebuild.
             AutocorrectRuntime? stale = _autocorrectRuntime;
             if (stale is not null
                 && stale.LexiconKey != DomainActivation.EffectiveLexiconKey(
@@ -112,9 +101,6 @@ public partial class App
             {
                 _autocorrectInitializing = false;
 
-                // The switch may have turned off while the lexicons were loading.
-                // In that case the just-built runtime is discarded immediately;
-                // it never takes a shared input-host reference.
                 if (!_autocorrectShuttingDown
                     && AutocorrectSettingsService.Instance.Current.Enabled
                     && runtime is not null
@@ -127,30 +113,23 @@ public partial class App
                 }
                 else
                 {
-                    // Released under the lock, as ReconcileAutocorrect releases
-                    // a stale runtime.
                     runtime?.Dispose();
                 }
             }
 
             if (retained)
             {
-                // A pack may have been flipped while this build ran, leaving the
-                // engine just published reading the previous table. One more
-                // pass settles it; the key comparison makes it a no-op unless
-                // that actually happened.
                 ReconcileAutocorrect();
             }
         }
         catch (Exception ex)
         {
-            DeckleAppSource.Log.AutocorrectFailed("activate", ex.GetType().Name, ex.Message);
+            DeckleAppSource.Log.AutocorrectFailed("activate", ExceptionTypeName.Of(ex), ex.Message);
             try { runtime?.Dispose(); }
             catch (Exception cleanupEx)
             {
-                // Best-effort cleanup on an already failed activation.
                 DeckleAppSource.Log.CleanupFailed(
-                    "autocorrect_runtime", cleanupEx.GetType().Name, cleanupEx.Message);
+                    "autocorrect_runtime", ExceptionTypeName.Of(cleanupEx), cleanupEx.Message);
             }
             finally
             {
@@ -160,8 +139,6 @@ public partial class App
         }
     }
 
-    // An in-flight build observes the shutdown flag when it completes and
-    // disposes its local runtime instead of publishing it.
     private void ShutdownAutocorrect()
     {
         lock (_autocorrectLifecycleLock)

@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Diagnostics.Tests;
 
-// The check the suites run on their table-row templates, pinned on literal
-// templates so its verdict cannot drift with a provider.
 [Trait("Category", "unit")]
 public sealed class TableTemplateTests
 {
@@ -45,8 +43,6 @@ public sealed class TableTemplateTests
     [Fact]
     public void ATrailingFreeTextFieldDoesNotMoveAnySeparator()
     {
-        // The last field has no separator after it, so a path or a message
-        // of any length may close a row without breaking the table.
         string? breach = TableTemplate.Breach(
             "index={0,3} | ex_message={1}",
             [1, "short"],

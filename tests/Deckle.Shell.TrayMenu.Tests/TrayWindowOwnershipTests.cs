@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Shell.TrayMenu.Tests;
 
-// Behaviour of TrayWindowOwnership: the carrier hides its flyout only when
-// activation leaves for a window it does not own. Handles are arbitrary
-// numbers; the owner lookup is a dictionary standing in for GetWindow(GW_OWNER).
 public class TrayWindowOwnershipTests
 {
     private static readonly IntPtr TrayHost     = new(0x10);
@@ -28,8 +25,6 @@ public class TrayWindowOwnershipTests
     private static IntPtr GetOwner(IntPtr window)
         => Owners.TryGetValue(window, out var owner) ? owner : IntPtr.Zero;
 
-    // A Standard flyout moves focus into its popup, which the carrier owns;
-    // hiding on that deactivation would close the panel inside its own Show().
     [Fact]
     [Trait("Category", "regression")]
     public void ADeactivationTowardTheCarriersOwnPopupIsNotADismiss()

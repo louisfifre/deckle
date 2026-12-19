@@ -3,8 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Projects;
 
-// The links' block, ids 40 to 49: what opens a project in another tool. kind is
-// the link (explorer, terminal, script-menu, web-page), never an address.
 public sealed partial class DeckleProjectsSource
 {
     public const int EvtProjectLinkOpened = 40;
@@ -19,8 +17,6 @@ public sealed partial class DeckleProjectsSource
         if (IsEnabled()) WriteEvent(EvtProjectLinkOpened, kind);
     }
 
-    // A link did not open: the folder is gone, the system refused or no terminal
-    // started. The page goes on.
     [Event(EvtProjectLinkFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Push,

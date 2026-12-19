@@ -2,11 +2,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The surface gates, in their doctrine order: injected events filtered first,
-// the password gate cutting before decoding, and the editability / master /
-// per-app decision gates withholding the action without stopping observation. A
-// declined or non-editable surface never reaches the policy; a not-yet-decided
-// one is evaluated only to offer enrollment, never to correct.
 [Trait("Category", "integration")]
 public sealed class AutocorrectEngineGateTests
 {
@@ -18,7 +13,7 @@ public sealed class AutocorrectEngineGateTests
         h.Prober.Surface = AutocorrectEngineHarness.PasswordBox();
         h.Start();
 
-        h.Type("ca"); // no boundary: were the gate open, the buffer would hold "ca"
+        h.Type("ca");
 
         Assert.Equal(0, h.DecodeCharCount);
         Assert.Equal("", h.Tracker.CurrentWord);
@@ -35,9 +30,9 @@ public sealed class AutocorrectEngineGateTests
         h.Start();
 
         h.RaiseInjected('c');
-        h.RaiseInjected('a'); // no boundary: were these not filtered, the buffer would hold "ca"
+        h.RaiseInjected('a');
 
-        Assert.Equal("", h.Tracker.CurrentWord); // our own repairs never feed the view
+        Assert.Equal("", h.Tracker.CurrentWord);
         Assert.Empty(policy.Calls);
     }
 
@@ -91,7 +86,7 @@ public sealed class AutocorrectEngineGateTests
     {
         var policy = ScriptedPolicy.Maps("ca", "ça");
         using var h = new AutocorrectEngineHarness(policy);
-        h.Prober.Surface = AutocorrectEngineHarness.ReadOnly(); // enrolled process, but not text-editable
+        h.Prober.Surface = AutocorrectEngineHarness.ReadOnly();
         h.Start();
 
         h.Type("ca ");
@@ -142,6 +137,6 @@ public sealed class AutocorrectEngineGateTests
 
         Assert.Equal(2, h.SurfaceChanges.Count);
         Assert.True(h.SurfaceChanges[^1].Surface.IsPassword);
-        Assert.True(h.SurfaceChanges[^1].Enrolled); // still the notepad process
+        Assert.True(h.SurfaceChanges[^1].Enrolled);
     }
 }

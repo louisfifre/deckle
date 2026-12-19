@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Shell.Taskbar.Tests;
 
-// Integration: the store writes tray-snapshot.json in a temporary folder of
-// its own, deleted after each test.
 [Trait("Category", "integration")]
 public sealed class TraySnapshotStoreTests : IDisposable
 {
@@ -32,8 +30,6 @@ public sealed class TraySnapshotStoreTests : IDisposable
         Assert.Equal(Icons(("1234", 0), ("5678", null), ("9", 1)), reopened.Entries().ToDictionary(icon => icon.Key, icon => icon.Value));
     }
 
-    // An icon keyed by a subkey name is the same icon whatever the case the
-    // registry hands back.
     [Fact]
     public void SubkeysMatchWhateverTheirCase()
     {
@@ -74,8 +70,6 @@ public sealed class TraySnapshotStoreTests : IDisposable
         new TraySnapshotStore(FilePath).Clear();
     }
 
-    // A crash between the temporary file and the move leaves the previous file
-    // whole; the temporary file never stands in for it.
     [Fact]
     public void ASaveLeavesNoTemporaryFileBehind()
     {
@@ -95,8 +89,6 @@ public sealed class TraySnapshotStoreTests : IDisposable
         Assert.True(new TraySnapshotStore(FilePath).IsEmpty);
     }
 
-    // The first record after an unreadable load replaced the file, and with it
-    // the only trace of what Windows held before Deckle.
     [Fact]
     [Trait("Category", "regression")]
     public void AnUnreadableFileIsKeptAsideBeforeTheNextSaveReplacesIt()

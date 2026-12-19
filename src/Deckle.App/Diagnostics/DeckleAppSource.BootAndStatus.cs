@@ -17,14 +17,12 @@ public sealed partial class DeckleAppSource
     [Event(EvtStartupMilestones,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "milestones_text={0}")]
-    public void StartupMilestones(string milestones_text)
+           Message = "milestones={0}")]
+    public void StartupMilestones(string milestones)
     {
-        if (IsEnabled()) WriteEvent(EvtStartupMilestones, milestones_text);
+        if (IsEnabled()) WriteEvent(EvtStartupMilestones, milestones);
     }
 
-    // Several per take, so Verbose behind the transcription activity gate.
-    // status is the engine's tray text (en-US resource), never dictated text.
     [Event(EvtStatusChanged,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Capture,

@@ -1,5 +1,3 @@
-# Stateful interaction loop. Repository work remains behind the intent handler.
-
 function New-TerminalViewState {
     param([Parameter(Mandatory)][object]$View)
 
@@ -37,8 +35,6 @@ function Set-TerminalDecision {
         }
         'Exit' { return $true }
         'Execute' {
-            # The Execution View is installed first, so the runner paints
-            # into a View that already owns the top of the stack.
             $state = New-TerminalViewState -View $Decision.View
             if ($Decision.Mode -eq 'Replace') {
                 $ViewStack[$ViewStack.Count - 1] = $state
@@ -83,14 +79,8 @@ function Invoke-TerminalExecution {
         [AllowEmptyCollection()][string[]]$Logo = @()
     )
 
-    # The run owns the terminal until it ends: no input is read, the Journal
-    # follows its latest page, and keys pressed meanwhile are dropped so they
-    # never activate a target of the finished View.
     $state = $ViewStack[$ViewStack.Count - 1]
-    # GetNewClosure binds the callback to a new dynamic module: it no longer
-    # sees this module's private functions, so it carries them as variables,
-    # and an assignment inside it never reaches this scope, so the frame on
-    # screen lives in an object both share.
+    # GetNewClosure binds the callback to a new dynamic module: it no longer sees this module's private functions, so it carries them as variables, and an assignment inside it never reaches this scope, so the frame on screen lives in an object both share.
     $screen = [pscustomobject]@{ Frame = $PreviousFrame }
     $stateFrame = ${function:Get-TerminalStateFrame}
     $writeFrame = ${function:Write-TerminalInteractionFrame}
@@ -158,8 +148,6 @@ function Start-TerminalInteraction {
     param(
         [Parameter(Mandatory)][object]$RootView,
         [Parameter(Mandatory)][scriptblock]$IntentHandler,
-        # Lines drawn above the Header of every frame when the terminal
-        # affords them.
         [AllowEmptyCollection()][string[]]$Logo = @()
     )
 

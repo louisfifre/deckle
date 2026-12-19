@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Deckle.Browser.Tests;
 
-// The answers kept per origin and per kind of permission.
 [Trait("Category", "unit")]
 public sealed class SitePermissionsTests : IDisposable
 {

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Threading.Tasks;
+using Deckle.Diagnostics;
 using Org.BouncyCastle.Security;
 using Org.BouncyCastle.Tls;
 using Org.BouncyCastle.Tls.Crypto.Impl.BC;
@@ -57,7 +58,7 @@ internal sealed class HueEntertainmentTransport : IHueEntertainmentTransport
                 try { ((HueDatagramTransport)state!).Dispose(); }
                 catch (Exception ex)
                 {
-                    DeckleLightingSource.Log.HueStepFailedDetail("dtls_handshake_abort", ex.GetType().Name, ex.Message);
+                    DeckleLightingSource.Log.HueStepFailedDetail("dtls_handshake_abort", ExceptionTypeName.Of(ex), ex.Message);
                 }
             }, _udp);
 
@@ -70,7 +71,7 @@ internal sealed class HueEntertainmentTransport : IHueEntertainmentTransport
                 _ = connectTask.ContinueWith(
                     static t => DeckleLightingSource.Log.HueStepFailedDetail(
                         "dtls_abandoned_handshake",
-                        t.Exception?.InnerException?.GetType().Name ?? "none",
+                        ExceptionTypeName.Of(t.Exception?.InnerException, "none"),
                         t.Exception?.InnerException?.Message ?? "none"),
                     CancellationToken.None,
                     TaskContinuationOptions.OnlyOnFaulted,
@@ -112,7 +113,7 @@ internal sealed class HueEntertainmentTransport : IHueEntertainmentTransport
     }
 
     private static void ReportCleanupFailure(string step, Exception ex)
-        => DeckleLightingSource.Log.HueStepFailedDetail(step, ex.GetType().Name, ex.Message);
+        => DeckleLightingSource.Log.HueStepFailedDetail(step, ExceptionTypeName.Of(ex), ex.Message);
 
     private static byte[] HexToBytes(string hex)
     {

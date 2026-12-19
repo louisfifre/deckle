@@ -7,7 +7,651 @@ the project adheres to [Semantic Versioning](https://semver.org/).
 
 This file is generated from the Conventional Commits history by `scripts/git/changelog.ps1`; do not edit it by hand.
 
-## [0.159.3](https://github.com/louisfifre/deckle/compare/v0.135.1...v0.159.3) — 2026-11-27
+## [0.202.0] — 2026-12-17
+
+### Added
+
+- **vad:** Judge one window at a time and load a second VAD for a concurrent caller
+- **transcription:** Cut a dictation on Silero alone, with a cut silence and a paragraph pause
+- **transcription:** Set the cut silence and the paragraph pause on Dictation > General
+- **self-check:** Accept on-demand targets
+- **self-check:** Open the tray menu on demand and measure where it lands
+- **anytype:** Open the projects widget on In progress and drop the start page from the project-management plan
+- **home:** Cover the plant gallery with the plant's photo
+- **hud:** Check the HUD and transcript panel themes at each show and system switch, and repair a missed one
+- **rewrite-settings:** Group the dictation steps in one panel under their switch
+- **rewrite-settings:** Say a step's length in words too
+- **voice-settings:** Put audio preprocessing first under Voice
+- **voice-settings:** Say what the voice level decides
+- **ambient-settings:** Keep the lamp list closed by default
+- **ambient-settings:** Open the live preview from the section titles
+- **hud:** Draw the topic separator as smaller, lighter, wider-spaced dots
+- **audio:** Let the level feed hand over frames and keep the last seconds heard
+- **transcription:** Open Dictation General with a framed segmentation panel
+- **transcription:** Reduce the model section to the encoder precision, the models folder and the GPU switch
+- **audio-views:** Make Listen the one microphone test, with its verdict and Play back
+- **catalog:** Add the Lexicon section registry and glyph
+- **settings:** Add the Lexicon page composed from lent sections
+- **settings:** Gather the lexicon, excluded words and lexical domains on a root Lexicon page
+- **audio:** Compute a take's level envelope as the voice meter's bar draws it
+- **transcription:** Replace each lexicon word's heard forms with the word
+- **hud:** Fade the HUD out on hide and cross-fade its content between a message and another state
+- **audio-views:** Show the take's level raw and after pre-processing while it plays back
+- **transcription:** Run each dictation rewrite as a detached job so a new dictation can start while it runs
+- **settings:** Move the dictation recordings from Diagnostics to Dictation General
+- **catalog:** Let a settings section carry header actions beside its link
+- **ambient:** Keep fine tuning profiles in the Ambient settings
+- **ambient-settings:** Save, apply and delete fine tuning profiles from badges
+- **transcription-views:** Edit the forms each word is heard as on the Lexicon page
+- **hud:** Let an overlay card stay pinned under a key until it is unpinned
+- **app:** Show each rewrite still running as its own card while recording, and keep the tray mark until the last one ends
+- **diagnostics:** Add the Verbose operation-cancelled detail event and drop the three constants nothing emits
+- **anytype:** Emit the cancellation detail on the supervise, reconcile and lease paths
+- **anytype-mcp:** Emit the cancellation detail on tool-call cancellation and host drain timeout
+- **diagnostics:** Let ExceptionTypeName.Of name an absent exception
+- **autocorrect:** Give the stop event its outcome
+- **anytype:** Show the epic type as Projet and the project type as Sujet
+- **anytype:** Name the epic and project types Projet and Sujet in the MCP surface
+- **anytype-mcp:** Rename the tools to the Projet and Sujet names, keep the former names as aliases
+
+### Changed
+
+- **agents:** Keep only the mandatory comments
+- **build:** Keep only the mandatory comments
+- **logo:** Keep only the mandatory comments
+- **native-browser-adblock:** Keep only the mandatory comments
+- **native-shell-taskbar-native:** Keep only the mandatory comments
+- **native:** Keep only the mandatory comments
+- **native-deckle-playback-ffi:** Keep only the mandatory comments
+- **native-deckle-playback-ffmpeg:** Keep only the mandatory comments
+- **native-deckle-playback:** Keep only the mandatory comments
+- **scripts-bench:** Keep only the mandatory comments
+- **scripts:** Keep only the mandatory comments
+- **scripts-lib:** Keep only the mandatory comments
+- **scripts-maintenance:** Keep only the mandatory comments
+- **scripts-release:** Keep only the mandatory comments
+- **scripts-setup:** Keep only the mandatory comments
+- **scripts-tests:** Keep only the mandatory comments
+- **anytype-gateway:** Keep only the mandatory comments
+- **anytype-mcp:** Keep only the mandatory comments
+- **anytype:** Keep only the mandatory comments
+- **app:** Keep only the mandatory comments
+- **audio-views:** Keep only the mandatory comments
+- **audio:** Keep only the mandatory comments
+- **autocorrect-lab:** Keep only the mandatory comments
+- **autocorrect-views:** Keep only the mandatory comments
+- **autocorrect:** Keep only the mandatory comments
+- **browser-adblock:** Keep only the mandatory comments
+- **browser-app:** Keep only the mandatory comments
+- **browser-views:** Keep only the mandatory comments
+- **browser:** Keep only the mandatory comments
+- **catalog-themes:** Keep only the mandatory comments
+- **catalog:** Keep only the mandatory comments
+- **composition:** Keep only the mandatory comments
+- **contributions:** Keep only the mandatory comments
+- **core:** Keep only the mandatory comments
+- **diagnostics-logging-views:** Keep only the mandatory comments
+- **diagnostics-logging:** Keep only the mandatory comments
+- **diagnostics-telemetry:** Keep only the mandatory comments
+- **diagnostics:** Keep only the mandatory comments
+- **foldermap:** Keep only the mandatory comments
+- **folders-app:** Keep only the mandatory comments
+- **folders-cli:** Keep only the mandatory comments
+- **folders-views:** Keep only the mandatory comments
+- **folders:** Keep only the mandatory comments
+- **home:** Keep only the mandatory comments
+- **hosting:** Keep only the mandatory comments
+- **hud:** Keep only the mandatory comments
+- **inference-onnx:** Keep only the mandatory comments
+- **input-precisionscroll:** Keep only the mandatory comments
+- **input-trackpad:** Keep only the mandatory comments
+- **input:** Keep only the mandatory comments
+- **install:** Keep only the mandatory comments
+- **installer:** Keep only the mandatory comments
+- **lighting-ambient-views:** Keep only the mandatory comments
+- **lighting-ambient:** Keep only the mandatory comments
+- **lighting:** Keep only the mandatory comments
+- **llm-rewrite-views:** Keep only the mandatory comments
+- **llm-rewrite:** Keep only the mandatory comments
+- **llm:** Keep only the mandatory comments
+- **localization:** Keep only the mandatory comments
+- **mail-app:** Keep only the mandatory comments
+- **mail-hub:** Keep only the mandatory comments
+- **mail-sorting:** Keep only the mandatory comments
+- **mail:** Keep only the mandatory comments
+- **modules:** Keep only the mandatory comments
+- **movies-app:** Keep only the mandatory comments
+- **movies-views:** Keep only the mandatory comments
+- **movies:** Keep only the mandatory comments
+- **notifications:** Keep only the mandatory comments
+- **orchestration:** Keep only the mandatory comments
+- **paste-views:** Keep only the mandatory comments
+- **paste:** Keep only the mandatory comments
+- **projects-app:** Keep only the mandatory comments
+- **projects-views:** Keep only the mandatory comments
+- **projects:** Keep only the mandatory comments
+- **security:** Keep only the mandatory comments
+- **settings:** Keep only the mandatory comments
+- **setup:** Keep only the mandatory comments
+- **shell-foreground:** Keep only the mandatory comments
+- **shell-taskbar-harness:** Keep only the mandatory comments
+- **shell-taskbar:** Keep only the mandatory comments
+- **shell-taskbarcover:** Keep only the mandatory comments
+- **shell-traymenu:** Keep only the mandatory comments
+- **shell-windowchrome:** Keep only the mandatory comments
+- **shell:** Keep only the mandatory comments
+- **transcription-parakeet:** Keep only the mandatory comments
+- **transcription-views:** Keep only the mandatory comments
+- **transcription:** Keep only the mandatory comments
+- **vad:** Keep only the mandatory comments
+- **vision:** Keep only the mandatory comments
+- **anytype-mcp-tests:** Keep only the mandatory comments
+- **anytype-tests:** Keep only the mandatory comments
+- **app-tests:** Keep only the mandatory comments
+- **audio-tests:** Keep only the mandatory comments
+- **audio-views-tests:** Keep only the mandatory comments
+- **autocorrect-tests:** Keep only the mandatory comments
+- **autocorrect-views-tests:** Keep only the mandatory comments
+- **browser-adblock-tests:** Keep only the mandatory comments
+- **browser-app-tests:** Keep only the mandatory comments
+- **browser-tests:** Keep only the mandatory comments
+- **catalog-tests:** Keep only the mandatory comments
+- **contributions-tests:** Keep only the mandatory comments
+- **core-tests:** Keep only the mandatory comments
+- **diagnostics-logging-tests:** Keep only the mandatory comments
+- **diagnostics-telemetry-tests:** Keep only the mandatory comments
+- **diagnostics-tests:** Keep only the mandatory comments
+- **foldermap-tests:** Keep only the mandatory comments
+- **folders-app-tests:** Keep only the mandatory comments
+- **folders-cli-tests:** Keep only the mandatory comments
+- **folders-tests:** Keep only the mandatory comments
+- **home-tests:** Keep only the mandatory comments
+- **hosting-tests:** Keep only the mandatory comments
+- **hud-tests:** Keep only the mandatory comments
+- **inference-onnx-tests:** Keep only the mandatory comments
+- **input-precisionscroll-tests:** Keep only the mandatory comments
+- **input-tests:** Keep only the mandatory comments
+- **input-trackpad-tests:** Keep only the mandatory comments
+- **install-tests:** Keep only the mandatory comments
+- **lighting-ambient-tests:** Keep only the mandatory comments
+- **lighting-tests:** Keep only the mandatory comments
+- **llm-rewrite-tests:** Keep only the mandatory comments
+- **llm-tests:** Keep only the mandatory comments
+- **mail-app-tests:** Keep only the mandatory comments
+- **mail-hub-tests:** Keep only the mandatory comments
+- **mail-sorting-tests:** Keep only the mandatory comments
+- **mail-tests:** Keep only the mandatory comments
+- **modules-tests:** Keep only the mandatory comments
+- **movies-app-tests:** Keep only the mandatory comments
+- **movies-tests:** Keep only the mandatory comments
+- **notifications-tests:** Keep only the mandatory comments
+- **orchestration-tests:** Keep only the mandatory comments
+- **paste-tests:** Keep only the mandatory comments
+- **projects-app-tests:** Keep only the mandatory comments
+- **projects-tests:** Keep only the mandatory comments
+- **security-tests:** Keep only the mandatory comments
+- **settings-tests:** Keep only the mandatory comments
+- **setup-tests:** Keep only the mandatory comments
+- **shell-foreground-tests:** Keep only the mandatory comments
+- **shell-taskbar-tests:** Keep only the mandatory comments
+- **shell-taskbarcover-tests:** Keep only the mandatory comments
+- **shell-tests:** Keep only the mandatory comments
+- **shell-traymenu-tests:** Keep only the mandatory comments
+- **shell-windowchrome-tests:** Keep only the mandatory comments
+- **testsupport:** Keep only the mandatory comments
+- **transcription-parakeet-tests:** Keep only the mandatory comments
+- **transcription-tests:** Keep only the mandatory comments
+- **transcription-views-tests:** Keep only the mandatory comments
+- **vad-tests:** Keep only the mandatory comments
+- **vision-tests:** Keep only the mandatory comments
+- **catalog:** Remove the pause strip, which only the cut curve drew
+- Leave the comments of files other branches are changing
+- **scripts:** Keep only the comments a tool or an outside constraint needs
+- **app:** Keep only the comments a tool or an outside constraint needs
+- **audio:** Keep only the comments a tool or an outside constraint needs
+- **autocorrect:** Keep only the comments a tool or an outside constraint needs
+- **browser:** Keep only the comments a tool or an outside constraint needs
+- **catalog:** Keep only the comments a tool or an outside constraint needs
+- **composition:** Keep only the comments a tool or an outside constraint needs
+- **core:** Keep only the comments a tool or an outside constraint needs
+- **folders:** Keep only the comments a tool or an outside constraint needs
+- **hosting:** Keep only the comments a tool or an outside constraint needs
+- **hud:** Keep only the comments a tool or an outside constraint needs
+- **ambient:** Keep only the comments a tool or an outside constraint needs
+- **llm:** Keep only the comments a tool or an outside constraint needs
+- **shell:** Keep only the comments a tool or an outside constraint needs
+- **transcription:** Keep only the comments a tool or an outside constraint needs
+- **anytype:** Keep only the comments a tool or an outside constraint needs
+- **app:** Keep only the comments a tool or an outside constraint needs
+- **audio:** Keep only the comments a tool or an outside constraint needs
+- **settings:** Keep only the comments a tool or an outside constraint needs
+- **transcription:** Keep only the comments a tool or an outside constraint needs
+- Drop the comments the night's branches added
+- **diagnostics:** Compute every exception type name through ExceptionTypeName
+- **diagnostics:** Name the cause fields of the provider events after the doctrine
+- **diagnostics:** Give the provider event fields their unit suffix
+- **observability:** Name each template label after its payload
+- **hud:** Give each reveal geometry value its own pair
+- **taskbar-cover:** Give each layout rectangle value its own pair
+- **ambient:** Delete the PushGroup event nothing calls
+- **taskbar:** Name the native engine message in its events
+- **app:** Name the startup milestones pair after its payload
+- **transcription:** Name the decode params pair after its payload
+- **transcription:** Compute ex_type of the rewrite jobs with ExceptionTypeName
+- **rewrite-settings:** Drop the typed-text rewrite wiring the page no longer reads
+- **anytype-mcp:** Log the gestures under the new tool names
+
+### Fixed
+
+- **transcription:** Keep a take uncut when voice detection fails during it
+- **audio:** The voice level no longer answers a search for the segmenter
+- **transcription:** Give the bare word-start token no lexicon bonus
+- **folders:** Measure the navigation buttons' gap against 2 DIP rounded to the pixel
+- **hud:** Keep the Mica theme following a system switch when WinUI passes no target
+- **tray-menu:** Keep the tray anchor on the icon while the menu shows
+- **self-check:** Let the on-demand tray-menu target show on the desktop
+- **tray-menu:** Pin the anchor to the rect it is given, at least one pixel wide
+- **release:** Read GitHub from the remote named github
+- **autocorrect:** Leave typed-text rewriting off by default
+- **tray:** Show only the app's name in the tray icon's tooltip
+- **release:** Send the Deckle release's commits and repository name through github
+- **hud:** Add a warning for a HUD surface a window landed above
+- **hud:** Reassert the HUD only when a window sits above it, from that window's creation
+- **transcription:** Say only what FP16 saves in the encoder precision description
+- **transcription:** Keep the speech model folder on Dictation General
+- **hud:** Drop the shell shadow from the main HUD as the overlay does
+- **transcription:** Give the heard-forms event its own id beside the rewrite job events
+- **anytype:** Unescape every markdown-escaped ASCII punctuation so subtask finds a line with brackets
+- **anytype:** Keep the exception out of the API request error code
+- **taskbar:** Report the HRESULT of an engine start exception apart from the Win32 error
+- **browser:** Bring the browser view templates to the log doctrine
+- **input:** Log a failed input host start as an error
+- **input:** Tag the host stop timeout as a milestone
+- **mail-hub:** Keep the navigation's items when the rail is rebuilt
+- **rewrite-settings:** Keep the step remove buttons inside the panel when rewriting while speaking
+- **rewrite-settings:** Save prompt line breaks as \n and mend saved ones
+- **rewrite-settings:** Hide the typed-text rewrite section until it has its own steps
+
+## [0.195.4] — 2026-12-14
+
+### Added
+
+- **browser:** Turn typed text into the page to open and name a page by its site
+- **browser:** Add the window with its panel, address field and web view
+- **browser:** Run Deckle Browser as its own app, DeckleBrowser.exe, with a self-check walk
+- **scripts:** List the browser app beside mail, folders and projects
+- **browser:** Keep the pinned sites and tabs as plain session state, saved atomically
+- **browser:** List pinned sites and tabs in the panel, one web view per item, suspended when hidden, page-opened windows as tabs, session kept
+- **browser:** Show the registrable domain in the address field, with HTTPS-first, site permissions, download safety and engine version as domain rules
+- **browser:** Apply the shell security layer to every web view: settings, HTTPS first, permissions, downloads, external links, engine version, crashed pages and a private window
+- **adblock:** Add the native ad blocking engine over Brave's adblock-rust, behind a C ABI
+- **browser:** Name the filter lists and when a kept copy is stale, and map a request's purpose to the blocker's types
+- **adblock:** Build the native engine with cargo and wrap it for .NET, tested against the real DLL
+- **browser:** Block requests and hide page elements with the engine, show the count in a shield, and walk it in the self-check
+- **browser:** Note the engine's rule count and the cosmetic answer in the probe's figures
+- **adblock:** Let a trusted list inject the scriptlets that require trust, tested with a uBO-shaped resource array
+- **browser:** Name uBlock Origin's scriptlet modules at one release tag, mark its lists trusted, and merge its resources over Brave's
+- **browser:** Convert uBlock Origin's scriptlets with a hidden web view, keep them under the tag, and load them over Brave's
+- **browser:** Set YouTube's refused-consent cookie and note the converted resources in the probe
+- **browser:** Log each gesture and page navigation with its duration, and carry the many-a-second activity and the UI stalls in a periodic summary
+- **browser:** Let the self-check press the window's gestures through their controls' own automation peers
+- **browser:** Name the tab and tile menu entries for the automation, find a tile through its grid and read what a walk needs of the window
+- **browser:** Press the gestures through their controls in the self-check's walk, and keep each run's measures as one line of a history
+- **browser:** Keep the pages visited and suggest them for the address field
+- **browser:** List the shortcuts as data and keep a stack of the closed tabs
+- **browser:** Read what a playing page says of its media
+- **browser:** Walk the history suggestions, the find bar, the shortcuts' commands and the media card, with the Windows media sessions probed
+- **browser:** Suggest pages visited in the address field, find in page, the usual shortcuts and a media card in the panel
+- **browser:** Give Ctrl+P back as the engine's print dialog
+- **adblock:** Answer the generic selectors of a page's classes and ids
+- **browser:** Hide generic class and id rules of the page's own names
+- **browser:** Call the page's next and previous media session handlers from the card
+- **adblock:** Follow uBlock Origin's latest release for the scriptlets
+- **browser:** Copy the shown page's whole address with Ctrl+Shift+C
+- **playback:** Describe the tracks a Matroska file declares
+- **playback:** Print a file's description from the command line
+- **playback:** Keep whether a file wrote its audio channels and sampling frequency
+- **playback:** Open a C door so the Windows app can read what a file declares
+- **movies:** Read what a film's file declares through the playback core
+- **movies:** Keep the folders the person adds and find the films in them
+- **movies:** Open a window that lists the films of the folders the person adds
+- **movies:** Run the Movies window as DeckleMovies.exe with its self-check
+- **movies:** Say everything a film's file declares, track by track
+- **movies:** Open a film's sheet from the list
+- **scripts:** Name Deckle Movies among the apps of the suite
+- **scripts:** Run the Rust tests of each crate a branch changes in the merge gate
+- **scripts:** Install the browser's Release build in the user's programs with a Start menu shortcut
+- **mail:** Fit the open navigation to its longest label with the shared rule
+- **folders:** Fit the open navigation to its longest label instead of 280 px
+- **movies:** Fit the open navigation to its longest label instead of 280 px
+- **projects:** Fit the open navigation to its longest label instead of 280 px
+- **setup:** Fit the step rail to its longest step instead of 220 px
+- **hosting:** Take a staged build at the start of every app of the suite
+- **scripts:** Stage each app of the suite a deploy reaches beside the prod copy
+- **deploy:** Deploy one app of the suite, or a few, with -App; a failed Deckle no longer stops the other apps
+- **browser:** Size the panel's glyphs and icons as Windows draws them
+- **browser:** Draw the pages' scroll bars as Windows 11's overlay bars
+- **browser:** Take the whole screen in full screen, caption buttons only in the corner
+- **playback:** Name the key frame a container hands to a decoder
+- **playback:** Take the first key frame out of a Matroska film
+- **playback:** Take the primary picture out of an HEIC photo
+- **playback:** Put back the header a Matroska writer stripped from each frame
+- **playback:** Print the first key frame of a film or a photo from the command line
+- **playback:** Give a decoded picture one plain shape, and its failure a name
+- **playback:** Decode a key frame into its picture with the ffmpeg program, the reference a Rust decoder will be compared with
+- **rewrite:** Say what the stop waited on among the blocks still out
+- **transcription:** Log the wait between Stop and the delivered text
+- **hud:** Show a change of subject as three subdued dots in the transcript panel
+- **llm-rewrite-views:** Hold the dictation steps in the "Rewrite while I speak" fold, any of them removable
+- **llm-rewrite:** Cut the step timeline's scale into three intervals at most
+- **hud:** Give the HUD, its overlay cards and the transcript panel a Mica that stays active
+- **dictation:** Keep the computer from sleeping while a dictation runs
+- **transcription:** Keep the computer awake while recordings are transcribed
+- **browser:** Name a site installed as an app by its origin
+- **browser:** Install a site as an app that opens in a window of its own
+- **browser:** Search with Google by default
+- **browser:** Bind Ctrl+K and Ctrl+E to the address field
+- **browser:** Open and close the panel with Ctrl+B
+- **browser:** Show the pinned sites and tabs with Ctrl+1 to Ctrl+9
+- **browser:** Open the downloads with Ctrl+J
+- **browser:** Quit with Ctrl+Shift+Q, never with Ctrl+Q
+- **browser:** Name the zoom keys the engine runs for itself
+- **browser:** Let the engine zoom on Ctrl+Plus, Ctrl+Minus and Ctrl+0
+- **anytype:** Clean a fresh space of what Anytype ships, with a preview and a confirmed apply
+- **anytype-mcp:** Mount space_clean_preview and space_clean_apply on the schema-admin surface
+- **browser:** Open the search of the page when typing outside a field
+- **browser:** Turn the ad blocker off for one site from its settings
+- **browser:** The media card names the site that plays, as in Edge
+- **browser:** Ctrl+Shift+PageUp and PageDown move the shown tab, as in Edge
+- **browser:** Say when a damaged session file was set aside
+- **browser:** F6 and Shift+F6 move the focus between the panes, as in Edge
+- **folders:** Read Windows' click setting
+- **folders:** Open an item in Files with one click when Windows is set so
+- **folders:** Stop Apply marks with a Stop button
+- **folders:** Read a header for every kind Map lists
+- **folders:** Split Map details into Header, Measures and Links with a Picture or List toggle
+- **folders:** Pick the least used colour when a folder is added
+- **folders:** Order groups by name and put ungrouped folders last
+- **folders:** Put the add button on the title line of the added folders
+- **folders:** Filter the map by file type and keep a stopped reading
+- **folders:** Open sizes and map rows with Windows' click setting
+- **folders:** Filter the map by file type and count and stop its reading
+- **folders:** Give every file and folder one menu and any file a mark
+- **folders:** Name the Photos mode Media
+- **folders:** Add a strip and Keep and Delete to the large photo
+- **folders:** List the sub-folders of a folder-tree node
+- **folders:** Show the folder tree in the navigation
+- **folders:** Add item properties, labels and a single read
+- **folders:** Read one file's header and citations with Map's readers
+- **folders:** Read a song's tags through the Windows property system
+- **folders:** Show header, song and links in the details of any file in every mode
+- **folders:** Sort, filter and group a folder's entries in the engine
+- **folders:** One bar at the top of Files for view, sort, filter and group
+- **folders:** Rename photos by date with their mark and description following
+- **folders:** Log the commands agents run
+- **folders:** Add deckle-folders command line to read and write properties and marks
+- **browser:** Bind Ctrl+H to the history command
+- **browser:** Group history entries by local day, newest first
+- **folders:** List the videos of a folder beside its photos in Media
+- **folders:** Show videos in Media with a play sign, a length and a player
+- **browser:** Show the history in a flyout on Ctrl+H
+- **folders:** Offer Rename by date taken in the item menu of photos
+- **browser:** Close a pinned site with Ctrl+W
+- **folders:** Keep a model's description when the same text is saved and read several items at once
+- **folders:** Edit properties, labels and marks in the Details pane
+- **folders:** Hold the content bar in the window and let a tool fill its slot
+- **folders:** Move the photo counters and commands into the content bar's slot
+- **folders:** Filter the map by file type through the content bar and move its commands into the slot
+- **folders:** Sort folders by a measured size and test a scan of thousands of small files
+- **folders:** Let a renamed file's labels follow it to its new path
+- **folders:** Describe, rename and sort from the command line for agents
+- **folders:** Add the size and share cells of a measure to the file list
+- **folders:** Show a grey shape on a photo tile while its picture loads
+- **folders:** Show Sizes in the file tool's own list with its bar, grey shapes and heaviest files kept
+- **folders:** Arrange map items and photos by the bar's choices and give a map item the size of its file
+- **folders:** Sort, filter and group Media's gallery, strip and large view by the content bar's choices
+- **folders:** Sort and filter the map's items by the content bar and make its Group the flat or sectioned list
+- **folders:** Labels and properties follow a photo renamed by date
+- **folders:** Keep the properties each view shows, per view, in a small JSON
+- **folders:** Choose the properties the list and the large rows show
+- **folders:** Offer the large rows' properties in the bar's View menu
+- **folders:** Find a folder's poster and keep the gallery's hide-extensions choice
+- **folders:** Picture photos, videos and folder posters in the large rows and gallery
+- **folders:** Offer Hide extensions in the gallery's View menu
+- **folders:** Name each file the marks could not apply with its reason
+- **folders:** Apply the marks from the common bar in every tool that marks files
+- **folders:** Filter by labels and group by a labels property in the arrangement
+- **folders:** Offer labels in the bar's Filter and Group menus in every tool
+- **mail:** Read a raw mail into the core's facts
+- **mail:** Extract typed facts from each mail and turn them into the core's judgment
+- **folders:** Plan and apply marks over files of several folders in one step
+- **folders:** Offer Apply marks for the file items of the map
+- **mail:** Tell the sorting model about security mails, optional invitations and the title's language
+- **llm:** Let a generation request carry a JSON schema and an output cap
+- **mail:** Send the sorting reply's schema and cap through the seam
+- **folders:** Let an item menu leave out the bin and expose its entries' keys
+- **folders:** Give the map's file items the item menu, its button and a mark sign
+- **mail:** Keep personal mail, the owner's own delayed mail and needed documents out of the set-aside
+- **folders:** The pointer over a node of the map's graph lights it and its links and dims the rest
+- **folders:** Cards for the content and the details, no title in the header, glyph-only bar and 16 px navigation glyphs when narrow or small
+- **folders:** One Details pane for photos, videos and Map items, with the shared properties editor
+- **folders:** The bar's View is disabled in Sizes and Map, with a tooltip saying the mode shows a list
+- **folders:** Grouping the map's list by Tags or a user property gives one section per label, with the files' own rule
+- **folders:** The map's list selects several rows with Ctrl and Shift, a click on empty space clears the selection, and Details and menu follow the selection
+- **folders:** Media opens a photo with the click Windows is set to, selects with Ctrl and Shift, clears on empty space, and shows the bar's List and Large rows
+- **folders:** The plus button of the added folders stays pinned above the pane's list while the folders scroll
+- **folders:** Reading a folder for more than a moment shows grey rows or tiles in the view's own layout in place of a progress bar
+- **folders:** The map's Read value says Always, When needed or Never, and the sentence is its tooltip
+- **folders:** The gallery previews the text of common code and data files in monospace
+- **folders:** A folder Sizes measured in this session shows its size in the file tool too
+- **folders:** The command line stops a measuring on Ctrl+C
+- **folders:** The command line lists a folder, measures sizes, maps it and renames by a pattern
+- **folders:** The map's reading shows the grey list rows in place of its progress bar
+- **folders:** The address keeps the whole path in a narrow window and folds its first folders as the width runs out
+- **folders:** Edit keeps the groups of the file's type in the Details pane, read-only, with the caption "Read from the file"
+- **folders:** The map's links say their type on the picture's lines and beside each link of the list
+- **folders:** The window goes down to 500 wide, with the details panel laid over the content when it does not fit
+- **folders:** The top row folds its tools, search and details toggle into a More menu when they no longer fit
+- **mail:** Mask the owner's first name alone before a mail goes to a model
+- **browser:** Set the open panel's width by dragging its right edge and keep it in the session
+- **browser:** Keep bookmarks in a store beside the history
+- **browser:** Describe the page's right-click menu as data
+- **mail:** Mask the owner's family name alone before a mail goes to a model
+- **browser:** Put full screen beside the pane toggle and back, forward and reload at the right of the button row
+- **browser:** Bind Ctrl+D and Ctrl+Shift+O to the bookmarks
+- **browser:** Remove the grip from the tab's line, the close cross stays
+- **browser:** Save the shown page with Ctrl+S
+- **browser:** Show the browser's own menu on a right click in a page
+- **browser:** Offer the video entries in the page menu on a right click on a video
+- **browser:** Keep the shown page as a bookmark with Ctrl+D
+- **browser:** Show the bookmarks with Ctrl+Shift+O
+- **browser:** Add the capture shortcut and the pure rules of a page capture
+- **browser:** Capture the whole page to PNG or WebP with Ctrl+Shift+S
+- **browser:** Save the captured page as a PDF
+- **browser:** Add the capture button after full screen in the button row
+- **browser:** Show the settings in the page card from the foot's button
+- **browser:** Search with the default engine, a list kept in a rule of its own
+- **browser:** Choose, add and remove search engines in the settings
+- **browser:** Keep the settings on disk and let history stop recording or clear
+- **browser:** Keep or clear the history from the settings
+- **browser:** Choose tracking protection and delete cookies from the settings
+- **browser:** Decide when a video goes into picture-in-picture
+- **browser:** Turn spell checking off in every page's fields
+- **browser:** Keep Ctrl+Y from redoing in the fields of a page
+- **browser:** Redo with Ctrl+Shift+Z and not Ctrl+Y in the window's own text fields
+- **browser:** Put a playing video in picture-in-picture when its tab is left
+- **browser:** Say in the site settings whether the connection is secure
+- **browser:** Merge the blocker's shield into the site button
+- **browser:** Open the reader view of an article with F9
+- **browser:** Show a reader button in the address row when the page is an article
+- **browser:** Add the split view's share rule
+- **browser:** Show two tabs side by side with one divider
+- **browser:** Add the split view entries to the tab and pinned menus
+- **browser:** List the permissions given to sites as tiles in the settings
+- **browser:** Group the shortcuts table as the settings list them
+- **browser:** List the shortcuts, grouped, in the settings
+- **browser:** Add the caption colour rules of an app's title bar
+- **browser:** Flatten the smooth scrolling sites impose unless the person allows it
+- **browser:** Extend an app's window into its title bar
+- **browser:** Ask before a page opens another app, and cancel what the person did not start
+- **browser:** Show the media card on two lines
+- **browser:** Colour an app's title bar from its web page
+- **browser:** Seek from the media card's bar
+- **browser:** Play and pause from the closed navigation
+- **browser:** Read the installed apps from the Start menu links
+- **browser:** List the installed apps in the settings, to rename or open
+- **browser:** Remove an installed app from the settings
+- **ambient:** Bring the change threshold back as a setting
+- **ambient:** Say under each tuning slider what more and less change
+- **lighting:** Carry 16 bits per channel to the Hue Entertainment stream
+- **ambient:** Round the colours once to 16 bits instead of 8
+- **ambient:** Say what each tuning slider does in one plain sentence
+- **anytype:** Replace a differing type icon and description with prune
+- **anytype:** Add the Architecture, Instructions and Nomenclature document types to the project-management plan
+- **home:** Show the five collection widgets of the Home plan as views
+- **home:** Order the Home sidebar as the space in use, daily life first
+- **anytype:** Resolve object references between plan objects
+- **anytype:** Add demo objects to the project-management plan
+- **home:** Add demo objects to the Home plan
+- **dictation:** Log how long a dictation key press waited before the take started
+- **rewrite-settings:** Show the dictation timeline and steps outside a fold
+- **rewrite-settings:** Give each kind of text its own rewrite switch
+- **rewrite:** Add a structured arrangement prompt for long dictations
+
+### Changed
+
+- **shell:** Move the Settings navigation width rule into NavigationPane
+- **scripts:** Retire install-browser.ps1, which deploy-prod.ps1 now covers
+- **browser:** Stop holding a page's document for its cosmetic script
+- **browser:** Take the browser's glyphs from the icon catalogue
+- **browser:** Stop the UI stall watch when nothing happens
+- **browser:** F6 from the page comes through the window's own key path
+- **folders:** Split the handling of dropped folders from the reading of the drop
+- **folders:** Take the enlarged link graph out of Map
+- **folders:** Keep marks for any file in FileMarkStore
+- **folders:** Let the description store serve any file or folder
+- **folders:** Drop the rename-kept path from applying the marks
+- **folders:** Name the file families once, in the content bar's strings
+- **folders:** The List and Large rows templates, the headings and the stored values are shared by the file tool and Media
+- **browser:** Drop the comments the site button added after the no-comment rule
+- **browser:** Drop a comment the redo walk added after the no-comment rule
+- **browser:** Decide an app launch in one pure rule
+
+### Fixed
+
+- **release:** Find vswhere beside the Visual Studio installer for the NativeAOT link
+- **browser:** Keep the button row in the rail and render the window content for the XAML capture
+- **browser:** Round the corners of the web page to the card's
+- **browser:** Keep the panel's foot inside the window, as the panel's last row
+- **browser:** Put the downloads button on the left of the panel's foot and the settings on the right
+- **browser:** Hold a page's document until its cosmetic script is set
+- **bench:** Join the browser's log to the machine samples, and leave no walk folder in the temp folder
+- **browser:** Refuse the address copy when another app holds the clipboard
+- **movies:** Show the empty state alone and say a listing that failed
+- **movies:** Name a track's kind without its number unless Deckle has no word for it
+- **self-check:** Check -Capture in the body, so the script keeps one enumerated parameter
+- **movies:** Keep the hint of a folder's menu off the monitor during the self-check
+- **browser:** Name a content control's default name without asking its type for FullName
+- **diagnostics:** A sink's reports reach the log in the order its worker asked for them
+- **deploy:** Name the suite's apps in the deploy summary again
+- **browser:** Run the cosmetic script in a page whose document it missed
+- **vision:** Enter the capture device context from the capture thread only
+- **vision:** Keep the shader path when the device is lost
+- **playback:** Give the two new error kinds a name across the native boundary
+- **scripts:** Report a self-check that saw blank captures as not measured in the merge gate
+- **self-check:** Ask the system to keep the screen on while the app walks
+- **llm-rewrite-views:** Draw the step timeline in the window's theme
+- **hud:** Fade the transcript panel further under the cursor
+- **orchestration:** Skip a payload-less milestone when a test reads an entry's story
+- **browser:** Stop the caption timer when the browser's window closes
+- **shell:** Keep the message-only window's procedure alive as long as its class
+- **self-check:** Dispose the HUD step's cursor signal and message host at its end
+- **folders:** A folder's menu says Remove, not Remove from Deckle Folders
+- **folders:** A globe for a website takes the bug's place among the icons, and the folder menu's Remove is one word
+- **folders:** The photo tool no longer offers to open the folder in darktable
+- **folders:** The Group submenu puts a small radio at the right of each choice, labels flush left
+- **folders:** The map opens an item on a double-click or Enter, and its panel ends on one Links section without empty lists
+- **folders:** A click on the empty part of the file list clears the selection, as in File Explorer
+- **folders:** Entering a folder shows its rows at once, without the lists' item transitions
+- **folders:** The address field shows the whole path while it fits, and the chevron's list is a menu window with its own fill
+- **folders:** Back, forward, up and refresh take File Explorer's size, closer together
+- **folders:** A folder's ... in the pane sits at the right of its row
+- **browser:** Write the app's end on each way out, with its outcome and duration
+- **browser:** Name the tab list, its lines and the navigation for screen readers
+- **browser:** Forget keys typed while nobody asked, and keys a page made up
+- **browser:** Share the sites without the blocker among the windows
+- **browser:** Show a tab's line as its icon alone in the rail
+- **browser:** Name the unit of the browser's log counts
+- **browser:** Tell a screen reader whether a button's flyout is open
+- **browser:** Keep the stall watch awake to the end of a gesture and through a racing wake
+- **browser:** A character typed with AltGr opens the search of the page
+- **browser:** The window's title comes from the catalogue alone
+- **browser:** Ctrl+Shift+PageUp and PageDown move the tab from the page too
+- **browser:** The media card stops reading a page that no longer plays
+- **browser:** Log the blocker-off list's own failures
+- **folders:** A file the Recycle Bin throws on fails alone, not the whole run
+- **folders:** Say when the photo marks file is damaged or not saved
+- **folders:** Empty the centre and show a wait when another folder opens
+- **folders:** Say what the Map loads at every start, and what its truncation counts
+- **folders:** Leave online-only files out of Sizes, say what the totals leave out, keep a scan across a tool switch
+- **folders:** Say in the centre when a tool fails to show a folder
+- **folders:** Give Files its own mode button and keep the active one pressed
+- **folders:** Close the apply bar on another folder and say a describe run's end on return
+- **folders:** Say what the search probe, a dropped file and File Explorer could not do
+- **folders:** Keep Apply marks from ending the window on an unexpected error
+- **folders:** Hide the centre for another folder instead of unloading the tool view
+- **folders:** Tell the Sizes view it was left instead of reading its late Unloaded
+- **folders:** Keep the self-check's single click from reading the keyboard
+- **folders:** Keep the title line of the added folders in the pane's tree
+- **folders:** Use FileMark where main still said PhotoMark
+- **folders:** Use FileMark where main still said PhotoMark
+- **folders:** Name ItemDescriptionStore in the rename by date
+- **folders:** Give the agents' log events ids of their own
+- **folders:** Share one mark store per folder between the Details pane, Files, Media and the map
+- **mail:** Trust only the top authentication header and read a delivery report as no file
+- **mail:** Find the sender address in a From encoded whole as one word
+- **mail:** Read a model reply from the last object it settled on
+- **mail:** Read a calendar-only invitation as its body, and keep To and Cc
+- **folders:** A group's folders are drawn when it is first opened, so its chevron never turns on nothing
+- **folders:** Back, forward, up and refresh glyphs go back to File Explorer's 12 px, in 32 px buttons 2 px apart
+- **mail:** Write the nullable set-aside reason as anyOf, which the Claude API accepts
+- **browser:** Give the page focus back when the history flyout closes
+- **folders:** The folder tree's template binds the TreeViewNode it is given
+- **folders:** Grouped lists show each section's name and count in its header
+- **folders:** A mark given in the Details pane shows on its row after the list moves
+- **folders:** Read the Name and Share headings with the key the resource map resolves
+- **folders:** A folder's ... in the pane ends 4 px from the item's edge
+- **folders:** Fold the top row when it reaches the caption buttons, and lay the narrow details panel over the content
+- **browser:** Follow a redirect with the site settings and the blocker switch
+- **folders:** Mark the folder tree's node only while the tree is shown
+- **browser:** Anchor the page menu where the engine says and treat a sound in a video element as a video
+- **browser:** Let the settings walk press Add and read the selected button truthfully
+- **browser:** Keep the page menu inside the window during the self-check
+- **browser:** Run typing to find again in the reader view
+- **browser:** Keep light caption buttons while they contrast three to one
+- **browser:** Name the title in the closed navigation's player tooltip
+- **folders:** Take a file's description and properties with it when Apply marks sends it to the bin
+- **folders:** Collapse Media's closed notices so no band sits under the content bar
+- **folders:** Fold the content bar to glyphs when the tool's commands would be cut
+- **folders:** End a long folder tree name with an ellipsis and a tooltip
+- **folders:** Keep the address room for the folder the person is in when search sits inside it
+- **folders:** Show a photo's description once, in its Description section
+- **folders:** Put the missing-folder badge at the icon's corner in the rail
+- **ambient:** Apply the change threshold before the smoothing
+- **scripts:** Count a self-check run on a locked or desktopless session as not measured
+- **inference-onnx:** Give back the memory of each pass instead of keeping it in the CPU arena
+- **anytype:** Run one convergence pass after a space plan apply
+- **anytype:** Name the archive property Archive in the English plans
+- **anytype:** Localize plan objects so their templates, options and references still match
+- **anytype:** Name bulleted demo blocks as the API knows them
+- **anytype:** Find a plan object of a note type by its text so an apply does not create it twice
+- **log-window:** A new row no longer slides every row of the list
+- **llm:** Stream Claude rewrites at the model's own output cap and say when a reply is cut
+- **llm:** Read a streamed Claude reply's stop reason on its typed value
+- **hud:** Make the clock digits follow a light/dark theme switch
+- **hud:** Keep the HUD above windows shown or brought forward while it shows
+
+## [0.159.3] — 2026-11-27
 
 ### Added
 
@@ -277,7 +921,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **taskbar-cover:** Keep a strip per app that Windows never hides, and follow Task view's window
 - **taskbar-cover:** Look at the foreground again for 250 ms after it changes, so Task view is never missed
 
-## [0.135.1](https://github.com/louisfifre/deckle/compare/v0.120.1...v0.135.1) — 2026-11-18
+## [0.135.1] — 2026-11-18
 
 ### Added
 
@@ -455,7 +1099,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **paste:** Move the Paste to folder window itself instead of through Windows' move loop
 - **paste:** Drop the system stroke around the Paste to folder window
 
-## [0.120.1](https://github.com/louisfifre/deckle/compare/v0.96.0...v0.120.1) — 2026-11-13
+## [0.120.1] — 2026-11-13
 
 ### Added
 
@@ -729,7 +1373,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **diagnostics:** Delete no trace archive when the retention cap cannot be read
 - **diagnostics:** Keep an Informational row on one line when a value holds a line break
 
-## [0.96.0](https://github.com/louisfifre/deckle/compare/v0.76.1...v0.96.0) — 2026-11-07
+## [0.96.0] — 2026-11-07
 
 ### Added
 
@@ -936,7 +1580,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **catalog:** Track where the pause values sit instead of comparing WinRT parents
 - **transcription:** Give the take-audio and corpus events their own ids
 
-## [0.76.1](https://github.com/louisfifre/deckle/compare/v0.72.4...v0.76.1) — 2026-11-04
+## [0.76.1] — 2026-11-04
 
 ### Added
 
@@ -983,7 +1627,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **anytype:** Read type views by their v2 key, tied to the v1 type by id
 - **mcp:** Return tool text whole instead of cutting it at 8 000 characters
 
-## [0.72.4](https://github.com/louisfifre/deckle/compare/v0.72.0...v0.72.4) — 2026-10-27
+## [0.72.4] — 2026-10-27
 
 ### Added
 
@@ -1002,7 +1646,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **whisper:** Purge an older bundle's DLLs before ggml loads its backends
 - **whisper:** Keep ggml-base loaded after the startup load check
 
-## [0.72.0](https://github.com/louisfifre/deckle/compare/v0.67.1...v0.72.0) — 2026-10-27
+## [0.72.0] — 2026-10-27
 
 ### Added
 
@@ -1105,7 +1749,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **whisper:** Ask ggml-base for a backend's name
 - **whisper:** Download native bundle 1.9.2
 
-## [0.67.1](https://github.com/louisfifre/deckle/compare/v0.59.0...v0.67.1) — 2026-10-23
+## [0.67.1] — 2026-10-23
 
 ### Added
 
@@ -1385,7 +2029,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **anytype:** Point open_report's task id to the reads that give it
 - **anytype:** Open the report even when its task's project cannot be read
 
-## [0.59.0](https://github.com/louisfifre/deckle/compare/v0.58.5...v0.59.0) — 2026-10-21
+## [0.59.0] — 2026-10-21
 
 ### Added
 
@@ -1407,7 +2051,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **anytype:** Pin the patched anytype-cli 0.5.0 rebuild as the backend
 - **anytype:** Pin the backend asset that carries the license texts
 
-## [0.58.5](https://github.com/louisfifre/deckle/compare/v0.57.0...v0.58.5) — 2026-10-20
+## [0.58.5] — 2026-10-20
 
 ### Added
 
@@ -1447,7 +2091,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **autocorrect:** Follow the generation seam in the proposal replay test
 - **hud:** Fade the transcript panel's first visible line through a clipped copy
 
-## [0.57.0](https://github.com/louisfifre/deckle/compare/v0.35.0...v0.57.0) — 2026-10-15
+## [0.57.0] — 2026-10-15
 
 ### Added
 
@@ -1792,7 +2436,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **transcription:** Count the bespoke cards in the Reset all gate
 - **playground:** Keep the gauge's curve handles inside the frame
 
-## [0.35.0](https://github.com/louisfifre/deckle/compare/v0.31.6...v0.35.0) — 2026-08-13
+## [0.35.0] — 2026-08-13
 
 ### Added
 
@@ -1832,7 +2476,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **scripts:** Fill focused terminal cells
 - **home:** Drop restock_threshold from the required schema
 
-## [0.31.6](https://github.com/louisfifre/deckle/compare/v0.30.2...v0.31.6) — 2026-07-31
+## [0.31.6] — 2026-07-31
 
 ### Added
 
@@ -1852,7 +2496,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **ambient:** Keep pairing status in expander footer
 - **transcription:** Keep file batches on live pipeline
 
-## [0.30.2](https://github.com/louisfifre/deckle/compare/v0.14.1...v0.30.2) — 2026-07-31
+## [0.30.2] — 2026-07-31
 
 ### Added
 
@@ -1975,13 +2619,13 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **precision-scroll:** Convert wheel input globally
 - **scripts:** Restore semantic scrollable action logs
 
-## [0.14.1](https://github.com/louisfifre/deckle/compare/v0.14.0...v0.14.1) — 2026-07-20
+## [0.14.1] — 2026-07-20
 
 ### Fixed
 
 - **release:** Materialize tags before finalizing drafts
 
-## [0.14.0](https://github.com/louisfifre/deckle/compare/v0.13.7...v0.14.0) — 2026-07-20
+## [0.14.0] — 2026-07-20
 
 ### Added
 
@@ -1998,7 +2642,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **install:** Isolate app releases from native bundles
 - **release:** Stage verified releases before publication
 
-## [0.13.7](https://github.com/louisfifre/deckle/compare/v0.13.4...v0.13.7) — 2026-07-19
+## [0.13.7] — 2026-07-19
 
 ### Fixed
 
@@ -2006,7 +2650,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **app:** Exclude duplicate DirectML publish payload
 - **logging:** Restore structured filter labels
 
-## [0.13.4](https://github.com/louisfifre/deckle/compare/v0.8.0...v0.13.4) — 2026-07-19
+## [0.13.4] — 2026-07-19
 
 ### Added
 
@@ -2169,7 +2813,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - Align runtime behavior and observability
 - **app:** Resolve DirectML publish collision
 
-## [0.8.0](https://github.com/louisfifre/deckle/compare/v0.7.2...v0.8.0) — 2026-07-03
+## [0.8.0] — 2026-07-03
 
 ### Added
 
@@ -2207,7 +2851,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **autocorrect:** Add deterministic locative la rule
 - **autocorrect:** Score suffix evidence in ONNX judge
 
-## [0.7.2](https://github.com/louisfifre/deckle/compare/v0.7.1...v0.7.2) — 2026-07-02
+## [0.7.2] — 2026-07-02
 
 ### Added
 
@@ -2221,13 +2865,13 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **installer:** Clean before extraction only over a recognised install
 - **installer:** Match running processes anywhere under the install folder
 
-## [0.7.1](https://github.com/louisfifre/deckle/compare/v0.7.0...v0.7.1) — 2026-07-01
+## [0.7.1] — 2026-07-01
 
 ### Added
 
 - **installer:** Recap-and-one-keystroke console install
 
-## [0.7.0](https://github.com/louisfifre/deckle/compare/v0.6.0...v0.7.0) — 2026-07-01
+## [0.7.0] — 2026-07-01
 
 ### Added
 
@@ -2250,7 +2894,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **ambient:** Ignore weak Hue echo mismatches
 - **ambient:** Attribute Hue bridge changes
 
-## [0.6.0](https://github.com/louisfifre/deckle/compare/v0.5.0...v0.6.0) — 2026-07-01
+## [0.6.0] — 2026-07-01
 
 ### Added
 
@@ -2384,7 +3028,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **scripts:** Point the native runtime source at the louisfifre release
 - **scripts:** Parenthesise the version-bump arithmetic
 
-## [0.5.0](https://github.com/louisfifre/deckle/compare/v0.4.4...v0.5.0) — 2026-06-14
+## [0.5.0] — 2026-06-14
 
 ### Added
 
@@ -2503,7 +3147,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **app:** Add missing Setup_OpenDiagnosticsFolder to the root resource map
 - **app:** Register always-on local sinks before settings migration
 
-## [0.4.4](https://github.com/louisfifre/deckle/compare/v0.4.1...v0.4.4) — 2026-06-07
+## [0.4.4] — 2026-06-07
 
 ### Added
 
@@ -2538,7 +3182,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 - **app:** Keep the streaming firehose log gate whole across the VAD split
 - **transcription:** Start chrono and duration on real capture start
 
-## [0.4.1](https://github.com/louisfifre/deckle/compare/v0.4.0...v0.4.1) — 2026-06-04
+## [0.4.1] — 2026-06-04
 
 ### Added
 
@@ -2550,7 +3194,7 @@ This file is generated from the Conventional Commits history by `scripts/git/cha
 
 - **scripts:** Mark 0.x releases as pre-release
 
-## [0.4.0](https://github.com/louisfifre/deckle/releases/tag/v0.4.0) — 2026-06-04
+## [0.4.0] — 2026-06-04
 
 ### Added
 

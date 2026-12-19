@@ -5,21 +5,11 @@ using Xunit;
 
 namespace Deckle.App.Tests;
 
-// The Dictation node of the settings rail as the resident app registers it:
-// General, Microphone, Lexicon, with no Streaming page, and a search that finds
-// the moved cards on the page that now hosts them. The registration is the
-// app's own (DictationSettingsPages), run here against the real registry and the
-// real index.
-//
-// The index resolves each entry's words from the process's PRI, which a test
-// host does not have, so the entries are re-registered with their label read
-// from the owning assembly's resw: the ranking and the page coordinates are the
-// index's own, the words are the ones the person reads.
 [Trait("Category", "unit")]
 [Collection("SettingsRegistry")]
 public sealed class DictationSettingsPagesTests : IDisposable
 {
-    private static readonly string[] DictationIds = ["whisp", "recording", "whisp-lexicon"];
+    private static readonly string[] DictationIds = ["whisp", "recording"];
 
     private const string GeneralTag = "Deckle.Transcription.Views.TranscriptionPage, Deckle.Transcription.Views";
     private const string MicrophoneTag = "Deckle.Audio.Views.RecordingPage, Deckle.Audio.Views";
@@ -44,14 +34,14 @@ public sealed class DictationSettingsPagesTests : IDisposable
     }
 
     [Fact]
-    public void TheRailUnderDictationReadsGeneralMicrophoneLexiconWithNoStreaming()
+    public void TheRailUnderDictationReadsGeneralMicrophoneWithNoStreamingNorLexicon()
     {
         List<SettingsModuleDescriptor> rail = SettingsModuleRegistry.Modules
             .Where(m => m.Id == "whisp" || m.ParentId == "whisp")
             .ToList();
 
-        Assert.Equal(["whisp", "recording", "whisp-lexicon"], rail.Select(m => m.Id));
-        Assert.Equal(["Dictation", "Microphone", "Lexicon"], rail.Select(m => Label(m.OwningAssembly, m.LabelKey)));
+        Assert.Equal(["whisp", "recording"], rail.Select(m => m.Id));
+        Assert.Equal(["Dictation", "Microphone"], rail.Select(m => Label(m.OwningAssembly, m.LabelKey)));
         Assert.DoesNotContain(SettingsModuleRegistry.Modules, m => m.Id == "whisp-streaming" || m.PageTag.Contains("StreamingPage"));
     }
 
@@ -117,8 +107,6 @@ public sealed class DictationSettingsPagesTests : IDisposable
         Assert.DoesNotContain(hits, h => h.CardTag is "TranscriptionCutCurveCard" or "TranscriptionSilenceGuardsFold");
     }
 
-    // The label of a key, read from the owning assembly's resw: the nav label is
-    // the bare key, a card's is "<key>.Header" as the index resolves it.
     private static string Label(string assembly, string key)
     {
         string path = Path.Combine(RepoRoot(), "src", assembly, "Strings", "en-US", "Resources.resw");
@@ -136,6 +124,5 @@ public sealed class DictationSettingsPagesTests : IDisposable
     }
 }
 
-// Both registries are process-wide, so the suites that fill them run one at a time.
 [CollectionDefinition("SettingsRegistry", DisableParallelization = true)]
 public sealed class SettingsRegistryCollection;

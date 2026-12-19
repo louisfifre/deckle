@@ -3,23 +3,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Deckle.Browser.Views">
 
-    <!--
-    Default style of SwitchMenuItem: a MenuFlyoutItem with an on/off pill
-    at the right edge of the label. The one retemplated item of the page menu
-    (the same row as the tray menus' TraySwitchMenuItem, kept here so the
-    browser does not depend on the tray host); every other item is a pure
-    native MenuFlyoutItem.
-
-    The template keeps the structure of the native DefaultMenuFlyoutItemStyle
-    (WindowsAppSDK generic.xaml): one LayoutRoot Grid owns Padding, Background,
-    BorderBrush, BorderThickness, Margin and CornerRadius, the visual states
-    write LayoutRoot.Background. Same structure, same DesiredSize: the presenter
-    gives this row the cell height it gives its neighbors.
-
-    All brushes are theme resources (MenuFlyoutItem* for the row, ToggleSwitch*
-    for the pill), so the row follows light, dark, contrast and accent.
-    -->
-
     <Style TargetType="local:SwitchMenuItem">
         <Setter Property="Background" Value="{ThemeResource MenuFlyoutItemBackground}"/>
         <Setter Property="BorderBrush" Value="{ThemeResource MenuFlyoutItemBackgroundBrush}"/>
@@ -65,16 +48,6 @@
                                 </VisualState>
                             </VisualStateGroup>
 
-                            <!-- The framework's density switch, reproduced from
-                                 the native style: NarrowPadding (32 DIP) once a
-                                 pointer interacts with the menu, DefaultPadding
-                                 (40 DIP) before. Without this group the row
-                                 would stay at its initial Padding while the
-                                 native rows around it switch. ThemeResource,
-                                 not StaticResource as in the native style:
-                                 from a library dictionary a StaticResource to
-                                 a framework value does not resolve at parse
-                                 time and the key frame stays null. -->
                             <VisualStateGroup x:Name="PaddingSizeStates">
                                 <VisualState x:Name="DefaultPadding"/>
                                 <VisualState x:Name="NarrowPadding">
@@ -86,7 +59,6 @@
                                 </VisualState>
                             </VisualStateGroup>
 
-                            <!-- Driven by SwitchMenuItem.IsOn. -->
                             <VisualStateGroup x:Name="ToggleStates">
                                 <VisualState x:Name="Off">
                                     <VisualState.Setters>
@@ -125,15 +97,6 @@
                                    HorizontalAlignment="Left"
                                    VerticalAlignment="Center"/>
 
-                        <!-- The pill, sized for the narrow cell: margin 4 +
-                             padding 4 and 7 leave 17 DIP of useful height in a
-                             32 DIP row, and a 16 DIP pill keeps the cell at 32
-                             so this row aligns with its native neighbors. The
-                             native ToggleSwitch proportions (40 x 20, knob 12)
-                             are scaled down to 36 x 16 and knob 10; the pill
-                             still reads as a switch. The 24 DIP left margin is
-                             the native MenuFlyoutItemChevronMargin, the minimum
-                             gap between a label and the widget on its right. -->
                         <Grid Grid.Column="1"
                               Margin="24,0,0,0"
                               Width="36"

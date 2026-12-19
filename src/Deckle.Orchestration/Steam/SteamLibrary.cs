@@ -1,22 +1,13 @@
+using Deckle.Diagnostics;
 using Microsoft.Win32;
 
 namespace Deckle.Orchestration;
 
-// Finds Steam and the games it installed, from Steam's own files only: the
-// SteamPath registry value, steamapps\libraryfolders.vdf and the
-// steamapps\appmanifest_*.acf files of each library. Read-only, no network.
-//
-// The two text readers (ReadLibraryPaths, ReadManifest) are pure and tested on
-// fixtures; LocateSteamRoot and ScanLibraries touch the machine.
 public static class SteamLibrary
 {
-    // "Steamworks Common Redistributables": a shared runtime package every
-    // Steam install carries, never a game the user plays.
+    // "Steamworks Common Redistributables" is a runtime package every Steam install carries, not a game.
     private const string RedistributablesAppId = "228980";
 
-    // HKCU\Software\Valve\Steam\SteamPath, written by the Steam client with
-    // forward slashes ("c:/program files (x86)/steam"); else the default
-    // install folder when it exists; else null.
     public static string? LocateSteamRoot()
     {
         try
@@ -27,8 +18,7 @@ public static class SteamLibrary
         }
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
         {
-            // Fall through to the default folder.
-            DeckleOrchestrationSource.Log.SteamPathUnreadable("registry", ex.GetType().Name, ex.Message);
+            DeckleOrchestrationSource.Log.SteamPathUnreadable("registry", ExceptionTypeName.Of(ex), ex.Message);
         }
 
         string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
@@ -37,10 +27,6 @@ public static class SteamLibrary
         return Directory.Exists(fallback) ? fallback : null;
     }
 
-    // Every numbered library of libraryfolders.vdf, in file order, without
-    // repeats. Current files hold a block per library with a "path" key; files
-    // from before 2021 held the path directly as the numbered key's value. Both
-    // are read.
     public static IReadOnlyList<string> ReadLibraryPaths(string libraryFoldersVdfText)
     {
         IReadOnlyList<KeyValuesNode> nodes = KeyValuesReader.Parse(libraryFoldersVdfText);
@@ -60,7 +46,6 @@ public static class SteamLibrary
         return paths;
     }
 
-    // Null when the manifest lacks its appid, name or installdir.
     public static SteamManifest? ReadManifest(string acfText, string libraryRoot)
     {
         IReadOnlyList<KeyValuesNode> nodes = KeyValuesReader.Parse(acfText);
@@ -80,10 +65,6 @@ public static class SteamLibrary
         return new SteamManifest(appId, name, installDir, directory);
     }
 
-    // The installed games of every library. A manifest is skipped when it
-    // cannot be read, when its game folder is not on disk (an install in
-    // progress or a stale manifest), or when it is the shared redistributables
-    // package. A library that is not reachable (unplugged drive) is skipped.
     public static IReadOnlyList<SteamManifest> ScanLibraries(IEnumerable<string> libraryRoots)
     {
         ArgumentNullException.ThrowIfNull(libraryRoots);
@@ -94,7 +75,6 @@ public static class SteamLibrary
             string steamapps = Path.Combine(root, "steamapps");
             if (!Directory.Exists(steamapps))
             {
-                // An unplugged drive: the answer to "why is this game missing".
                 DeckleOrchestrationSource.Log.ScanFolderMissing(steamapps);
                 continue;
             }
@@ -138,16 +118,11 @@ public static class SteamLibrary
                 kept++;
             }
 
-            // One line per library rather than per manifest: a library holds
-            // hundreds of them, and the counts are what a report needs.
             DeckleOrchestrationSource.Log.SteamLibraryScanned(root, kept, skipped);
         }
         return manifests;
     }
 
-    // The libraries to scan: the Steam root itself first (pre-2021 files did
-    // not list it), then those of steamapps\libraryfolders.vdf. A missing or
-    // unreadable file leaves the root alone.
     internal static IReadOnlyList<string> LibraryRootsOf(string steamRoot)
     {
         var roots = new List<string> { steamRoot };
@@ -177,7 +152,7 @@ public static class SteamLibrary
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            DeckleOrchestrationSource.Log.SteamPathUnreadable("registry_value", ex.GetType().Name, ex.Message);
+            DeckleOrchestrationSource.Log.SteamPathUnreadable("registry_value", ExceptionTypeName.Of(ex), ex.Message);
             return null;
         }
         return Directory.Exists(path) ? path : null;
@@ -192,5 +167,5 @@ public static class SteamLibrary
             StringComparison.OrdinalIgnoreCase);
 
     private static void LogUnreadable(string path, Exception ex) =>
-        DeckleOrchestrationSource.Log.ScanPathSkipped(path, ex.GetType().Name, ex.Message);
+        DeckleOrchestrationSource.Log.ScanPathSkipped(path, ExceptionTypeName.Of(ex), ex.Message);
 }

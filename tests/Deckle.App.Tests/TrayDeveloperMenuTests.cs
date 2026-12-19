@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.App.Tests;
 
-// The developer tray menu: the developer tools, then Logs and Restart at the
-// bottom, behind a separator.
 [Trait("Category", "unit")]
 public sealed class TrayDeveloperMenuTests
 {

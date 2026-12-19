@@ -6,9 +6,6 @@ using Xunit;
 
 namespace Deckle.Home.Tests;
 
-// A Home space that does not conform to the schema blocks every gesture. The log
-// tells it once, with the reason and a count, never the message that lists what the
-// space holds, and tells when the space is repaired.
 [Trait("Category", "observability")]
 public sealed class HomeSchemaIncidentTests
 {
@@ -17,8 +14,6 @@ public sealed class HomeSchemaIncidentTests
     private static HomeGestures Gestures(FakeHomeAnytypeServer server) =>
         new(new AnytypeApiClient(server.Credentials), FakeHomeAnytypeServer.HomeSpace);
 
-    // A gesture that gets past the schema and then finds no such object: the schema
-    // read is what these tests are about, so that refusal is expected.
     private static async Task PastTheSchema(HomeGestures gestures)
     {
         InvalidOperationException refusal = await Assert.ThrowsAnyAsync<InvalidOperationException>(

@@ -36,7 +36,6 @@ public class SubjectTests
     [Fact]
     public void MailsThatCarryTheSameOrderNumberAreOneSubject()
     {
-        // The order confirmation from a shop and the pickup notice from its carrier.
         var confirmation = To(deliveredTo: "shop@example.com", from: "boutique@example.com", minutesAgo: 600);
         var pickup = To(deliveredTo: "shop@example.com", from: "transporteur@example.com", minutesAgo: 60);
 
@@ -61,7 +60,6 @@ public class SubjectTests
     [Fact]
     public void MailsThatShareOnlyTheirSenderAreSeparateSubjects()
     {
-        // Two refund statements from the same insurer are two lines; its request for a document is a third subject.
         var state = Sorted(
             (To(from: "assureur@example.com", minutesAgo: 300), MailJudgment.Informs("Remboursement de 42,10 €")),
             (To(from: "assureur@example.com", minutesAgo: 200), MailJudgment.Informs("Remboursement de 18,00 €")),
@@ -74,7 +72,6 @@ public class SubjectTests
     [Fact]
     public void ANewMailJoiningAWaitingSubjectSortsItAgainFromThatMail()
     {
-        // A parcel on its way is set aside; « at the pickup point until the 18th » makes it a subject in Triage.
         var onItsWay = To(minutesAgo: 600);
         var atPickupPoint = To(minutesAgo: 60) with { InReplyTo = onItsWay.Id };
 

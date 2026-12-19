@@ -4,9 +4,6 @@ using Json.Schema;
 
 namespace Deckle.Anytype.Mcp;
 
-// A compiled JSON Schema contract. Catalogs own the schema; the protocol
-// adapter builds it once for the request-scoped surface and evaluates every
-// value before it crosses the handler boundary.
 internal sealed class McpJsonSchemaContract
 {
     private readonly JsonSchema _schema;

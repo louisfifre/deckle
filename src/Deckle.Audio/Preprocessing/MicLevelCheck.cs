@@ -4,7 +4,8 @@ namespace Deckle.Audio;
 
 // ── MicLevelCheck ──────────────────────────────────────────────────────────
 //
-// The indicator behind the Recording-page mic check. It answers, in plain
+// The verdict of the Microphone page's microphone test, read from the last
+// seconds the voice meter heard when Listen stops. It answers, in plain
 // terms, the only question that matters for the black-box toggle: is your
 // microphone quiet enough that the pre-processing would help, or is it already
 // at a good level? No transcription, no WER — just the signal, which speaks for
@@ -34,7 +35,7 @@ public static class MicLevelCheck
     // voiceLevelDbfs is the user's voice level (CaptureSettings.VoiceLevelDbfs):
     // the result says how far the loudest tenth of the frames sits above it,
     // and how many frames clear it, so the check also tells whether the voice
-    // clears the level the segmenter cuts on. Both are read per 50 ms frame,
+    // clears the level the low-audio warning reads. Both are read per 50 ms frame,
     // as the level is applied (MicFrameLevels), not from the capture's average.
     public static MicLevelAssessment Assess(float[] pcm, PreprocessingSettings settings, double voiceLevelDbfs)
     {
@@ -75,7 +76,6 @@ public static class MicLevelCheck
     }
 
     // Nothing usable was captured: no verdict, the silence floor as the level.
-    // Also the answer of MicLevelTester when the microphone failed.
     public static MicLevelAssessment NoSignal(PreprocessingSettings settings, double voiceLevelDbfs)
         => new(
             HasSignal:        false,
@@ -101,7 +101,7 @@ public enum PreprocessingAdvice
 // where the DSP would land it (≈ target when a lift is applied); MakeupGainDb is
 // that lift. VoiceMarginDb is the loudest tenth of the 50 ms frames (their 90th
 // percentile, in dBFS) minus the voice level: positive when the voice sits above
-// the level the segmenter cuts on, negative below it. VoicedShare (0..1) is the
+// the voice level, negative below it. VoicedShare (0..1) is the
 // share of frames voiced at that level. HasSignal is false when nothing usable was captured (mic error or silence) —
 // the UI then shows a "couldn't read the mic" state, not a verdict.
 public readonly record struct MicLevelAssessment(

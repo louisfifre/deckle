@@ -1,10 +1,8 @@
 using System.Net.Http.Json;
+using Deckle.Diagnostics;
 
 namespace Deckle.Lighting;
 
-// Public discovery facade. Local DNS-SD is the default because a Hue bridge is
-// a LAN device and Philips deprecated its older UPnP/SSDP discovery path. The
-// hosted endpoint remains available only as an explicitly requested fallback.
 public static class HueDiscovery
 {
     private const string CloudDiscoveryUrl = "https://discovery.meethue.com/";
@@ -14,17 +12,9 @@ public static class HueDiscovery
         Timeout = TimeSpan.FromSeconds(10),
     };
 
-    /// <summary>
-    /// Finds Hue bridges advertised on the local link as
-    /// <c>_hue._tcp.local</c>. No request leaves the local network.
-    /// </summary>
     public static Task<IReadOnlyList<HueBridge>> DiscoverLocalAsync(CancellationToken ct = default)
         => HueLocalDiscovery.DiscoverAsync(ct);
 
-    /// <summary>
-    /// Looks up Hue bridges associated with the current public IP through the
-    /// Philips-hosted endpoint. This is an explicit fallback, never the default.
-    /// </summary>
     public static async Task<IReadOnlyList<HueBridge>> DiscoverViaCloudAsync(CancellationToken ct = default)
     {
         DeckleLightingSource.Log.DiscoveryStarted();
@@ -51,7 +41,7 @@ public static class HueDiscovery
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            DeckleLightingSource.Log.DiscoveryFailed(ex.GetType().Name, ex.Message);
+            DeckleLightingSource.Log.DiscoveryFailed(ExceptionTypeName.Of(ex), ex.Message);
             return [];
         }
     }

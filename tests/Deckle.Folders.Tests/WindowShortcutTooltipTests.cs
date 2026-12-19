@@ -3,11 +3,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The window's shortcuts (F5, Alt+Left, Ctrl+L) sit on a layout container.
-// WinUI gives any element that carries accelerators a tooltip naming the first
-// one and opens it when keyboard focus lands inside the element; on a
-// container that is a stray "F5" under the window (WindowShortcutBugNotes.md).
-// The views cannot be instantiated in a unit suite, so the markup is read.
 [Trait("Category", "regression")]
 public sealed class WindowShortcutTooltipTests
 {

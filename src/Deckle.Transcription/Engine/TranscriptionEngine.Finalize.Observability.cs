@@ -4,7 +4,6 @@ using Deckle.Diagnostics.Telemetry;
 
 namespace Deckle.Transcription;
 
-// Closed `reason` vocabulary of CorpusRecordSkipped.
 internal static class CorpusSkipReasons
 {
     public const string CorpusDisabled = "corpus_disabled";
@@ -12,14 +11,6 @@ internal static class CorpusSkipReasons
     public const string NoProfile = "no_profile";
 }
 
-// Closed `path` vocabulary of StopWait: what the person waited on after Stop.
-//   None: nothing; the take was delivered as transcribed (no rewrite at the
-//     length reached, or none configured).
-//   Whole: the whole raw text was rewritten at Stop, one request.
-//   LastBlock: the take was rewritten while spoken; only the block left open
-//     at Stop, or requests still out, were waited for.
-//   StepChange: a step took over and sent blocks again; the wait includes
-//     rewriting the beginning of the take once more.
 internal static class StopWaitPaths
 {
     public const string None = "none";
@@ -30,25 +21,21 @@ internal static class StopWaitPaths
 
 public sealed partial class TranscriptionEngine
 {
-    // The three moments of a dictation's wait after Stop, in ms from the Stop
-    // press (0 when there was none), and the length rewriting starts at.
     private readonly record struct StopWaitTimings(
         long StopToTextMs, long RewriteWaitMs, long StopToDeliveredMs, int StartChars);
 
     private void RecordPipelineMetrics(
-        PipelineProduction production,
+        TakeRecord take,
         string rawText,
         FinalizeRewrite rewrite,
         FinalizeDelivery delivery,
         long clipboardMs,
         bool isFileRun,
-        double recordingDurationSec,
         StopWaitTimings stopWait = default)
     {
+        PipelineProduction production = take.Production;
+        double recordingDurationSec = take.RecordingDurationSec;
         int finalWordCount = TextMetrics.CountWords(rewrite.Text);
-        long hotkeyToCaptureMs = _hotkeySw?.ElapsedMilliseconds ?? 0;
-        long recordDrainMs = (long)_recordDrainDuration.TotalMilliseconds;
-        long stopToPipelineMs = _stopToPipelineSw?.ElapsedMilliseconds ?? 0;
         long engineInitMs = production.InitMs;
         long decodeMs = Math.Max(0, production.TotalTranscribeMs - engineInitMs);
         string strategyLabel = _backend.Name;
@@ -65,8 +52,8 @@ public sealed partial class TranscriptionEngine
 
         DeckleWhispSource.Log.PipelineCompletedDetail(delivery.Outcome.ToString());
         DeckleWhispSource.Log.PipelineTimings(
-            recordingDurationSec, _modelLoadMs, hotkeyToCaptureMs, recordDrainMs,
-            stopToPipelineMs, engineInitMs, decodeMs, rewrite.LlmMs,
+            recordingDurationSec, take.ModelLoadMs, take.HotkeyToCaptureMs, take.RecordDrainMs,
+            take.StopToPipelineMs, engineInitMs, decodeMs, rewrite.LlmMs,
             clipboardMs);
         DeckleWhispSource.Log.PipelineLlmMetrics(
             rewrite.LlmLoadMs,
@@ -96,12 +83,11 @@ public sealed partial class TranscriptionEngine
                 stopWait.StartChars);
         }
 
-        _recordingSw?.Stop();
-
-        RecordCorpus(production, rawText, rewrite, isFileRun, recordingDurationSec, decodeMs);
+        RecordCorpus(take.TranscriptionId, production, rawText, rewrite, isFileRun, recordingDurationSec, decodeMs);
     }
 
     private void RecordCorpus(
+        string transcriptionId,
         PipelineProduction production,
         string rawText,
         FinalizeRewrite rewrite,
@@ -136,11 +122,11 @@ public sealed partial class TranscriptionEngine
                 ? segment.Array
                 : corpusAudioMemory.ToArray();
         string audioFileName = telemetrySettings.RecordAudioCorpus
-            ? (WavCorpusWriter.Write(_transcriptionId, corpusAudio) ?? "")
+            ? (WavCorpusWriter.Write(transcriptionId, corpusAudio) ?? "")
             : "";
 
         DeckleWhispSource.Log.CorpusAsrRecorded(
-            transcription_id:      _transcriptionId,
+            transcription_id:      transcriptionId,
             audio_file:            audioFileName,
             bucket:                "raw",
             tier:                  asrTier,
@@ -166,13 +152,11 @@ public sealed partial class TranscriptionEngine
         string rewriteBucket = CorpusPaths.Sanitize(
             $"rewrite-{CorpusPaths.Slugify(rewrite.Profile.Name)}-{rewrite.Profile.Id}");
         DeckleWhispSource.Log.CorpusRewriteRecorded(
-            transcription_id:      _transcriptionId,
+            transcription_id:      transcriptionId,
             audio_file:            audioFileName,
             bucket:                rewriteBucket,
             rewrite_profile_id:    rewrite.Profile.Id,
             rewrite_profile_name:  rewrite.Profile.Name,
-            // The event fields keep their Ollama-era names (ETW manifest); the
-            // values are the profile's provider endpoint and model.
             ollama_endpoint:       _host.Llm.Providers.Find(p => p.Id == rewrite.Profile.ProviderId)?.Endpoint ?? "",
             ollama_model:          rewrite.Profile.Model ?? "",
             prompt_template_hash:  PromptTemplateHash.Of(rewrite.Profile),
@@ -182,9 +166,6 @@ public sealed partial class TranscriptionEngine
             elapsed_ms:            rewrite.LlmMs);
     }
 
-    // The model of the corpus line: the model folder's name and the encoder's
-    // precision ("parakeet-tdt-0.6b-v3-ultra/fp32"). The corpus line keeps its
-    // language and prompt fields, empty: the engine has neither to record.
     private static string DescribeAsrModel(EngineSettings engine)
     {
         string folder = string.IsNullOrWhiteSpace(engine.ParakeetModelDirectory)

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Deckle.Autocorrect.Views.LexicalDomainsSection"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:vm="using:Deckle.Autocorrect.Views"
+    xmlns:catalog="using:Deckle.Catalog">
+
+    <!-- With several domains the tabs name them; with one, a tab strip offers no
+         choice, so the bar gives way to the domain's name. Tag is the search
+         index's scroll-to handle; it matches the SettingSearchEntry's LabelKey. -->
+    <catalog:SettingsSection x:Uid="LexicalDomainsSection"
+                             Tag="LexicalDomainsPage_Section_Domains">
+        <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
+
+            <!-- Peer views, not a filter. Selection follows keyboard focus, the
+                 control's own behaviour, which is why the first domain is
+                 selected on load. -->
+            <SelectorBar x:Name="DomainSelector"
+                         Margin="0,4,0,12"
+                         SelectionChanged="OnDomainChanged" />
+
+            <TextBlock x:Name="DomainTitle"
+                       Style="{StaticResource BodyStrongTextBlockStyle}"
+                       Margin="1,4,0,4"
+                       Visibility="Collapsed" />
+
+            <!-- Bespoke rather than composed: the rows are enumerated from
+                 DomainPack.Shipped and each carries its own term count, which no
+                 composer kind models. -->
+            <ItemsControl ItemsSource="{x:Bind ViewModel.SelectedDomain.Languages, Mode=OneWay}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="4" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DomainLanguageRow">
+                        <controls:SettingsCard Header="{x:Bind Label}">
+                            <ToggleSwitch AutomationProperties.Name="{x:Bind Label}"
+                                          IsOn="{x:Bind Active, Mode=TwoWay}" />
+                        </controls:SettingsCard>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+        </StackPanel>
+    </catalog:SettingsSection>
+</UserControl>

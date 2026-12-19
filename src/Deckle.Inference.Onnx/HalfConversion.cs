@@ -2,8 +2,6 @@ using System;
 
 namespace Deckle.Inference.Onnx;
 
-// Float to IEEE half narrowing the Float16 inputs go through (outputs are widened by the runtime's own Float16). Kept as
-// pure code on System.Half so it is testable without a model.
 internal static class HalfConversion
 {
     public static ushort[] ToBits(float[] values)

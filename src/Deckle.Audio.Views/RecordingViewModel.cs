@@ -1,9 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using Deckle.Diagnostics;
 using System.Globalization;
-using System.Threading.Tasks;
-using Deckle.Localization;
 
 namespace Deckle.Audio.Views;
 
@@ -45,7 +42,7 @@ public partial class RecordingViewModel : ObservableObject
     // ── Voice level ─────────────────────────────────────────────────────────
     //
     // dBFS, the POCO's unit: the level above which Deckle hears voice, read by
-    // the segmenter, the low-audio warning and the HUD outline. A cleared
+    // the low-audio warning and the HUD outline. A cleared
     // number field gives NaN, which is not pushed.
 
     [ObservableProperty]
@@ -65,27 +62,24 @@ public partial class RecordingViewModel : ObservableObject
     // ── Transcription pre-processing (DSP black box) ──────────────────────────
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPlaybackChoice))]
     public partial bool PreprocessingEnabled { get; set; }
 
     partial void OnPreprocessingEnabledChanged(bool value)
     {
         if (_isSyncing) return;
         // On = active. The DSP self-adjusts on every recording (a no-op when
-        // the mic is already at target); the mic level check only advises
-        // whether turning it on is worth it.
+        // the mic is already at target); the microphone test's verdict only
+        // advises whether turning it on is worth it.
         PushToSettings();
     }
 
-    // ── Microphone level check (the indicator) ────────────────────────────────
+    // ── Microphone test verdict ───────────────────────────────────────────────
     //
     // Four mutually-exclusive advice flags drive four InfoBars (IsOpen is a
     // plain bool, so no value converter is needed); MicResultDetail carries the
     // raw → normalised dBFS line, and the margin to the voice level, shown
     // alongside the verdict.
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasMicCheckNote))]
-    public partial bool IsMeasuringMic { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasMicCheckNote))]
@@ -103,60 +97,14 @@ public partial class RecordingViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasMicCheckNote))]
     public partial bool AdviceError { get; set; }
 
-    // Whether the check has a note to show: its progress while it measures, or
-    // its verdict once done. The page shows the row that holds the InfoBars
-    // only then, so a closed row leaves no empty padding in the fold.
+    // Whether the test has a note to show: its verdict, or a failed playback.
+    // The page shows the row that holds the InfoBars only then, so a closed
+    // row leaves no empty padding.
     public bool HasMicCheckNote =>
-        IsMeasuringMic || AdviceRecommended || AdviceMarginal || AdviceNotNeeded || AdviceError;
+        AdviceRecommended || AdviceMarginal || AdviceNotNeeded || AdviceError || PlaybackFailed;
 
     [ObservableProperty]
     public partial string MicResultDetail { get; set; } = "";
-
-    // Raised on the UI thread right before the microphone check or the
-    // listening test opens the microphone, so the page closes whatever else
-    // holds it (the voice meter's Listen). Two captures of one device at
-    // once are not known to be safe, so the page never tries it.
-    public event EventHandler? MicrophoneNeeded;
-
-    [RelayCommand]
-    private async Task MeasureMicAsync()
-    {
-        if (IsMeasuringMic) return;
-        MicrophoneNeeded?.Invoke(this, EventArgs.Empty);
-        IsMeasuringMic = true;
-        ClearMicResult();
-        try
-        {
-            var capture = CaptureSettingsService.Instance.Current;
-            MicLevelAssessment a = await new MicLevelTester()
-                .MeasureAsync(capture.AudioInputEndpointId, capture.Preprocessing, capture.VoiceLevelDbfs);
-
-            if (!a.HasSignal)
-            {
-                AdviceError = true;
-                return;
-            }
-
-            // Raw → processed (averages over the capture), then where the
-            // loudest tenth of the 50 ms frames sits against the voice level,
-            // which applies per frame, "above" or "below" by sign. Rounded to whole dB as
-            // integers, so a margin just under zero never reads -0.
-            int margin = (int)Math.Round(a.VoiceMarginDb);
-            MicResultDetail = Loc.Format(
-                margin >= 0 ? "RecordingPageMicResultAbove_Format" : "RecordingPageMicResultBelow_Format",
-                (int)Math.Round(a.RawRmsDbfs),
-                (int)Math.Round(a.ProcessedRmsDbfs),
-                Math.Abs(margin));
-
-            AdviceRecommended = a.Advice == PreprocessingAdvice.Recommended;
-            AdviceMarginal    = a.Advice == PreprocessingAdvice.Marginal;
-            AdviceNotNeeded   = a.Advice == PreprocessingAdvice.NotNeeded;
-        }
-        finally
-        {
-            IsMeasuringMic = false;
-        }
-    }
 
     private void ClearMicResult()
     {

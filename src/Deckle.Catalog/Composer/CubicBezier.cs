@@ -2,21 +2,8 @@ using System;
 
 namespace Deckle.Catalog;
 
-// The two free control points of a cubic Bézier on the unit square, the value a
-// Curve setting reads and writes. P0 = (0,0) and P3 = (1,1) are fixed; X stays in
-// [0,1] so the curve is a function of x; Y may leave [0,1] when the editor allows
-// it (an overshoot, as CSS cubic-bezier permits). A record so the composer's
-// dirty check compares values, not references.
 public sealed record CurvePoints(double X1, double Y1, double X2, double Y2);
 
-// The frame a Curve setting draws in: the data space of the plot and where the
-// unit square of the Bézier sits in it. Origin is the data point at (u,v) = (0,0),
-// End the data point at (1,1), so a decay (the dictation's hangover: from the
-// maximum delay at the ramp start down to the minimum at the ramp end) and a
-// response (the Ambient brightness: from (0,0) up to (1,1)) share one mapping.
-// XMax and YMax bound the plot; Axes asks for rulers and unit labels (the wide
-// layout, with axes and guides); without them the plot is the square unit box
-// alone.
 public sealed record CurveFrame(
     double OriginX,
     double OriginY,
@@ -30,16 +17,12 @@ public sealed record CurveFrame(
 {
     public static readonly CurveFrame Unit = new(0, 0, 1, 1, 1, 1);
 
-    // Unit-square coordinates to data coordinates.
     public double DataX(double u) => OriginX + u * (EndX - OriginX);
     public double DataY(double v) => OriginY + v * (EndY - OriginY);
 
-    // Data coordinates back to the unit square; a degenerate box maps to 0.
     public double UnitU(double x) => EndX == OriginX ? 0 : (x - OriginX) / (EndX - OriginX);
     public double UnitV(double y) => EndY == OriginY ? 0 : (y - OriginY) / (EndY - OriginY);
 
-    // The curve's data y at a data x: held at the origin's level before the box,
-    // at the end's level after it, the eased value between.
     public double Sample(CubicBezier curve, double x)
     {
         double u = UnitU(x);
@@ -49,14 +32,6 @@ public sealed record CurveFrame(
     }
 }
 
-// A cubic Bézier easing on the unit square: given x in [0,1], the curve's y at
-// that x, the function CSS `cubic-bezier(x1,y1,x2,y2)` defines. The curve is
-// parametric, so y at a given x means inverting x(t) first — Newton-Raphson with
-// a bisection fallback, WebKit's UnitBezier scheme — then reading y(t). X1 and X2
-// are clamped to [0,1] so x(t) stays monotone and the inversion single-valued; Y
-// is left free, so an overshooting handle draws what it does. The engines keep
-// their own copies of this arithmetic (UnitBezier, AmbientBrightnessCurve); this
-// one serves the shared editor and its tests.
 public readonly struct CubicBezier
 {
     private readonly double _ax, _bx, _cx;
@@ -84,8 +59,6 @@ public readonly struct CubicBezier
     private double SampleY(double t) => ((_ay * t + _by) * t + _cy) * t;
     private double SampleDerivativeX(double t) => (3.0 * _ax * t + 2.0 * _bx) * t + _cx;
 
-    // y at the given x in [0,1]; the input is clamped so an out-of-range progress
-    // cannot escape the unit interval.
     public double Solve(double x, double epsilon = 1e-6)
         => SampleY(SolveForT(Math.Clamp(x, 0.0, 1.0), epsilon));
 

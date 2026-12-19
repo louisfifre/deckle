@@ -1,16 +1,6 @@
 namespace Deckle.Input;
 
-// One mouse-wheel transition, normalized from either WM_INPUT (RIM_TYPEMOUSE)
-// or the low-level mouse hook's WM_MOUSEWHEEL / WM_MOUSEHWHEEL stream: the
-// signed detent delta (±120 per notch on a classic wheel, finer substeps or
-// batched multiples on high-resolution wheels), the axis it rode, and the
-// source device handle when Raw Input supplied one.
-//
-// TimestampMs uses the shared host clock so the wheel and contact streams
-// line up directly when compared. Raw Input records receipt time; the hook
-// translates MSLLHOOKSTRUCT.time into that clock so callback scheduling does
-// not rewrite physical cadence. Device is the raw HID handle (hDevice) when
-// Source is RawInput; 0 when the message hook supplied no device handle.
+// Wheel delta is +-120 per notch on classic wheels; high-resolution wheels send finer or batched multiples.
 public readonly record struct MouseWheelEvent(
     WheelAxis Axis,
     short Delta,
@@ -48,8 +38,6 @@ public enum WheelEventSource
 
 internal static class MouseWheelTimestamp
 {
-    // Both native values are unsigned millisecond counters. Subtraction in
-    // uint space keeps the age correct across the roughly 49-day wrap.
     public static double ToSharedClock(
         uint eventTime,
         uint currentTick,

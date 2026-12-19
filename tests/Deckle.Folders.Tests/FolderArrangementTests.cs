@@ -4,7 +4,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The sort, the filters and the grouping of the bar at the top of the content.
 [Trait("Category", "unit")]
 public sealed class FolderArrangementTests
 {
@@ -58,7 +57,6 @@ public sealed class FolderArrangementTests
         ];
         FolderViewOptions options = new() { Sort = FileSortKey.Size, Descending = descending };
 
-        // A folder without a size sorts as the smallest, ascending, and last, descending.
         string[] order = [.. Arrange(folders, options).Entries.Select(e => e.Name)];
 
         Assert.Equal(descending ? expected : ["unmeasured", .. expected[..2]], order);
@@ -70,7 +68,6 @@ public sealed class FolderArrangementTests
         FolderEntry[] entries = [File("z.png"), File("b.txt"), File("a.cs"), File("a.md"), File("a.jpg"), File("b.jpg"), File("noext")];
         FolderViewOptions options = new() { Sort = FileSortKey.Type };
 
-        // Documents (md, txt), Code (cs), Images (jpg, png), Other.
         Assert.Equal(["a.md", "b.txt", "a.cs", "a.jpg", "b.jpg", "z.png", "noext"],
             Arrange(entries, options).Entries.Select(e => e.Name));
     }
@@ -187,12 +184,9 @@ public sealed class FolderArrangementTests
         Assert.DoesNotContain(arranged.Sections, s => s.Family == MapFileFamily.Code);
     }
 
-    // ── Labels: filtering and grouping by a property ──────────────────────
-
     private const string Tags = "tags";
     private const string Genre = "p-genre";
 
-    // The labels each file carries: path of Mixed's file → property → labels.
     private static ItemLabels LabelsOf(params (string Name, string Property, string[] Labels)[] given) =>
         new([Tags, Genre], (path, property) =>
             [.. given.Where(g => g.Property == property && @"C:\Code\" + g.Name == path).SelectMany(g => g.Labels)]);

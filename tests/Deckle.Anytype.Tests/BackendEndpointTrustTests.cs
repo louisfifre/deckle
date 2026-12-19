@@ -53,8 +53,6 @@ public sealed class BackendEndpointTrustTests
         Assert.Equal(BackendEndpointVerdict.NotListening, trust.Inspect());
     }
 
-    // The listener table says nothing reliable about who holds the port, so
-    // neither case may read as "nothing listens": that would be a guess.
     [Fact]
     public void Port_with_several_owners_stays_untrusted() =>
         Assert.Equal(BackendEndpointVerdict.Untrusted, InspectWith(BackendListenerState.Ambiguous));

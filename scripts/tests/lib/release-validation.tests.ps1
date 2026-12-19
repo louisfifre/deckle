@@ -1,7 +1,4 @@
 $ErrorActionPreference = 'Stop'
-# Keep the machine's global git configuration (and any hook it declares) and an
-# identity set in the environment out of the scratch repositories, so their
-# commits are the same on every machine.
 $env:GIT_CONFIG_GLOBAL = '/dev/null'
 foreach ($name in 'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL') { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
 $ScriptsDir = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -25,9 +22,12 @@ function Invoke-Git([string]$Root, [string[]]$Arguments) {
 
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "deckle-release-validation-$([guid]::NewGuid())"
 $remote = Join-Path ([System.IO.Path]::GetTempPath()) "deckle-release-validation-remote-$([guid]::NewGuid()).git"
+$gitHubRemote = Join-Path ([System.IO.Path]::GetTempPath()) "deckle-release-validation-github-$([guid]::NewGuid()).git"
 try {
     $null = New-Item -ItemType Directory -Path $root
     & git init --bare $remote *> $null
+    if ($LASTEXITCODE -ne 0) { throw 'bare git init failed' }
+    & git init --bare $gitHubRemote *> $null
     if ($LASTEXITCODE -ne 0) { throw 'bare git init failed' }
     Invoke-Git $root @('init', '-b', 'main')
     Invoke-Git $root @('config', 'user.email', 'tests@deckle.local')
@@ -37,19 +37,19 @@ try {
     Invoke-Git $root @('commit', '-m', 'feat: release source')
     Invoke-Git $root @('remote', 'add', 'origin', $remote)
     Invoke-Git $root @('push', '-u', 'origin', 'main')
+    Invoke-Git $root @('remote', 'add', 'github', $gitHubRemote)
+    Invoke-Git $root @('push', 'github', 'main')
 
     $firstHead = (& git -C $root rev-parse HEAD).Trim()
     Publish-DeckleReleaseTag -RepoRoot $root -Tag 'v0.13.8' -HeadSha $firstHead
     Publish-DeckleReleaseTag -RepoRoot $root -Tag 'v0.13.8' -HeadSha $firstHead
-    $publishedTag = (& git --git-dir=$remote rev-parse 'v0.13.8^{commit}').Trim()
+    $publishedTag = (& git --git-dir=$gitHubRemote rev-parse 'v0.13.8^{commit}').Trim()
     if ($publishedTag -cne $firstHead) { throw 'Release tag was not published at release HEAD' }
 
-    # The release mark is annotated, and the marks are the record of the public
-    # releases, in version order whatever git's own listing order.
     if (@(Get-DeckleReleaseTags -RepoRoot $root).Count -ne 0) { throw 'A repository without release marks reported some' }
     Publish-DeckleReleaseTag -RepoRoot $root -Tag 'release/v0.13.8' -HeadSha $firstHead -Message 'Release 0.13.8'
     if ((& git -C $root cat-file -t 'release/v0.13.8').Trim() -cne 'tag') { throw 'The release mark was not an annotated tag' }
-    $publishedMark = (& git --git-dir=$remote rev-parse 'release/v0.13.8^{commit}').Trim()
+    $publishedMark = (& git --git-dir=$gitHubRemote rev-parse 'release/v0.13.8^{commit}').Trim()
     if ($publishedMark -cne $firstHead) { throw 'The release mark was not pushed at release HEAD' }
     Invoke-Git $root @('tag', 'release/v0.9.10', $firstHead)
     Invoke-Git $root @('tag', 'release/v0.10.0', $firstHead)
@@ -61,9 +61,10 @@ try {
     Invoke-Git $root @('add', 'tracked.txt')
     Invoke-Git $root @('commit', '-m', 'fix: advance release source')
     Invoke-Git $root @('push', 'origin', 'main')
+    Invoke-Git $root @('push', 'github', 'main')
     $secondHead = (& git -C $root rev-parse HEAD).Trim()
     Invoke-Git $root @('tag', 'v0.13.9', $firstHead)
-    Invoke-Git $root @('push', 'origin', 'refs/tags/v0.13.9')
+    Invoke-Git $root @('push', 'github', 'refs/tags/v0.13.9')
     Invoke-Git $root @('tag', '-d', 'v0.13.9')
     Assert-Throws {
         Publish-DeckleReleaseTag -RepoRoot $root -Tag 'v0.13.9' -HeadSha $secondHead
@@ -123,9 +124,10 @@ try {
         Assert-DeckleReleaseDraft -Release $draft -Tag 'v0.13.10' -HeadSha $secondHead -ExpectedAssets $wrongAssets
     } 'has the wrong size'
 
-    # The source validator intentionally requires a GitHub remote. Rewrite only
-    # the configured URL after the local push; no network operation follows.
-    Invoke-Git $root @('remote', 'set-url', 'origin', 'https://github.com/louisfifre/deckle.git')
+    Invoke-Git $root @('remote', 'set-url', 'github', 'https://github.com/louisfifre/deckle.git')
+    Invoke-Git $root @('remote', 'set-url', 'github', $gitHubRemote)
+    Assert-Throws { Assert-DeckleReleaseRepositorySource -RepoRoot $root } 'github is not a GitHub repository'
+    Invoke-Git $root @('remote', 'set-url', 'github', 'https://github.com/louisfifre/deckle.git')
 
     $ready = Assert-DeckleReleaseSource -RepoRoot $root -Version '0.13.10' -LatestPublishedTag 'v0.13.7'
     if ($ready.OwnerRepo -cne 'louisfifre/deckle') { throw 'GitHub owner/repo was not resolved' }
@@ -165,8 +167,6 @@ try {
         Assert-DeckleReleaseArchive -PublishDir $publish -ZipPath $brokenZip
     } 'unsafe path'
 
-    # A standalone app's archive names its own exe and .pri; Deckle's archive
-    # still requires Deckle's when no entry is named.
     $appPublish = Join-Path $root 'app-publish'
     $null = New-Item -ItemType Directory -Path $appPublish
     Set-Content -LiteralPath (Join-Path $appPublish 'DeckleFolders.exe') -Value 'exe'
@@ -181,7 +181,6 @@ try {
         Assert-DeckleReleaseArchive -ZipPath $zip -RequiredEntries @('DeckleFolders.exe', 'DeckleFolders.pri')
     } 'missing required root entry DeckleFolders.exe'
 
-    # vswhere is found where Visual Studio installs it, for this process only.
     $savedPath = $env:PATH
     try {
         $vsInstaller = Join-Path $root 'vs-installer'
@@ -205,4 +204,5 @@ try {
 } finally {
     if (Test-Path $root) { Remove-Item -LiteralPath $root -Recurse -Force }
     if (Test-Path $remote) { Remove-Item -LiteralPath $remote -Recurse -Force }
+    if (Test-Path $gitHubRemote) { Remove-Item -LiteralPath $gitHubRemote -Recurse -Force }
 }

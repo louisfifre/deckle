@@ -4,8 +4,6 @@ using Xunit;
 
 namespace Deckle.Core.Tests;
 
-// What a person gets when a download goes quiet or the link drops: a readable
-// failure and no half file, never a hang.
 [Trait("Category", "regression")]
 public sealed class DownloaderStallTests : IDisposable
 {
@@ -23,7 +21,6 @@ public sealed class DownloaderStallTests : IDisposable
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) => send(ct);
     }
 
-    // A body that sends one chunk then never answers until cancelled.
     private sealed class SilentStream : Stream
     {
         private bool _sent;

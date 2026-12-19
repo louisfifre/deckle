@@ -1,10 +1,5 @@
 # Steps shared by the scripts of the git pack, dot-sourced by each of them.
-#
-# This file has no Header on purpose: the menu lists scripts a person can run,
-# and this one only serves the others, so it stays hidden beside them.
 
-# The repository a script works on. -Target wins; without it the repository
-# is the one that holds the script, so an installed copy works on its host.
 function Get-TargetRoot {
     [CmdletBinding()]
     param(
@@ -14,8 +9,7 @@ function Get-TargetRoot {
 
     $from = $FallbackPath
     if ($Target) {
-        # Resolved here because git -C reads the process directory, which can
-        # differ from the PowerShell location a relative -Target refers to.
+        # Resolved here because git -C reads the process directory, which can differ from the PowerShell location a relative -Target refers to.
         if (-not (Test-Path -LiteralPath $Target -PathType Container)) {
             throw "Target not found: $Target"
         }
@@ -28,8 +22,6 @@ function Get-TargetRoot {
     return $lines[0].Trim()
 }
 
-# Runs git in the repository and throws a sentence when it fails, so no caller
-# forgets to read the exit code.
 function Invoke-Git {
     [CmdletBinding()]
     param(
@@ -46,8 +38,6 @@ function Invoke-Git {
     return $lines
 }
 
-# True when the reference resolves; a missing reference is an answer here, not
-# an error.
 function Test-GitReference {
     [CmdletBinding()]
     param(

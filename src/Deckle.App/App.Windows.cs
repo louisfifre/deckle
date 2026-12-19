@@ -7,7 +7,6 @@ namespace Deckle.App;
 
 public partial class App
 {
-    // Each open window shows the recording state in its icons.
     private void ApplyRecordingStateToWindows(bool isRecording)
     {
         _logWindow?.SetRecordingState(isRecording);
@@ -20,17 +19,11 @@ public partial class App
         DeckleAppSource.Log.WindowOpened("log");
     }
 
-    // The window created and wired, not shown: the self-check shows it without
-    // activating it (SelfCheck/OffscreenWindow.cs).
     private LogWindow EnsureLogWindow()
     {
         if (_logWindow is null)
         {
-            // Not gated: one Stopwatch per window per process, and the provider
-            // declares this milestone ungoverned.
             var sw = Stopwatch.StartNew();
-            // Settings opens on the Diagnostics page: it edits the verbosity
-            // controls that decide what this window may show.
             var window = WindowLifecycle.CreateOrLog("log", () => new LogWindow
             {
                 OnShowSettingsRequested = () => ShowSettingsWindowLazy(
@@ -64,8 +57,6 @@ public partial class App
     {
         if (_settingsWindow is null)
         {
-            // Not gated: one Stopwatch per window per process, and the provider
-            // declares this milestone ungoverned.
             var sw = Stopwatch.StartNew();
             var window = WindowLifecycle.CreateOrLog("settings", () => new Settings.SettingsWindow
             {

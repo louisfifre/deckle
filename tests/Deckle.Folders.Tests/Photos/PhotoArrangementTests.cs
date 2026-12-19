@@ -3,7 +3,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The gallery's sort, filters and grouping, which are the file tool's.
 [Trait("Category", "unit")]
 public sealed class PhotoArrangementTests
 {

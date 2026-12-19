@@ -1,5 +1,3 @@
-# Shared `key: value` reader for Markdown front matter and script Header notes.
-
 function Format-KeyValueBlock {
     param([AllowEmptyCollection()][System.Collections.Generic.List[string]]$Lines)
 
@@ -35,7 +33,6 @@ function Read-KeyValueLines {
             $key = $Matches[1].ToLowerInvariant()
             $value = $Matches[2].Trim()
 
-            # A YAML block scalar folds every following line until the next key.
             if ($value -match '^[|>][+-]?$') {
                 $blockLines = [System.Collections.Generic.List[string]]::new()
                 $index++

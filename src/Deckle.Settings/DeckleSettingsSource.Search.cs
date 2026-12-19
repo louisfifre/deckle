@@ -5,8 +5,6 @@ namespace Deckle.Settings;
 
 public sealed partial class DeckleSettingsSource
 {
-    // ── Settings module nav registry ────────────────────────────────────
-
     [Event(EvtSettingsModuleRegistered,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -34,8 +32,6 @@ public sealed partial class DeckleSettingsSource
         if (IsEnabled()) WriteEvent(EvtSettingsModuleParentMissing, id, parent_id);
     }
 
-    // ── Settings cross-page search index ────────────────────────────────
-
     [Event(EvtSearchEntrySkipped,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -44,8 +40,6 @@ public sealed partial class DeckleSettingsSource
     {
         if (IsEnabled()) WriteEvent(EvtSearchEntrySkipped, page_tag, label_key);
     }
-
-    // ── Settings cross-page search (TitleBar box) ───────────────────────
 
     [Event(EvtSearchExecuted,
            Level = EventLevel.Verbose,
@@ -68,18 +62,16 @@ public sealed partial class DeckleSettingsSource
     [Event(EvtSearchNavigatedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "page={0} | card={1}")]
+           Message = "page_tag={0} | card_tag={1}")]
     public void SearchNavigatedDetail(string page_tag, string card_tag)
     {
         if (IsEnabled()) WriteEvent(EvtSearchNavigatedDetail, page_tag, card_tag);
     }
 
-    // ── Settings TitleBar layout & search presentation ───────────────────
-
     [Event(EvtTitleBarLayout,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "bar={0} | zone={1} | box={2} | logs_x={3} | logs_w={4} | inset_r={5} | mode={6}")]
+           Message = "bar_w={0} | zone_w={1} | box_w={2} | logs_x={3} | logs_w={4} | inset_r={5} | mode={6}")]
     public void TitleBarLayout(int bar_w, int zone_w, int box_w, int logs_x, int logs_w, int inset_r, string mode)
     {
         if (IsEnabled()) WriteEvent(EvtTitleBarLayout, bar_w, zone_w, box_w, logs_x, logs_w, inset_r, mode);
@@ -88,7 +80,7 @@ public sealed partial class DeckleSettingsSource
     [Event(EvtSearchPresentationChanged,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "from={0} | to={1} | zone={2}")]
+           Message = "from={0} | to={1} | zone_w={2}")]
     public void SearchPresentationChanged(string from, string to, int zone_w)
     {
         if (IsEnabled()) WriteEvent(EvtSearchPresentationChanged, from, to, zone_w);

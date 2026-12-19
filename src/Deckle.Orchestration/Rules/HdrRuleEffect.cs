@@ -1,10 +1,5 @@
 namespace Deckle.Orchestration;
 
-// HDR on or off per monitor while an app runs. Rules are keyed by GDI device
-// name; the monitors are read once per launch, because adapter and target ids
-// change when the display configuration does. A monitor that is absent or not
-// HDR-capable is skipped, not an error. In clone mode one device name covers
-// several targets, and the rule switches each of them.
 public sealed class HdrRuleEffect : IRuleEffect
 {
     public string Name => "hdr";
@@ -25,8 +20,6 @@ public sealed class HdrRuleEffect : IRuleEffect
             var matches = targets.Where(t => SameDevice(t, device)).ToList();
             if (matches.Count == 0)
             {
-                // An unreadable monitor list is not an unplugged monitor: the
-                // reason keeps the two apart in a report.
                 DeckleOrchestrationSource.Log.HdrRuleSkipped(device, listed ? "absent" : "display_query_failed");
                 continue;
             }
@@ -47,8 +40,6 @@ public sealed class HdrRuleEffect : IRuleEffect
 
                 if (!Switch(target, current, wanted))
                 {
-                    // The transaction only undoes effects that returned; this
-                    // one undoes its own monitors before failing.
                     Undo(undo);
                     throw new InvalidOperationException($"HDR could not be switched on {device}.");
                 }
@@ -64,9 +55,6 @@ public sealed class HdrRuleEffect : IRuleEffect
         };
     }
 
-    // Puts each changed monitor back, last first. The monitors are read again:
-    // the configuration may have changed while the app ran. Returns the
-    // devices that could not be restored, or null when all were.
     private static string? Undo(List<(string Device, bool Prior)> changes)
     {
         bool listed = DisplayTargets.TryEnumerate(out IReadOnlyList<DisplayTarget> targets);
@@ -80,9 +68,6 @@ public sealed class HdrRuleEffect : IRuleEffect
             {
                 DeckleOrchestrationSource.Log.HdrRuleSkipped(device, listed ? "absent" : "display_query_failed");
 
-                // The monitor may still be there with HDR as the app left it,
-                // so the restore reports a failure rather than claiming all is
-                // back. The thrown restore is only logged by its caller.
                 if (!listed) failed.Add(device);
                 continue;
             }

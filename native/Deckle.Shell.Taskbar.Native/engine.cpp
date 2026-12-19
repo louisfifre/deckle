@@ -18,17 +18,13 @@ namespace
     constexpr int ProtocolVersion = 1;
 
     HMODULE g_module = nullptr;
-    HMODULE g_pin = nullptr;                 // the extra reference that keeps the DLL mapped
+    HMODULE g_pin = nullptr;
     std::atomic<bool> g_started{false};
     std::atomic<bool> g_stopping{false};
-    HANDLE g_stopEvent = nullptr;            // manual-reset, signalled by RequestStop, reset at each session
+    HANDLE g_stopEvent = nullptr;
     std::wstring g_stopReason;
     std::mutex g_stopReasonLock;
 
-    // The functions the patches change are ones the taskbar reads when it lays
-    // itself out (its thickness). The Settings app sends this same message when
-    // a taskbar setting changes: the taskbar lays itself out again, and the work
-    // area follows. Sent, not posted: the text travels by pointer.
     void RelayOutTaskbar()
     {
         HWND taskbar = FindWindowW(L"Shell_TrayWnd", nullptr);
@@ -38,8 +34,6 @@ namespace
                             SMTO_ABORTIFHUNG, 2000, &result);
     }
 
-    // Gives every patched function its own code back. Only the constant returns
-    // need the taskbar laid out again: a thumbnail is sized when it next shows.
     size_t RestoreFunctions()
     {
         size_t functions = deckle::patches::RestoreAll();
@@ -48,8 +42,6 @@ namespace
         return functions;
     }
 
-    // Restores everything the engine changed in explorer: the rule engine gives
-    // back every property it holds, the patches every function's own code.
     size_t RestoreAll()
     {
         return RestoreFunctions() + deckle::rules::Engine::Instance().Shutdown();
@@ -62,7 +54,6 @@ namespace
         return value.ValueType() == json::JsonValueType::String ? std::wstring(value.GetString()) : std::wstring();
     }
 
-    // One line from Deckle. Returns false to end the pump.
     bool HandleCommand(std::string_view line)
     {
         json::JsonObject command{ nullptr };
@@ -81,8 +72,6 @@ namespace
         }
         if (kind == L"apply")
         {
-            // The settings document: rules and behaviors. A new one replaces the
-            // last, which is restored first.
             deckle::Log(deckle::LogLevel::Info, L"document_received", L"Received a settings document",
                         { { L"bytes", std::to_wstring(line.size()) } });
             if (!command.HasKey(L"doc") || command.GetNamedValue(L"doc").ValueType() != json::JsonValueType::Object)
@@ -125,10 +114,6 @@ namespace
         deckle::Channel::Instance().Post(deckle::util::ToUtf8(hello.Stringify()));
     }
 
-    // Undoes what the worker did and gives the DLL back to Windows. Only while
-    // XAML Diagnostics never answered in this process: past that point the DLL
-    // parks instead (residency.h). Runs on the worker thread and does not
-    // return when the unload succeeds.
     [[noreturn]] void Shutdown(std::wstring_view reason)
     {
         using deckle::Log;
@@ -145,14 +130,10 @@ namespace
         deckle::xamldiag::DetachWatcher();
         channel.Flush(std::chrono::seconds(1));
 
-        // Nothing of XAML's holds this copy: the next one may claim the process.
         deckle::residency::Release();
 
-        // Objects this DLL created for explorer (the TAP site, the watcher)
-        // carry its code, and so does a function of explorer that still jumps
-        // here. The DLL may only go once none is alive and the jump is out.
         bool clear = false;
-        for (int waited = 0; waited < 100; ++waited)   // 5 s
+        for (int waited = 0; waited < 100; ++waited)
         {
             if (deckle::patches::ThumbnailBoxInPlace()) deckle::patches::RestoreThumbnailBox();
             if (winrt::get_module_lock() == 0 && !deckle::patches::ThumbnailBoxInPlace()) { clear = true; break; }
@@ -165,22 +146,16 @@ namespace
                 { { L"live_objects", std::to_wstring(winrt::get_module_lock()) } });
             channel.Flush(std::chrono::seconds(2));
             channel.Close();
-            ExitThread(0);   // the pin stays; the file stays locked until explorer restarts
+            ExitThread(0);
         }
 
         Log(LogLevel::Info, L"unloading", L"Unloading the DLL from explorer");
         channel.Flush(std::chrono::seconds(2));
         channel.Close();
 
-        // Drops the pin and ends this thread in one step: the thread's code
-        // lives in the DLL, so it cannot return into it after the unmap.
         FreeLibraryAndExitThread(g_pin, 0);
     }
 
-    // Gives back what the engine changed and waits in the process for the next
-    // Deckle, with XAML Diagnostics and the visual tree watcher left as they
-    // are (residency.h says why). Runs on the worker thread at the end of a
-    // session; returns once a later copy handed over a pipe.
     std::wstring Park(std::wstring_view reason)
     {
         using deckle::Log;
@@ -221,8 +196,6 @@ namespace
         return reason == deckle::Channel::EndReason::Disconnected ? L"pipe_disconnected" : L"cancelled";
     }
 
-    // One conversation with one Deckle, on a connected channel. Returns why it
-    // ended.
     std::wstring RunSession(int session)
     {
         using deckle::Log;
@@ -231,9 +204,6 @@ namespace
         SendHello();
         Log(LogLevel::Info, L"connected", L"Connected to Deckle", { { L"session", std::to_wstring(session) } });
 
-        // The XAML Diagnostics connection, on a thread of its own: it can take
-        // up to the whole retry budget when the XAML runtime is not up yet.
-        // Once per process: a later session finds the watcher still advised.
         std::thread connect;
         if (!deckle::xamldiag::DiagnosticsAnswered())
         {
@@ -276,15 +246,10 @@ namespace
         std::wstring pipe = deckle::util::PipeName(g_module);
         for (int session = 1;; ++session)
         {
-            // No pipe: the first Deckle never served one, or the Deckle that
-            // woke this engine left before it connected.
             std::wstring why = channel.Connect(pipe, std::chrono::seconds(10), g_stopEvent)
                 ? RunSession(session)
                 : L"no_pipe";
 
-            // XAML Diagnostics never answered (the session ended before the
-            // runtime was up, or there was none): nothing of XAML's holds the
-            // DLL, so it leaves rather than sit in explorer unobserved.
             if (!deckle::xamldiag::DiagnosticsAnswered())
             {
                 g_stopping = true;
@@ -302,8 +267,6 @@ namespace
         }
     }
 
-    // The worker of a copy that found another engine serving this process:
-    // tells its own Deckle why it leaves, then leaves without touching XAML.
     DWORD WINAPI RefusedMain(LPVOID)
     {
         winrt::init_apartment(winrt::apartment_type::multi_threaded);
@@ -350,13 +313,10 @@ namespace deckle::engine
     {
         if (g_started.exchange(true))
         {
-            // Deckle injected this same file again. When the engine is parked
-            // here, a Deckle is waiting on its pipe: the engine goes to it.
             residency::HandOverToSelf(util::PipeName(g_module));
             return;
         }
 
-        // Pin: the hook's own reference ends when the hook is removed.
         const std::wstring path = util::ModulePath(g_module);
         g_pin = LoadLibraryW(path.c_str());
         if (!g_pin)
@@ -368,8 +328,6 @@ namespace deckle::engine
         const residency::Claim claim = residency::ClaimOrHandOver(util::PipeName(g_module));
         if (claim == residency::Claim::HandedOver)
         {
-            // Another copy is this process's engine and now serves this copy's
-            // Deckle. This one never runs: it leaves with the hook.
             FreeLibrary(g_pin);
             g_pin = nullptr;
             return;

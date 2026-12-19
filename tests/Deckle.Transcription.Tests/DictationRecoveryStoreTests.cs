@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Transcription.Tests;
 
-// The store seals with the real DPAPI and writes to a temporary directory, so
-// these are integration tests. Sample sentences are neutral on purpose.
 [Trait("Category", "integration")]
 public sealed class DictationRecoveryStoreTests : IDisposable
 {
@@ -103,7 +101,6 @@ public sealed class DictationRecoveryStoreTests : IDisposable
     [Fact]
     public void WriteFailureReturnsFalseInsteadOfThrowing()
     {
-        // A file where the directory should be makes CreateDirectory fail.
         Directory.CreateDirectory(_root);
         string blocker = Path.Combine(_root, "recovery");
         File.WriteAllText(blocker, "not a directory");

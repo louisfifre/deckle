@@ -12,26 +12,24 @@ public class ToolCatalogTests
     {
         "open_report", "log", "close_report",
         "task_properties", "task_checklist", "task_notes", "task_reports", "orchestration_overview",
-        "project_overview", "today_overview",
-        "epic_properties", "report_journal", "idea_text", "document_outline", "document_section",
-        "create_task", "complete", "archive", "link", "unlink", "list_projects", "search", "subtask",
-        "create_epic", "create_project", "create_idea", "create_document", "update", "replace_section",
+        "subject_overview", "today_overview",
+        "project_properties", "report_journal", "idea_text", "document_outline", "document_section",
+        "create_task", "complete", "archive", "link", "unlink", "list_subjects", "search", "subtask",
+        "create_subject", "create_idea", "create_document", "update", "replace_section",
         "create_person", "create_company",
+        "project_overview", "epic_properties", "list_projects", "create_project", "create_epic",
     };
 
-    // Every read is typed and named by what it returns; a whole-object read
-    // would bring the measured context cost back.
     static readonly string[] TypedReadNames =
     {
         "task_properties", "task_checklist", "task_notes", "task_reports", "orchestration_overview",
-        "project_overview", "today_overview",
-        "epic_properties", "report_journal", "idea_text", "document_outline", "document_section",
+        "subject_overview", "today_overview",
+        "project_properties", "report_journal", "idea_text", "document_outline", "document_section",
+        "project_overview", "epic_properties",
     };
 
     static IReadOnlyList<ToolDescriptor> BuildCatalog()
     {
-        // Dummy credentials suffice: the client constructor makes no request and
-        // Build only constructs descriptors whose handlers are lazy lambdas.
         var credentials = new AnytypeCredentials(
             "http://localhost:31009", "2025-11-08", "dummy-key", "dummy-space");
         var client = new AnytypeApiClient(credentials);
@@ -65,9 +63,8 @@ public class ToolCatalogTests
         IReadOnlyList<ToolDescriptor> tools = BuildCatalog();
 
         Assert.DoesNotContain("get", tools.Select(t => t.Name));
-        // The only non-typed reads are the two finders: a list and a search.
         Assert.Equal(
-            TypedReadNames.Concat(["list_projects", "search"]).OrderBy(n => n),
+            TypedReadNames.Concat(["list_subjects", "list_projects", "search"]).OrderBy(n => n),
             tools.Where(t => t.Execution.Change == ToolChangeKind.None)
                 .Select(t => t.Name).OrderBy(n => n));
     }
@@ -81,6 +78,33 @@ public class ToolCatalogTests
         Assert.False(properties.ContainsKey("body"));
         Assert.True(properties.ContainsKey("checklist"));
         Assert.True(properties.ContainsKey("notes"));
+    }
+
+    [Fact]
+    public void CreateTaskTakesSubjectAndStillAcceptsProjectAsItsFormerName()
+    {
+        ToolDescriptor createTask = BuildCatalog().Single(t => t.Name == "create_task");
+        var properties = (JsonObject)createTask.InputSchema["properties"]!;
+        var required = ((JsonArray)createTask.InputSchema["required"]!).Select(n => n!.GetValue<string>());
+
+        Assert.Contains("subject", properties.Select(p => p.Key));
+        Assert.Contains("project", properties.Select(p => p.Key));
+        Assert.Equal(["name", "type"], required);
+    }
+
+    [Fact]
+    public async Task CreateTaskRefusesAMissingSubjectAndBothNames()
+    {
+        ToolDescriptor createTask = BuildCatalog().Single(t => t.Name == "create_task");
+
+        ArgumentException missing = await Assert.ThrowsAsync<ArgumentException>(() => createTask.Handler(
+            new JsonObject { ["name"] = "A", ["type"] = "production" }, TestContext.Current.CancellationToken));
+        ArgumentException both = await Assert.ThrowsAsync<ArgumentException>(() => createTask.Handler(
+            new JsonObject { ["subject"] = "S", ["project"] = "S", ["name"] = "A", ["type"] = "production" },
+            TestContext.Current.CancellationToken));
+
+        Assert.Contains("Missing required argument 'subject'", missing.Message, StringComparison.Ordinal);
+        Assert.Contains("Pass subject only.", both.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -98,22 +122,18 @@ public class ToolCatalogTests
         var tools = BuildCatalog();
         ToolDescriptor complete = tools.Single(t => t.Name == "complete");
         ToolDescriptor createTask = tools.Single(t => t.Name == "create_task");
-        ToolDescriptor createProject = tools.Single(t => t.Name == "create_project");
+        ToolDescriptor createSubject = tools.Single(t => t.Name == "create_subject");
 
-        // The done box is a task's signal; a project is refused and sent to archive.
         Assert.Contains("a task's built-in done checkbox", complete.Description);
         Assert.Contains("closed with archive", complete.Description);
         Assert.True(((JsonObject)complete.InputSchema["properties"]!).ContainsKey("object"));
         Assert.Contains("monitoring", PropertyDescription(createTask, "type"));
         Assert.DoesNotContain("surveillance", PropertyDescription(createTask, "type"));
-        Assert.Contains("Existing projects", PropertyDescription(createProject, "epic"));
-        Assert.Contains("permanent Epic", McpSurfaceDescriptor.ProjectManagement.Instructions);
-        Assert.Contains("A Project is a durable subject", McpSurfaceDescriptor.ProjectManagement.Instructions);
+        Assert.Contains("Existing Sujets", PropertyDescription(createSubject, "project"));
+        Assert.Contains("permanent Projet", McpSurfaceDescriptor.ProjectManagement.Instructions);
+        Assert.Contains("A Sujet is a durable subject", McpSurfaceDescriptor.ProjectManagement.Instructions);
     }
 
-    // The model v6 retired the chantier renamed at each stage and the done box of
-    // a project: the words of the old model must not come back in what the server
-    // tells a client.
     [Fact]
     public void ProjectManagementTextsSpeakTheV6ModelAndNotTheOldOne()
     {
@@ -124,7 +144,7 @@ public class ToolCatalogTests
         Assert.Contains("closed by archiving", instructions);
         Assert.Contains("has no done checkbox", instructions);
         Assert.Contains("ready (Prêt), doing (En cours), paused (En pause), dormant (Dormant)", instructions);
-        Assert.Contains("État is kept on projects only", instructions);
+        Assert.Contains("État is kept on Sujets only", instructions);
 
         foreach (string old in new[]
         {
@@ -140,7 +160,7 @@ public class ToolCatalogTests
     {
         var tools = BuildCatalog();
 
-        foreach ((string tool, string argument) in new[] { ("list_projects", "state"), ("create_project", "state") })
+        foreach ((string tool, string argument) in new[] { ("list_subjects", "state"), ("create_subject", "state"), ("list_projects", "state"), ("create_project", "state") })
         {
             string text = PropertyDescription(tools.Single(t => t.Name == tool), argument);
             Assert.Contains("ready (Prêt)", text);
@@ -149,8 +169,6 @@ public class ToolCatalogTests
         }
     }
 
-    // An epic carries no état the tools write, and a project is created with its
-    // état, priority and broad done definition (model v6, section Project).
     [Fact]
     public void CreateEpicTakesOnlyANameAndCreateProjectTakesTheProjectFacts()
     {
@@ -159,9 +177,11 @@ public class ToolCatalogTests
         Assert.Equal(
             ["name"],
             ((JsonObject)tools.Single(t => t.Name == "create_epic").InputSchema["properties"]!).Select(p => p.Key));
-        var project = (JsonObject)tools.Single(t => t.Name == "create_project").InputSchema["properties"]!;
-        Assert.Contains("priority", project.Select(p => p.Key));
-        Assert.Contains("done_definition", project.Select(p => p.Key));
+        var subject = (JsonObject)tools.Single(t => t.Name == "create_subject").InputSchema["properties"]!;
+        Assert.Contains("priority", subject.Select(p => p.Key));
+        Assert.Contains("done_definition", subject.Select(p => p.Key));
+        Assert.Contains("project", subject.Select(p => p.Key));
+        Assert.DoesNotContain("epic", subject.Select(p => p.Key));
     }
 
     [Fact]
@@ -177,15 +197,13 @@ public class ToolCatalogTests
     public void ProjectManagementInstructionsAskTheFirstAnswerToPlaceTheTaskInItsProject()
     {
         const string rule = "When the work belongs to a task of this space, open the first answer "
-            + "by placing it in its project, so the person sees at once whether the session "
+            + "by placing it in its Sujet, so the person sees at once whether the session "
             + "aims at the right one.";
 
         Assert.Contains(rule, McpSurfaceDescriptor.ProjectManagement.Instructions);
         Assert.DoesNotContain(rule, McpSurfaceDescriptor.SchemaAdmin.Instructions);
     }
 
-    // The ritual lives in the instructions, not in a tool: an agent that skips
-    // it opens no report, or one with no task behind it.
     [Fact]
     public void ProjectManagementInstructionsCarryTheWorkRitual()
     {
@@ -195,14 +213,10 @@ public class ToolCatalogTests
         Assert.Contains("no report without a task", instructions);
         Assert.DoesNotContain("session_start", instructions);
         Assert.Contains("create it first", instructions);
-        // Typed reads take words, and the two writes that must not guess take an id.
         Assert.Contains("an exact name wins, else a single match wins", instructions);
         Assert.Contains("open_report and log take an id only", instructions);
     }
 
-    // A compaction shrinks the conversation into a summary; the instructions
-    // survive it, so they carry the resume rule for every client, where a
-    // client hook would serve only one.
     [Fact]
     public void ProjectManagementInstructionsResumeFromTheReportAfterASummary()
     {
@@ -226,8 +240,6 @@ public class ToolCatalogTests
     [Fact]
     public void BuildDoesNotExposeAnyDestructiveTool()
     {
-        // delete lives only in the supervised ManagementToolCatalog; the base
-        // surface must never carry it. complete covers task_done.
         var names = BuildCatalog().Select(t => t.Name).ToArray();
 
         Assert.DoesNotContain("delete", names);
@@ -276,6 +288,10 @@ public class ToolCatalogTests
             ["document_outline"] = AmbiguousOutcomePolicy.SafeToRetry,
             ["document_section"] = AmbiguousOutcomePolicy.SafeToRetry,
             ["project_overview"] = AmbiguousOutcomePolicy.SafeToRetry,
+            ["subject_overview"] = AmbiguousOutcomePolicy.SafeToRetry,
+            ["project_properties"] = AmbiguousOutcomePolicy.SafeToRetry,
+            ["list_subjects"] = AmbiguousOutcomePolicy.SafeToRetry,
+            ["create_subject"] = AmbiguousOutcomePolicy.RequiresDeduplication,
             ["today_overview"] = AmbiguousOutcomePolicy.SafeToRetry,
             ["create_task"] = AmbiguousOutcomePolicy.RequiresDeduplication,
             ["complete"] = AmbiguousOutcomePolicy.SafeToRetry,
@@ -317,6 +333,10 @@ public class ToolCatalogTests
             ["document_outline"] = ToolChangeKind.None,
             ["document_section"] = ToolChangeKind.None,
             ["project_overview"] = ToolChangeKind.None,
+            ["subject_overview"] = ToolChangeKind.None,
+            ["project_properties"] = ToolChangeKind.None,
+            ["list_subjects"] = ToolChangeKind.None,
+            ["create_subject"] = ToolChangeKind.Additive,
             ["today_overview"] = ToolChangeKind.None,
             ["create_task"] = ToolChangeKind.Additive,
             ["complete"] = ToolChangeKind.Overwriting,

@@ -1,11 +1,3 @@
-# logo.ps1 - The repository's name drawn in block letters, for the logo.
-#
-# Each glyph is two lines of half blocks, so a letter is two terminal rows
-# high and two to five cells wide; one blank cell separates two glyphs. A
-# name is drawn in capitals. A character the font does not hold leaves the
-# logo out altogether, so the Header falls back on its Banner line rather
-# than spelling a name wrongly.
-
 $script:LauncherLogoFont = @{
     'A' = @('▄▀█', '█▀█'); 'B' = @('█▄▄', '█▄█'); 'C' = @('█▀▀', '█▄▄'); 'D' = @('█▀▄', '█▄▀')
     'E' = @('█▀▀', '██▄'); 'F' = @('█▀▀', '█▀ '); 'G' = @('█▀▀', '█▄█'); 'H' = @('█ █', '█▀█')

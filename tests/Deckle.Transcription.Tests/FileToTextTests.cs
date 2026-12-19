@@ -3,10 +3,6 @@ using static Deckle.Transcription.Tests.LiveTranscriptionPipelineTests;
 
 namespace Deckle.Transcription.Tests;
 
-// A file transcribed for the Transcribe and rewrite window: the raw text comes
-// back to the caller, utterance by utterance then whole, and nothing is
-// written beside the audio. A real engine runs a short tone file on a
-// scripted backend.
 [Trait("Category", "integration")]
 public sealed class FileToTextTests : IDisposable
 {
@@ -71,7 +67,6 @@ public sealed class FileToTextTests : IDisposable
     }
 }
 
-// One second of 440 Hz then half a second of silence, mono 16 kHz PCM.
 internal static class ToneWav
 {
     public static void Write(string path)

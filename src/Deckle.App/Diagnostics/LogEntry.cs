@@ -3,9 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.App;
 
-// Precomputes the displayed text so ListView virtualization does not reformat
-// on every row realization. The rendering lives in LogLineFormatter so LogWindow
-// and trace.jsonl produce the same line.
 public sealed class LogEntry
 {
     public EventEntry Entry { get; }

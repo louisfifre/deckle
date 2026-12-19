@@ -2,13 +2,6 @@ using System.Text;
 
 namespace Deckle.Shell.Taskbar;
 
-// Rebuilds the XAML visual trees from the DLL's visual_add and visual_remove
-// records and prints them as indented text, one element per line:
-//
-//   Taskbar.TaskbarFrame#TaskbarFrame  [Width=.. ; ~actual=1920x48]
-//
-// A record carries its own handle (h), its parent's (p) and its child index
-// (i); an element whose parent was never reported is a root.
 internal sealed class VisualTreeRecorder
 {
     private sealed class Node

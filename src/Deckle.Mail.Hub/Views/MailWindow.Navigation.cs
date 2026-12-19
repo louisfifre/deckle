@@ -1,3 +1,4 @@
+using Deckle.Diagnostics;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -7,21 +8,10 @@ using Windows.System;
 
 namespace Deckle.Mail.Hub;
 
-// ── Moving between pages ──────────────────────────────────────────────────────
-//
-// Every page change goes through Show: the history is pushed (MailHistory),
-// the frame navigates, the rail selection follows, and the back button's
-// state is set. The frame's own back stack is cleared after each navigation:
-// MailHistory is the one record of where back leads.
-//
-// Pages are cached (NavigationCacheMode.Required), so going back to a list
-// finds it as it was left, its scroll and its treated rows included.
 public sealed partial class MailWindow
 {
     private readonly MailHistory _history = new();
 
-    // True while the self-check walks the pages: the entrance transition would
-    // still be sliding when the image is taken.
     private bool _suppressTransitions;
 
     public MailDestination? CurrentDestination => _history.Current;
@@ -69,15 +59,13 @@ public sealed partial class MailWindow
         }
         catch (Exception ex)
         {
-            DeckleMailHubSource.Log.NavigationFailed(destination.Page.ToString(), $"{ex.GetType().Name}: {ex.Message}");
+            DeckleMailHubSource.Log.NavigationFailed(destination.Page.ToString(), ExceptionTypeName.Of(ex), ex.Message);
         }
 
         SyncRailSelection(destination);
         AppTitleBar.IsBackButtonEnabled = _history.CanGoBack;
     }
 
-    // A page whose mailbox or subject is gone (removed in Settings) is skipped
-    // on the way back.
     private bool StillExists(MailDestination d) => d.Page switch
     {
         MailPage.Mailbox or MailPage.Alias or MailPage.MailboxSettings => Session.FindMailbox(d.MailboxId) is not null,
@@ -94,11 +82,6 @@ public sealed partial class MailWindow
 
     private void OnTitleBarBackRequested(TitleBar sender, object args) => GoBack();
 
-    // ── Back by keyboard and mouse, Ctrl+Z ───────────────────────────────────
-    //
-    // Alt+Left and the mouse back button go back, as in every Windows app that
-    // has a back button. Ctrl+Z undoes the last gesture of Triage, except
-    // while a text field holds the focus, which has its own undo.
     private void InstallBackInputs()
     {
         var back = new KeyboardAccelerator { Key = VirtualKey.Left, Modifiers = VirtualKeyModifiers.Menu };
@@ -116,12 +99,8 @@ public sealed partial class MailWindow
             e.Handled = Session.UndoLast();
         };
         RootGrid.KeyboardAccelerators.Add(undo);
-        // The accelerators answer without a tooltip of their own: the back
-        // button's tooltip is the system's.
         RootGrid.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
 
-        // handledEventsToo: a click on a button inside the page has already
-        // handled the press; the back button of the mouse must still go back.
         RootGrid.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnRootPointerPressed), true);
     }
 

@@ -21,11 +21,6 @@ $ErrorActionPreference = 'Stop'
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
-# Fluent's motion set, Windows 11 motion guidance
-# (learn.microsoft.com/windows/apps/design/signature-experiences/motion):
-# durations 83 (faster), 167 (fast), 250 (normal), 333 (slow) ms, and WinUI's
-# theme resources of that set. The cubic beziers are the three the plan names.
-# Names and values from the WinUI theme resources; not re-read from the page.
 $fluentMs = @(83, 167, 250, 333)
 $fluentResources = @('ControlFasterAnimationDuration', 'ControlFastAnimationDuration', 'ControlNormalAnimationDuration', 'ControlSlowAnimationDuration',
     'ControlFastOutSlowInKeySpline', 'ControlFastOutLinearInKeySpline')
@@ -55,12 +50,10 @@ function Add-Finding($List, [string]$File, [int]$Line, [string]$What, [string]$V
 function Hide-Comments([string]$Text, [bool]$Xaml) {
     $blank = { param($m) [regex]::Replace($m.Value, '[^\r\n]', ' ') }
     if ($Xaml) { return [regex]::Replace($Text, '<!--[\s\S]*?-->', $blank) }
-    # Strings and chars are kept whole; // and /* */ are blanked, newlines kept.
     [regex]::Replace($Text, '@"(?:[^"]|"")*"|"(?:[^"\\\r\n]|\\.)*"|''(?:[^''\\\r\n]|\\.)''|//[^\r\n]*|/\*[\s\S]*?\*/', {
             param($m) if ($m.Value.StartsWith('//') -or $m.Value.StartsWith('/*')) { [regex]::Replace($m.Value, '[^\r\n]', ' ') } else { $m.Value }
         })
 }
-# A duration: null when it is not a readable time. Seconds or a TimeSpan text.
 function Get-Ms([string]$Value) {
     $ts = [timespan]::Zero
     if ([timespan]::TryParse($Value.Trim(), [cultureinfo]::InvariantCulture, [ref]$ts)) { return [math]::Round($ts.TotalMilliseconds) }
@@ -92,7 +85,6 @@ foreach ($f in $files) {
     $isCatalogue = $catalogueFiles -contains $f.Name
 
     if ($isXaml) {
-        # ---- D2.6: animation elements and their durations and easings.
         foreach ($m in [regex]::Matches($text, '<((?:\w+:)?(?:Storyboard|\w*Animation\w*|\w*KeyFrame|\w*Transition|\w*Ease\w*))\b([^>]*)>')) {
             $name = $m.Groups[1].Value
             $line = Get-LineOf $text $m.Index
@@ -104,7 +96,6 @@ foreach ($f in $files) {
                 if (-not $ok) { Add-Finding $motion $relative $line "$kind outside Fluent's set" $val }
             }
         }
-        # ---- D4.8: texts and icons.
         if (-not $isCatalogue) {
             foreach ($m in [regex]::Matches($text, '\bx:Uid\s*=\s*"')) { $counts.texts++ }
             foreach ($m in [regex]::Matches($text, "(?<![\w.])($textProps)\s*=\s*`"([^`"]*)`"")) {
@@ -137,7 +128,6 @@ foreach ($f in $files) {
         }
     }
     else {
-        # ---- D2.6: animations in code. A marker, then the next lines up to the next marker.
         $lines = $text -split "`n"
         $markers = @()
         for ($i = 0; $i -lt $lines.Count; $i++) {
@@ -165,7 +155,6 @@ foreach ($f in $files) {
                 if (-not $isFluent) { Add-Finding $motion $relative ($at + (Get-LineOf $window $e.Index) - 1) "easing $($e.Groups[1].Value) outside Fluent's set" $e.Groups[2].Value.Trim() }
             }
         }
-        # ---- D4.8
         if (-not $isCatalogue) {
             $counts.texts += [regex]::Matches($text, '\b(?:BrowserText|Loc)\s*\.\s*Get\w*\s*\(').Count
             $lit = '\$?@?"(?:[^"\\\r\n]|\\.)*"'

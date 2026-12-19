@@ -1,5 +1,3 @@
-# Focus and paging transitions over a rendered frame.
-
 function Get-TerminalEnabledPlacements {
     param([Parameter(Mandatory)][PSTypeName('DeckleScripts.TerminalInteraction.Frame')][object]$Frame)
 

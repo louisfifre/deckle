@@ -2,17 +2,16 @@ using Xunit;
 
 namespace Deckle.Mail.Hub.Tests;
 
-// The proposed day, the menu of days and the way a date is written.
 [Trait("Category", "unit")]
 public sealed class TaskDayTests
 {
     private static readonly DateOnly Monday9 = new(2026, 11, 9);
 
     [Theory]
-    [InlineData(15, 13)] // two days before the deadline
-    [InlineData(10, 9)]  // never before today
-    [InlineData(9, 9)]   // a deadline of today proposes today
-    [InlineData(2, 9)]   // a deadline already past proposes today
+    [InlineData(15, 13)]
+    [InlineData(10, 9)]
+    [InlineData(9, 9)]
+    [InlineData(2, 9)]
     public void TheProposedDayIsTwoDaysBeforeTheDeadlineAndNeverBeforeToday(int deadlineDay, int proposedDay)
     {
         Assert.Equal(new DateOnly(2026, 11, proposedDay), TaskDays.Propose(new DateOnly(2026, 11, deadlineDay), Monday9));

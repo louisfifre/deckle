@@ -3,18 +3,15 @@ using Deckle.Core;
 
 namespace Deckle.Lighting.Ambient;
 
-// Module-local persistence for AmbientSettings.
 public sealed class AmbientSettingsService
 {
     private static readonly Lazy<AmbientSettingsService> _instance = new(() => new AmbientSettingsService());
     public static AmbientSettingsService Instance => _instance.Value;
 
-    private static readonly JsonSerializerOptions _jsonOptions = new()
+    internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        // Files on disk may carry PascalCase names from before the
-        // camelCase policy; reading must still accept them.
         PropertyNameCaseInsensitive = true,
     };
 
@@ -39,7 +36,7 @@ public sealed class AmbientSettingsService
         _store = new JsonSettingsStore<AmbientSettings>(
             path:        path,
             mutexName:   $"{AppPaths.AppFolderName}-Settings-Ambient-Save",
-            jsonOptions: _jsonOptions,
+            jsonOptions: JsonOptions,
             logWarning:  msg => DeckleAmbientSource.Log.SettingsLoadWarning(msg),
             logError:    msg => DeckleAmbientSource.Log.SettingsLoadError(msg));
     }

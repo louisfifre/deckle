@@ -2,10 +2,6 @@ using System.Globalization;
 
 namespace Deckle.Movies;
 
-// Where a value of the sheet comes from. FormatDefault is a value the file
-// wrote none for and Matroska gives by default; Derived is one Deckle computes
-// from written values (the sheet has none yet: the played frequency and the
-// like come with the features that need them).
 public enum SheetValueSource
 {
     Written,
@@ -17,9 +13,6 @@ public sealed record SheetRow(string Label, string Value, SheetValueSource Sourc
 
 public sealed record SheetSection(string Title, IReadOnlyList<SheetRow> Rows);
 
-// Everything the file of one film declares, as data: a heading, the sections
-// with their rows, and why the file could not be read when it could not. The
-// page only draws it. Pure: the same entry always gives the same sheet.
 public sealed record FilmSheet(
     string Heading,
     string? Subheading,
@@ -31,8 +24,6 @@ public sealed record FilmSheet(
         string heading = FilmSummary.DisplayName(entry);
         FilmDescription? description = entry.Reading.Description;
 
-        // The file name is told under the heading only when the heading is
-        // the title the file wrote, so the name is not said twice.
         string? subheading = description is not null && !string.IsNullOrWhiteSpace(description.Title) ? entry.FileName : null;
 
         var file = new List<SheetRow>
@@ -63,8 +54,6 @@ public sealed record FilmSheet(
             FilmTrackKind.Subtitle => SheetLabels.SubtitleKind,
             _ => SheetLabels.OtherKind,
         };
-        // Only a kind Deckle does not name carries the number the file wrote:
-        // for the others the word says it all.
         string title = track.Kind == FilmTrackKind.Other
             ? string.Create(CultureInfo.InvariantCulture, $"Track {track.Number} · {kind} ({track.KindCode})")
             : string.Create(CultureInfo.InvariantCulture, $"Track {track.Number} · {kind}");
@@ -98,8 +87,6 @@ public sealed record FilmSheet(
         return new SheetSection(title, rows);
     }
 
-    // A value the file may leave out and the format gives no default for: its
-    // absence is a fact of the file, so it is Written all the same.
     private static SheetRow Written(string label, string? value) =>
         new(label, string.IsNullOrWhiteSpace(value) ? SheetLabels.NoneWritten : value, SheetValueSource.Written);
 
@@ -111,7 +98,6 @@ public sealed record FilmSheet(
 
     private static string YesNo(bool value) => value ? SheetLabels.Yes : SheetLabels.No;
 
-    // "48000 Hz", "44100.5 Hz": no decimals when whole, else the shortest text that reads back the same.
     private static string Hertz(double frequency)
     {
         string number = double.IsFinite(frequency) && frequency == Math.Floor(frequency) && Math.Abs(frequency) < 1e15

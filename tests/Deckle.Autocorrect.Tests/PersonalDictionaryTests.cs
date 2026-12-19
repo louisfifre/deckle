@@ -4,8 +4,6 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// Personal vocabulary adoption: clean recurrence across distinct days, explicit
-// suppressions, category-sensitive protection, and persistence/migration.
 [Trait("Category", "integration")]
 public sealed class PersonalDictionaryTests : IDisposable
 {
@@ -85,7 +83,7 @@ public sealed class PersonalDictionaryTests : IDisposable
         dict.RecordReEdit("café");
         dict.RecordCommit("café");
 
-        Assert.False(dict.IsAdopted("café")); // clean occurrences: day1=1, day2=1
+        Assert.False(dict.IsAdopted("café"));
 
         dict.RecordCommit("café");
         Assert.True(dict.IsAdopted("café"));

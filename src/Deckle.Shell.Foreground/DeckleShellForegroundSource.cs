@@ -3,10 +3,6 @@ using Deckle.Diagnostics;
 
 namespace Deckle.Shell.Foreground;
 
-// Foreground watcher provider: watcher lifecycle, hook failures, and one
-// detail line per foreground switch or fullscreen change. Location changes
-// themselves are never logged — they arrive at drag cadence and only the
-// rare publish they cause carries diagnostic value.
 [EventSource(Name = "Deckle-Foreground")]
 public sealed class DeckleShellForegroundSource : DeckleEventSource
 {
@@ -18,20 +14,13 @@ public sealed class DeckleShellForegroundSource : DeckleEventSource
         => OperationalLogAdmission.IsDetailEnabled(
             OperationalLogActivity.Windowing, this, level, keywords);
 
-    // ── Event IDs ─────────────────────────────────────────────────────────────
-    // Sequential from 1. IDs are public in the ETW manifest; do not reuse an
-    // ID after deleting an event.
     public const int EvtWatcherStarted     = 1;
     public const int EvtWatcherStopped     = 2;
-    // 3 retired.
-    // 4 retired.
     public const int EvtForegroundChanged  = 5;
     public const int EvtHookFailed         = 6;
     public const int EvtHookFailedDetail   = 7;
     public const int EvtHookRecovered      = 8;
     public const int EvtWatcherStartFailed = 9;
-
-    // ── Lifecycle ─────────────────────────────────────────────────────────────
 
     [Event(EvtWatcherStarted,
            Level = EventLevel.Informational,
@@ -43,8 +32,6 @@ public sealed class DeckleShellForegroundSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtWatcherStarted);
     }
 
-    // reason: foreground_hook_failed, the only way Start returns false.
-    // SetWinEventHook documents no GetLastError, so win32_error may read 0.
     [Event(EvtWatcherStartFailed,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -65,12 +52,6 @@ public sealed class DeckleShellForegroundSource : DeckleEventSource
         if (IsEnabled()) WriteEvent(EvtWatcherStopped);
     }
 
-    // ── Failures ──────────────────────────────────────────────────────────────
-
-    // One Warning per incident: the location hook is re-armed on every
-    // foreground switch, so its failure is reported once until a later arm
-    // succeeds (HookRecovered); every failed attempt lands in the Verbose
-    // mirror. win32_error is the attempt that opened the incident.
     [Event(EvtHookFailed,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -99,8 +80,6 @@ public sealed class DeckleShellForegroundSource : DeckleEventSource
     {
         if (IsEnabled()) WriteEvent(EvtHookRecovered, hook);
     }
-
-    // ── Foreground ────────────────────────────────────────────────────────────
 
     [Event(EvtForegroundChanged,
            Level = EventLevel.Verbose,

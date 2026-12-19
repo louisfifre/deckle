@@ -17,9 +17,6 @@ public class AnytypeApiClientReplayTests
     public async Task CreateIsNotReplayedWhenTheProviderReturnsACommitAmbiguousServerError()
     {
         using var server = new FakeAnytypeServer();
-        // The response models the dangerous boundary: the provider may have
-        // committed the POST before returning 503. A second request would then
-        // create a duplicate, so the client must surface the ambiguity.
         server.OnPostObject(new JsonObject(), status: 503);
         using var client = new AnytypeApiClient(server.Credentials);
 
@@ -78,8 +75,6 @@ public class AnytypeApiClientReplayTests
     [Trait("Category", "regression")]
     public async Task AnEmptyPortSaysTheBackendIsNotServingAndSendsNothing()
     {
-        // Nothing listens: that is a serve that is not up yet, not a stranger on
-        // the port. The message must not accuse an owner that does not exist.
         using var server = new FakeAnytypeServer();
         var trust = new ScriptedEndpointTrust(BackendEndpointVerdict.NotListening);
         using var client = new AnytypeApiClient(server.Credentials, trust);

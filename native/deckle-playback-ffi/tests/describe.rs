@@ -1,5 +1,3 @@
-//! What the two functions of the door answer, through the C types.
-
 mod support;
 
 use std::ffi::{CStr, CString};
@@ -8,12 +6,10 @@ use std::path::{Path, PathBuf};
 use deckle_playback_ffi::{deckle_playback_describe_file, deckle_playback_free_text};
 use support::*;
 
-/// Calls the door as C# does, and gives the text back.
 fn describe(path: &Path) -> String {
     let c_path = CString::new(path.to_str().unwrap()).unwrap();
     let answer = deckle_playback_describe_file(c_path.as_ptr());
     assert!(!answer.is_null());
-    // SAFETY: the door answered a NUL-terminated text, valid until given back.
     let text = unsafe { CStr::from_ptr(answer) }.to_str().unwrap().to_owned();
     deckle_playback_free_text(answer);
     text
@@ -68,7 +64,6 @@ fn file_that_is_not_matroska_answers_not_matroska() {
 fn null_path_answers_bad_path() {
     let answer = deckle_playback_describe_file(std::ptr::null());
     assert!(!answer.is_null());
-    // SAFETY: the door answered a NUL-terminated text, valid until given back.
     let text = unsafe { CStr::from_ptr(answer) }.to_str().unwrap().to_owned();
     deckle_playback_free_text(answer);
 
@@ -79,7 +74,6 @@ fn null_path_answers_bad_path() {
 fn path_that_is_not_utf8_answers_bad_path() {
     let bytes = [0xFFu8, 0xFE, 0x00];
     let answer = deckle_playback_describe_file(bytes.as_ptr().cast());
-    // SAFETY: the door answered a NUL-terminated text, valid until given back.
     let text = unsafe { CStr::from_ptr(answer) }.to_str().unwrap().to_owned();
     deckle_playback_free_text(answer);
 

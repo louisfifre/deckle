@@ -18,7 +18,7 @@ public sealed partial class DeckleAppSource
     [Event(EvtCrashDumpCaptureArmedDetail,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "folder={0} | type={1} | retained={2}")]
+           Message = "folder={0} | dump_type={1} | retained={2}")]
     public void CrashDumpCaptureArmedDetail(string folder, string dump_type, int retained)
     {
         if (IsEnabled()) WriteEvent(EvtCrashDumpCaptureArmedDetail, PathRedaction.Redact(folder), dump_type, retained);
@@ -61,8 +61,6 @@ public sealed partial class DeckleAppSource
         if (IsEnabled()) WriteEvent(EvtCrashDumpFoundDetail, path, size_bytes, written_at);
     }
 
-    // A process relaunch: log readers look for it to split one session
-    // into the run that crashed and the run that followed.
     [Event(EvtCrashRelaunched,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,

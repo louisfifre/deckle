@@ -8,9 +8,6 @@ using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace Deckle.Orchestration;
 
-// One row of the apps and games list. The row never touches persistence: a
-// toggle, a kind change or a removal calls back into the view-model, which
-// routes to OrchestrationSettingsService, so the write stays in one place.
 public sealed partial class AppEntryRow : ObservableObject
 {
     private readonly Action<AppEntryRow, bool> _onEnabledChanged;
@@ -18,26 +15,18 @@ public sealed partial class AppEntryRow : ObservableObject
     private readonly Action<AppEntryRow> _onRemoved;
     private readonly Action<AppEntryRow, string, HdrRule> _onHdrChanged;
 
-    // The entry's HDR rules as last read or written, so monitor rows built
-    // after the monitors are enumerated show the stored choice.
     private Dictionary<string, HdrRule> _hdrRules = new(StringComparer.OrdinalIgnoreCase);
 
-    // Set while the row is filled from the stored entry, so hydration is not
-    // mistaken for a user change.
     private bool _syncing;
 
     private readonly ExecutableIconCache _icons;
 
-    // Cancelled when the executable changes or the row is dropped, so a slow
-    // read never lands an old icon on a new path.
     private CancellationTokenSource? _iconLoad;
 
     public string Id { get; }
 
     public string DisplayName { get; }
 
-    // The remove button's accessible name: the icon-only button repeats on
-    // every row, so the entry names it.
     public string RemoveName => OrchestrationText.Format(
         "OrchestrationPage_RemoveButton_NameFormat", DisplayName);
 
@@ -50,17 +39,12 @@ public sealed partial class AppEntryRow : ObservableObject
     [ObservableProperty]
     public partial bool Enabled { get; set; }
 
-    // ComboBox position: 0 = App, 1 = Game (the AppKind order).
     [ObservableProperty]
     public partial int KindIndex { get; set; }
 
-    // The executable's own icon, or null: no icon is drawn, never a stand-in.
-    // Set once the shell has answered, so the header first shows without it.
     [ObservableProperty]
     public partial IconElement? HeaderIcon { get; set; }
 
-    // The cards inside the expander: kind, executable, then one per
-    // HDR-capable monitor.
     public ObservableCollection<object> Items { get; } = new();
 
     public AppEntryRow(
@@ -83,7 +67,6 @@ public sealed partial class AppEntryRow : ObservableObject
         Apply(entry);
     }
 
-    // Replace the monitor cards with one per given monitor (HDR-capable ones only).
     internal void SetMonitors(IReadOnlyList<DisplayTarget> monitors)
     {
         for (int i = Items.Count - 1; i >= 0; i--)
@@ -103,7 +86,6 @@ public sealed partial class AppEntryRow : ObservableObject
         _onHdrChanged(this, monitor.Device, rule);
     }
 
-    // Refresh the row from the stored entry without echoing changes back.
     public void Apply(AppEntry entry)
     {
         _syncing = true;
@@ -126,8 +108,6 @@ public sealed partial class AppEntryRow : ObservableObject
         }
     }
 
-    // Fire and forget by design: the icon is a courtesy. The await resumes on
-    // the UI thread (the row is built there), where the bitmap must be made.
     private async void LoadIcon(string? path)
     {
         _iconLoad?.Cancel();
@@ -148,7 +128,6 @@ public sealed partial class AppEntryRow : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            // The executable changed or the row went away: nothing to show.
         }
     }
 

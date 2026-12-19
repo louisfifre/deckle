@@ -4,36 +4,12 @@ using System.Text.Json.Serialization;
 
 namespace Deckle.Install;
 
-// Finds the newest published Deckle release on GitHub. Shared by the two
-// consumers of the release convention: the download stub ("get me the newest
-// Deckle" — the decoupling that spares the stub a rebuild per release) and the
-// installed app's update check (compare the newest tag against the registered
-// version). Lives here, below both, under this module's light and AOT-safe
-// contract — HttpClient and source-generated JSON only.
-//
-// Why the REST API and not /releases/latest: the "latest" endpoint returns one
-// release chosen by GitHub, and the /releases list also contains the native
-// runtime's independent `native-v*` releases. App releases are therefore selected
-// by their strict vX.Y.Z tag and compared semantically instead of trusting either
-// GitHub's badge or API order. Two flags are honored: a release marked Draft or
-// Prerelease is not offered to an installer or an update check, whatever its tag
-// says. Deckle publishes neither today, so this only keeps a future one from
-// reaching people by accident.
-//
-// Asset names are part of the frozen release contract. A published app release
-// missing either exact asset is rejected: synthesizing a plausible URL would
-// hide a partial release precisely when the installer must fail closed.
 public static class ReleaseResolver
 {
-    // The stub is distributed standalone, so owner/repo is a constant here
-    // (unlike publish-app.ps1 which resolves it from the live git remote).
     private const string Repo = "louisfifre/deckle";
 
-    // GitHub's largest page. The listing is asked in pages of this size.
     internal const int PageSize = 100;
 
-    // Ceiling on the pages one resolution reads (1,000 releases): the installer
-    // must not ask for ever if the listing never shows an app release.
     internal const int MaxPages = 10;
 
     private static readonly HttpClient s_http = CreateClient();
@@ -43,16 +19,6 @@ public static class ReleaseResolver
     public static Task<ResolvedRelease> ResolveLatestAsync(CancellationToken ct) =>
         ResolveLatestAsync(FetchPageAsync, ct);
 
-    // The seam: how a page of the listing is fetched is a parameter, so a test
-    // feeds pages without a network.
-    //
-    // Why pages: the listing is newest first and also holds the native runtime's
-    // `native-v*` releases, so a run of newer native releases can push every app
-    // release off the first page. The search reads page after page and resolves
-    // within the first page that holds an app release; it ends on a page shorter
-    // than PageSize (the listing is exhausted) or at MaxPages. It leans on the
-    // API listing newest first: a lower version created after a higher one could
-    // hide it on a later page, which the release flow does not produce.
     internal static async Task<ResolvedRelease> ResolveLatestAsync(
         Func<int, CancellationToken, Task<GitHubRelease[]>> fetchPage, CancellationToken ct)
     {
@@ -80,24 +46,17 @@ public static class ReleaseResolver
         return releases ?? [];
     }
 
-    // Fetches and parses the payload's .sha256 sidecar — `<hex> *<filename>`
-    // (sha256sum -c format), lower-cased hex returned.
     public static async Task<string> GetSha256Async(ResolvedRelease release, CancellationToken ct)
     {
         string content = await s_http.GetStringAsync(release.Sha256Url, ct).ConfigureAwait(false);
         string hex = content.Trim().Split(' ', '\t', '\n', '\r')[0].ToLowerInvariant();
 
-        // An empty or truncated sidecar used to come back as the "expected" hash,
-        // so the failure surfaced later as a checksum mismatch that blamed the
-        // download. Rejecting it here names the sidecar as the cause.
         if (hex.Length != 64 || !hex.All(Uri.IsHexDigit))
             throw new InvalidOperationException(
                 $"Release {release.Tag} has a malformed SHA-256 sidecar ({hex.Length} characters).");
         return hex;
     }
 
-    // "v0.7.1" → "0.7.1" — the tag with its leading v dropped, the form the
-    // Installed-apps entry stores and version comparisons parse.
     public static string BareVersion(string tag) => tag.StartsWith('v') ? tag[1..] : tag;
 
     internal static ResolvedRelease ResolveLatestAppRelease(IEnumerable<GitHubRelease> releases)
@@ -134,8 +93,6 @@ public static class ReleaseResolver
         if (parsed.Major < 0 || parsed.Minor < 0 || parsed.Build < 0 || parsed.Revision >= 0)
             return false;
 
-        // Version.TryParse accepts forms such as 01.2.3; the release contract
-        // does not. Round-tripping enforces the canonical vX.Y.Z spelling.
         if (!string.Equals(bare, parsed.ToString(3), StringComparison.Ordinal)) return false;
         version = parsed;
         return true;
@@ -147,9 +104,6 @@ public static class ReleaseResolver
         return version;
     }
 
-    // Exactly one asset of that name, or the release is refused. Two of the same
-    // name would leave the choice of payload to the API's order, and the failure
-    // has to say which release and which file, not a bare LINQ message.
     private static GitHubAsset FindRequiredAsset(GitHubRelease release, string expectedName)
     {
         GitHubAsset[] matches = (release.Assets ?? [])
@@ -175,16 +129,12 @@ public static class ReleaseResolver
     private static HttpClient CreateClient()
     {
         var client = new HttpClient();
-        // GitHub's API rejects requests without a User-Agent (HTTP 403).
         client.DefaultRequestHeaders.UserAgent.ParseAdd("Deckle-Installer");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return client;
     }
 }
 
-// Minimal projection of the GitHub release JSON — only the fields the resolver
-// reads. snake_case maps tag_name / browser_download_url without per-property
-// attributes.
 internal sealed class GitHubRelease
 {
     public string? TagName { get; set; }
@@ -197,11 +147,9 @@ internal sealed class GitHubAsset
 {
     public string? Name { get; set; }
     public string? BrowserDownloadUrl { get; set; }
-    public long Size { get; set; } // bytes — feeds the consent recap's download size
+    public long Size { get; set; }
 }
 
-// Source-generated (de)serialization: reflection-based JsonSerializer is not
-// trim/AOT-safe.
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
 [JsonSerializable(typeof(GitHubRelease[]))]
 internal partial class ReleaseJsonContext : JsonSerializerContext;

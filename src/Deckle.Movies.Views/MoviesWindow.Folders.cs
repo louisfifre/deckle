@@ -7,48 +7,28 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace Deckle.Movies.Views;
 
-// The added folders: the items of the pane, the menu of one, adding one and
-// removing one.
 public sealed partial class MoviesWindow
 {
-    // Segoe Fluent Icons code points.
-    private const string FolderGlyph = "";  // Folder
-    private const string MoreGlyph = "";    // More, the "..."
-    private const string RemoveGlyph = "";  // Remove, the minus
+    private const string FolderGlyph = "";
+    private const string MoreGlyph = "";
+    private const string RemoveGlyph = "";
 
-    // The pane's items before the added folders: "All films", then its
-    // separator (MoviesWindow.xaml).
     private const int PaneLeadingItems = 2;
 
-    // The "..." button's slot at the end of an item, the same on every item,
-    // shown or not.
     private const double MoreSlotWidth = 32;
 
-    // Between an item's name and its "..." slot.
     private const double ItemColumnSpacing = 4;
 
-    // The folders the person added, and the films read from them.
     internal FilmFolderStore Store { get; }
     internal FilmLibrary Library { get; }
 
-    // The items in the pane, in the order of the folders.
     private readonly List<FolderItem> _placedItems = [];
 
-    // The items of removed folders, kept for the next ones added. An item that
-    // was in the pane is never let go: NavigationView still tells an item taken
-    // out of MenuItems that the pane opens, and once the garbage collector has
-    // taken that item, setting IsPaneOpen throws E_FAIL
-    // (tests/Deckle.Folders.Tests/FolderPaneBugNotes.md). Every item is always
-    // in _placedItems or here, so none is ever let go.
+    // Never release NavigationView items taken out of MenuItems: it still notifies them, and after GC setting IsPaneOpen throws E_FAIL.
     private readonly Stack<FolderItem> _spareItems = new();
 
     private bool _paneHooked;
 
-    // One item per added folder, after All films and its separator. The pane
-    // is brought to what the store holds without being cleared: an item whose
-    // folder is still there stays, a folder that has none takes a spare item or
-    // a new one, and an item whose folder went becomes a spare. The store only
-    // appends and removes, so a new folder's item goes last.
     private void SyncFolderItems()
     {
         HookPaneInputOnce();
@@ -82,18 +62,11 @@ public sealed partial class MoviesWindow
             at++;
         }
 
-        // The shared width rule, plus a folder's "..." slot.
         NavigationPane.FitToLabels(Nav, item => item.Tag is FilmFolder ? ItemColumnSpacing + MoreSlotWidth : 0);
     }
 
-    // One item and what it shows, empty until Show gives it a folder. The
-    // pointer and the focus are heard by the pane for all its items
-    // (HookPaneInputOnce); the item itself carries the button's click and its
-    // context request.
     private FolderItem NewFolderItem()
     {
-        // One line, trimmed: in the 48 px rail a wrapping name breaks at every
-        // letter and stretches the item to the window's height.
         var name = new TextBlock
         {
             VerticalAlignment = VerticalAlignment.Center,
@@ -120,17 +93,12 @@ public sealed partial class MoviesWindow
         item.ContextRequested += (_, args) =>
         {
             args.Handled = true;
-            // A right click opens the menu where the pointer is, in the rail
-            // as in the opened pane; the menu key and Shift+F10 give no
-            // position, and the menu opens under the item.
             if (args.TryGetPosition(item, out Windows.Foundation.Point at)) ShowFolderMenu(parts, item, at);
             else ShowFolderMenu(parts, item, null);
         };
         return parts;
     }
 
-    // "...": the item's only button, hidden until the pointer or the keyboard
-    // is on the item.
     private static Button MoreButton()
     {
         var button = new Button
@@ -150,10 +118,6 @@ public sealed partial class MoviesWindow
         return button;
     }
 
-    // The menu of an added folder, the same under "..." and at a right click
-    // (the reduced pane has no room for "..."). It holds one entry: removing
-    // asks nothing, since nothing on the disk changes and adding the folder
-    // again undoes it.
     private MenuFlyout BuildFolderMenu(FolderItem parts)
     {
         string folderPath = parts.Folder.Path;
@@ -174,29 +138,18 @@ public sealed partial class MoviesWindow
         MenuFlyout menu = BuildFolderMenu(parts);
         if (_reviewMenusInWindow)
         {
-            // The self-check photographs the window: the menu is drawn inside it
-            // (a menu a person opens may leave the window's edge, in a window of
-            // its own). Inside the window the acrylic has nothing to blur, so
-            // the menu takes the solid fill acrylic falls back to. The placement
-            // is set on the flyout: options given to ShowAt let it out of the window.
             menu.ShouldConstrainToRootBounds = true;
             menu.MenuFlyoutPresenterStyle = (Style)Microsoft.UI.Xaml.Markup.XamlReader.Load(
                 "<Style xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" TargetType=\"MenuFlyoutPresenter\" "
                 + "BasedOn=\"{StaticResource DefaultMenuFlyoutPresenterStyle}\">"
                 + "<Setter Property=\"Background\" Value=\"{ThemeResource SolidBackgroundFillColorQuarternaryBrush}\" /></Style>");
             menu.Placement = FlyoutPlacementMode.BottomEdgeAlignedRight;
-            // A tooltip is a popup of its own that ShouldConstrainToRootBounds
-            // does not hold: the menu opened by Invoke gives its first entry the
-            // keyboard focus, which opens that entry's tooltip on the monitor,
-            // in front of the person (tests/Deckle.Movies.App.Tests/MoviesSelfCheckBugNotes.md).
             foreach (MenuFlyoutItemBase item in menu.Items) ToolTipService.SetToolTip(item, null);
             _reviewMenu = menu;
             menu.ShowAt(anchor);
             return;
         }
         if (at is { } position) menu.ShowAt(anchor, new FlyoutShowOptions { Position = position });
-        // Under the anchor and flush with its right edge; the system flips it
-        // above when there is no room below.
         else menu.ShowAt(anchor, new FlyoutShowOptions { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight });
     }
 
@@ -213,7 +166,6 @@ public sealed partial class MoviesWindow
             ShowAllFilms(fromPane: true);
             return;
         }
-        // A folder its remove entry just forgot is not opened.
         if (args.InvokedItemContainer is NavigationViewItem { Tag: FilmFolder folder }
             && Store.Find(folder.Path) is { } known)
         {
@@ -231,8 +183,6 @@ public sealed partial class MoviesWindow
         AddAndOpen(picked.Path);
     }
 
-    // The folder added shows its page. A known folder is not added twice: the
-    // store answers the one it has, which opens.
     private void AddAndOpen(string path)
     {
         FilmFolder folder = Store.Add(path);
@@ -240,10 +190,6 @@ public sealed partial class MoviesWindow
         ShowFolder(folder, fromPane: false);
     }
 
-    // Forgets the added folder, never touches the disk. Back loses every page
-    // of it. Standing in it, the window moves to the folder that takes its
-    // place in the pane, or the one before when it was last; with none left,
-    // it goes to All films.
     private void RemoveFolder(string path)
     {
         string normalized = FolderPaths.Normalize(path);
@@ -265,8 +211,6 @@ public sealed partial class MoviesWindow
         if (neighbour is not null) FocusFolderItem(neighbour);
     }
 
-    // The removed item took the focus with it: the open pane hands it to the
-    // neighbour, as a list does when one of its entries goes.
     private void FocusFolderItem(FilmFolder folder)
     {
         if (!Nav.IsPaneOpen) return;

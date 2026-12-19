@@ -140,7 +140,7 @@
     },
     {
       "key": "epic",
-      "name": "Linked epic(s)",
+      "name": "Linked project(s)",
       "format": "objects"
     },
     {
@@ -197,7 +197,7 @@
     },
     {
       "key": "projects",
-      "name": "Linked project(s)",
+      "name": "Linked subject(s)",
       "format": "objects"
     },
     {
@@ -897,10 +897,10 @@
     },
     {
       "key": "epic",
-      "name": "Epic",
-      "plural_name": "Epics",
+      "name": "Project",
+      "plural_name": "Projects",
       "layout": "collection",
-      "description": "Lasting grouping of projects: one large application, one activity.",
+      "description": "Lasting grouping of subjects: one large application, one activity.",
       "icon": {
         "format": "icon",
         "name": "grid",
@@ -929,7 +929,7 @@
         ],
         "hidden": []
       },
-      "default_template": "Default epic",
+      "default_template": "Default project",
       "views": [
         {
           "name": "All",
@@ -1301,8 +1301,8 @@
     },
     {
       "key": "project",
-      "name": "Project",
-      "plural_name": "Projects",
+      "name": "Subject",
+      "plural_name": "Subjects",
       "layout": "basic",
       "description": "A broad, lasting subject we work in.",
       "icon": {
@@ -1340,7 +1340,7 @@
         ],
         "hidden": []
       },
-      "default_template": "Default project",
+      "default_template": "Default subject",
       "views": [
         {
           "name": "In progress",
@@ -2354,7 +2354,7 @@
   ],
   "templates": [
     {
-      "name": "Default project",
+      "name": "Default subject",
       "for": "project",
       "blocks": [
         {
@@ -3003,7 +3003,7 @@
       ]
     },
     {
-      "name": "Default epic",
+      "name": "Default project",
       "for": "epic",
       "blocks": [
         {
@@ -4383,7 +4383,7 @@
     {
       "type": "epic",
       "name": "Brightfield brand refresh",
-      "template": "Default epic",
+      "template": "Default project",
       "properties": {
         "priority": "5",
         "status": "In progress",
@@ -4400,7 +4400,7 @@
     {
       "type": "epic",
       "name": "Studio operations",
-      "template": "Default epic",
+      "template": "Default project",
       "properties": {
         "priority": "2",
         "status": "Ready",
@@ -4414,7 +4414,7 @@
     {
       "type": "project",
       "name": "Brand identity system",
-      "template": "Default project",
+      "template": "Default subject",
       "properties": {
         "epic": "object:Brightfield brand refresh",
         "status": "In progress",
@@ -4437,7 +4437,7 @@
     {
       "type": "project",
       "name": "Website relaunch",
-      "template": "Default project",
+      "template": "Default subject",
       "properties": {
         "epic": "object:Brightfield brand refresh",
         "status": "In progress",
@@ -4463,7 +4463,7 @@
     {
       "type": "project",
       "name": "Packaging redesign",
-      "template": "Default project",
+      "template": "Default subject",
       "properties": {
         "epic": "object:Brightfield brand refresh",
         "status": "Ready",
@@ -4490,7 +4490,7 @@
     {
       "type": "project",
       "name": "Studio portfolio site",
-      "template": "Default project",
+      "template": "Default subject",
       "properties": {
         "epic": "object:Studio operations",
         "status": "Paused",
@@ -4506,7 +4506,7 @@
     {
       "type": "project",
       "name": "Client onboarding kit",
-      "template": "Default project",
+      "template": "Default subject",
       "properties": {
         "epic": "object:Studio operations",
         "status": "Dormant",
@@ -5103,7 +5103,7 @@
       "target": "type:project",
       "layout": "view",
       "limit": 6,
-      "view": "All"
+      "view": "In progress"
     },
     {
       "target": "type:task",
@@ -5135,296 +5135,5 @@
       "limit": 6
     }
   ],
-  "pages": [
-    {
-      "name": "Start page",
-      "blocks": [
-        {
-          "type": "heading_2",
-          "text": "To do"
-        },
-        {
-          "type": "dataview",
-          "source": "type:task",
-          "views": [
-            {
-              "name": "To do",
-              "type": "list",
-              "filters": [
-                {
-                  "property": "done",
-                  "condition": "equal",
-                  "value": false
-                }
-              ],
-              "sorts": [
-                {
-                  "property": "last_modified_date",
-                  "direction": "desc"
-                }
-              ],
-              "columns": [
-                {
-                  "property": "name",
-                  "width": 329
-                },
-                {
-                  "property": "priority",
-                  "width": 63
-                },
-                {
-                  "property": "due_date",
-                  "width": 137
-                },
-                {
-                  "property": "projects",
-                  "width": 192
-                },
-                {
-                  "property": "done_definition",
-                  "width": 652,
-                  "hidden": true
-                },
-                {
-                  "property": "contacts",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "files",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "task_type",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "slot",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "orchestrated_by",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "documents",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "time_estimated",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "time_actual",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "status",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "description",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "archive",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "type",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "links",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "backlinks",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "last_modified_by",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "last_modified_date",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "tag",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "done",
-                  "width": 192,
-                  "hidden": true
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "heading_2",
-          "text": "Projects in progress"
-        },
-        {
-          "type": "dataview",
-          "source": "type:project",
-          "views": [
-            {
-              "name": "In progress",
-              "type": "list",
-              "hide_icon": true,
-              "wrap_content": true,
-              "filters": [
-                {
-                  "property": "archive",
-                  "condition": "equal",
-                  "value": false
-                },
-                {
-                  "property": "status",
-                  "condition": "in",
-                  "value": [
-                    "In progress"
-                  ]
-                }
-              ],
-              "sorts": [
-                {
-                  "property": "last_modified_date",
-                  "direction": "desc"
-                }
-              ],
-              "columns": [
-                {
-                  "property": "name",
-                  "width": 195
-                },
-                {
-                  "property": "priority",
-                  "width": 72
-                },
-                {
-                  "property": "due_date",
-                  "width": 192
-                },
-                {
-                  "property": "done_definition",
-                  "width": 810,
-                  "hidden": true
-                },
-                {
-                  "property": "epic",
-                  "width": 107,
-                  "hidden": true
-                },
-                {
-                  "property": "status",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "budget_estimated",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "budget_actual",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "effort_estimated",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "effort_actual",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "depends_on",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "documents",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "contacts",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "description",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "archive",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "type",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "links",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "backlinks",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "last_modified_by",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "last_modified_date",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "tag",
-                  "width": 192,
-                  "hidden": true
-                },
-                {
-                  "property": "done",
-                  "width": 192,
-                  "hidden": true
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-  ]
+  "pages": []
 }

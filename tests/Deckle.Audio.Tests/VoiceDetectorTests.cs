@@ -2,17 +2,11 @@ using Xunit;
 
 namespace Deckle.Audio.Tests;
 
-// The voice detector's two levels. The band tests build a detector with an
-// explicit positive margin, since the shipped default is 0 (no band); every
-// RMS is placed relative to the detector's own EntryDbfs and ExitDbfs, half a
-// decibel off, so the tests follow a re-tune of that margin instead of
-// pinning it.
 [Trait("Category", "unit")]
 public sealed class VoiceDetectorTests
 {
     private static readonly double Level = new CaptureSettings().VoiceLevelDbfs;
 
-    // Any positive margin wider than the half-decibel offsets below.
     private const double Margin = 3.0;
 
     private static float Rms(double dbfs) => (float)Math.Pow(10.0, dbfs / 20.0);
@@ -76,7 +70,6 @@ public sealed class VoiceDetectorTests
         detector.Push(Rms(detector.EntryDbfs + 0.5));
 
         Assert.False(detector.Push(Rms(detector.ExitDbfs - 0.5)));
-        // Closed, Push asks for the entry again.
         Assert.False(detector.Push(Rms(Between(detector))));
     }
 

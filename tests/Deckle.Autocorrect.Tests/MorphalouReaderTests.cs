@@ -4,15 +4,9 @@ using Xunit;
 
 namespace Deckle.Autocorrect.Tests;
 
-// The Morphalou CSV reader must read the INFLECTED form (the second GRAPHIE
-// column), not the lemma (the first), and find that column past a preamble of
-// arbitrary length — without hard-coding an index.
 [Trait("Category", "unit")]
 public sealed class MorphalouReaderTests
 {
-    // Mirrors the real file shape: free-text preamble, a group line, the column
-    // header with two GRAPHIE columns, then lemma-grouped data rows (the lemma
-    // columns are filled only on the first form of each lemma).
     private const string Sample =
         "Morphalou3.1 : Lexique morphologique\n" +
         "Total : … lemmes\n" +
@@ -22,7 +16,7 @@ public sealed class MorphalouReaderTests
         ";;;;;;;;;captes;2;;indicative;;present;secondPerson\n" +
         "modèle;1;Nom commun;;;masculine;;m;src;modèle;1;singular;-;-;-;-\n" +
         ";;;;;;;;;modèles;2;plural;-;-;-;-\n" +
-        "short;line\n"; // too few columns — skipped, not a crash
+        "short;line\n";
 
     [Fact]
     public void ReadsTheInflectedFormColumnNotTheLemma()

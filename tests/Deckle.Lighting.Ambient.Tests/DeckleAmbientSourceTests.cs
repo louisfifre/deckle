@@ -15,8 +15,6 @@ public class DeckleAmbientSourceTests
         => OperationalLogAdmission.Configure(
             activity => activity == OperationalLogActivity.Ambient);
 
-    // Vision's terminal Error is the one Error the log shows for a lost
-    // capture; Ambient adds only its consequence, with the cause relayed.
     [Fact]
     public void CaptureLostIsAMilestoneConsequenceCarryingTheVisionReason()
     {
@@ -60,6 +58,26 @@ public class DeckleAmbientSourceTests
         Assert.True(ev.HasKeyword(Keywords.Lifecycle));
         Assert.Equal("CaptureFrameRateHz", ev.Payload?[0]);
         Assert.Equal("30", ev.Payload?[1]);
+    }
+
+    [Fact]
+    public void TuningProfileEventsCarryOnlyTheProfileCount()
+    {
+        using var listener = new TestEventListener("Deckle-Ambient");
+
+        DeckleAmbientSource.Log.TuningProfileSaved(2);
+        DeckleAmbientSource.Log.TuningProfileApplied(2);
+        DeckleAmbientSource.Log.TuningProfileDeleted(1);
+
+        Assert.Equal(
+            [DeckleAmbientSource.EvtTuningProfileSaved, DeckleAmbientSource.EvtTuningProfileApplied, DeckleAmbientSource.EvtTuningProfileDeleted],
+            listener.Events.Select(e => e.EventId));
+        Assert.All(listener.Events, e =>
+        {
+            Assert.Equal(EventLevel.Verbose, e.Level);
+            Assert.Equal(["profiles_count"], e.PayloadNames!);
+        });
+        Assert.Equal([2, 2, 1], listener.Events.Select(e => (int)e.Payload![0]!));
     }
 
     [Fact]

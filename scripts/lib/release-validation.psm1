@@ -1,7 +1,3 @@
-# Release publication invariants shared by publish-app.ps1 and its tests.
-# Every assertion fails closed: a release is cheaper to postpone than repair on
-# machines that may already have discovered it.
-
 $ErrorActionPreference = 'Stop'
 
 function Invoke-ReleaseGit {
@@ -10,8 +6,6 @@ function Invoke-ReleaseGit {
         [Parameter(Mandatory)][string[]]$Arguments
     )
 
-    # Git may emit ambient warnings from the maintainer's global excludes file;
-    # they are not command output and must not make a clean tree look dirty.
     $output = @(& git -C $RepoRoot @Arguments 2>$null)
     $code = $LASTEXITCODE
     if ($code -ne 0) {
@@ -36,9 +30,6 @@ function ConvertTo-ReleaseVersion {
     return $parsed
 }
 
-# The public releases, as the vX.Y.Z of every release/vX.Y.Z tag in ascending
-# order. The release mark is an annotated tag on the released commit, created
-# by publish-app.ps1 (or scripts/git/mark-release.ps1 by hand); no ledger file.
 function Get-DeckleReleaseTags {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$RepoRoot)
@@ -124,9 +115,9 @@ function Assert-DeckleReleaseRepositorySource {
     }
 
     $remoteUrl = (@(Invoke-ReleaseGit -RepoRoot $RepoRoot -Arguments @(
-        'remote', 'get-url', 'origin')))[0].Trim()
+        'remote', 'get-url', 'github')))[0].Trim()
     if ($remoteUrl -notmatch 'github\.com[:/](?<repo>[^/]+/[^/.]+)(?:\.git)?$') {
-        throw "origin is not a GitHub repository: $remoteUrl"
+        throw "github is not a GitHub repository: $remoteUrl"
     }
     $ownerRepo = $Matches.repo
 
@@ -192,7 +183,7 @@ function Get-ReleaseRemoteTagCommit {
 
     $tagRef = "refs/tags/$Tag"
     $peeledRef = "$tagRef^{}"
-    $refs = @(& git -C $RepoRoot ls-remote origin $tagRef $peeledRef 2>$null)
+    $refs = @(& git -C $RepoRoot ls-remote github $tagRef $peeledRef 2>$null)
     if ($LASTEXITCODE -ne 0) {
         throw "git ls-remote $Tag failed (code $LASTEXITCODE)"
     }
@@ -212,8 +203,6 @@ function Publish-DeckleReleaseTag {
         [Parameter(Mandatory)][string]$RepoRoot,
         [Parameter(Mandatory)][string]$Tag,
         [Parameter(Mandatory)][string]$HeadSha,
-        # With a message the tag is created annotated, the form the version and
-        # release marks take; without it, lightweight.
         [string]$Message
     )
 
@@ -243,7 +232,7 @@ function Publish-DeckleReleaseTag {
 
     if (-not $remoteTagSha) {
         $refspec = "refs/tags/{0}:refs/tags/{0}" -f $Tag
-        $null = Invoke-ReleaseGit -RepoRoot $RepoRoot -Arguments @('push', 'origin', $refspec)
+        $null = Invoke-ReleaseGit -RepoRoot $RepoRoot -Arguments @('push', 'github', $refspec)
     }
 
     $publishedTagSha = Get-ReleaseRemoteTagCommit -RepoRoot $RepoRoot -Tag $Tag
@@ -275,8 +264,6 @@ function Assert-DeckleReleaseArchive {
     param(
         [string]$PublishDir,
         [Parameter(Mandatory)][string]$ZipPath,
-        # The root files without which the payload cannot start. Deckle's by
-        # default; a standalone app names its own exe and .pri.
         [string[]]$RequiredEntries = @('Deckle.exe', 'Deckle.pri')
     )
 
@@ -318,11 +305,6 @@ function Assert-DeckleReleaseArchive {
     }
 }
 
-# The installer's NativeAOT link runs ILCompiler's findvcvarsall.bat, which
-# calls Visual Studio's vcvars, which calls vswhere.exe by name. Visual Studio
-# installs vswhere beside its installer, a folder it never puts on PATH, so the
-# link fails outside a developer shell. This puts that folder on the PATH of the
-# current process only, when vswhere is not already found.
 function Add-VsWhereToProcessPath {
     param(
         [string]$InstallerDir = (Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer')

@@ -1,28 +1,10 @@
 using System.Diagnostics;
 using Deckle.Browser.Adblock;
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Browser.Views;
 
-// ─── The ad blocker's engine, one for the process ────────────────────────────
-//
-// Built on a background thread from the lists kept in the module's Filters
-// folder; the lists the folder lacks, or holds older than four days, are then
-// fetched (the browser fetching its own lists, never anything a person
-// visits), written atomically, and the engine is built again. While there is
-// no engine, nothing is blocked.
-//
-// uBlock Origin's scriptlets come with it: every four days the latest release is
-// asked of GitHub, and a newer one has its modules fetched (UboRelease) and
-// converted to the engine's resources by a window's hidden web view
-// (BrowserWindow.ConvertUboResourcesAsync, registered here as the Converter);
-// the result is kept in the Filters folder under the tag's name, and the last
-// good conversion stays when anything fails. They are put
-// before Brave's resources, which give way on a name; uBlock Origin's own lists
-// are the trusted ones that may inject the scriptlets that require trust.
-//
-// What is logged is a rule count, a duration and, when a list cannot be
-// fetched, the list's name: no address of a page, ever.
 public static class BrowserAdblock
 {
     private static readonly object Gate = new();
@@ -32,14 +14,11 @@ public static class BrowserAdblock
     private static bool _pinned;
     private static CancellationTokenSource? _cancel;
 
-    /// <summary>The engine in force, or null while none was built (nothing is blocked).</summary>
     public static AdblockEngine? Engine
     {
         get { lock (Gate) return _suspended ? null : _engine; }
     }
 
-    /// <summary>For the navigation speed measure only: true makes the blocker act as if no engine
-    /// were built (nothing blocked, no cosmetic script), the engine kept for when it goes back to false.</summary>
     public static bool SuspendedForReview
     {
         get { lock (Gate) return _suspended; }
@@ -48,22 +27,14 @@ public static class BrowserAdblock
 
     private static bool _suspended;
 
-    /// <summary>The rule count and the duration in milliseconds of the last build of the
-    /// engine from the lists (0 before any): the figures the log line carries.</summary>
     public static (int Rules, long Milliseconds) LastBuild { get; private set; }
 
-    /// <summary>What turns the modules in a folder into the engine's resources (JSON), or null.
-    /// A window sets it; while none does, the conversion waits for the next start.</summary>
     public static Func<string, Task<string?>>? Converter { get; set; }
 
-    /// <summary>The folder the lists are kept in.</summary>
     public static string FiltersDirectory => Path.Combine(AppPaths.GetModuleDirectory("browser"), "Filters");
 
-    /// <summary>Completes (true when the lists were all fresh or fetched) once the engine
-    /// stopped changing: after the last build the start will do. A self-check waits on it.</summary>
     public static Task<bool> Ready => Settled.Task;
 
-    /// <summary>Starts building the engine on a background thread, once for the process.</summary>
     public static void Start()
     {
         lock (Gate)
@@ -76,8 +47,6 @@ public static class BrowserAdblock
         _ = Task.Run(() => LoadAsync(token), token);
     }
 
-    /// <summary>Puts an engine in force in place of the lists' (a self-check's local rules)
-    /// and stops the background load, so that nothing replaces it.</summary>
     public static void UseEngine(AdblockEngine engine)
     {
         AdblockEngine? old;
@@ -119,7 +88,7 @@ public static class BrowserAdblock
             try { convertedNew = await RefreshUboResourcesAsync(http, folder, token); }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                DeckleBrowserViewsSource.Log.UboResourcesFailed("prepare", ex.GetType().Name);
+                DeckleBrowserViewsSource.Log.UboResourcesFailed("prepare", ExceptionTypeName.Of(ex));
             }
 
             if (fetchedAny || convertedNew) Build(folder);
@@ -131,13 +100,11 @@ public static class BrowserAdblock
         }
         catch (Exception ex)
         {
-            DeckleBrowserViewsSource.Log.AdblockBuildFailed(ex.GetType().Name);
+            DeckleBrowserViewsSource.Log.AdblockBuildFailed(ExceptionTypeName.Of(ex));
             Settled.TrySetResult(false);
         }
     }
 
-    // Reads what the folder holds, builds the engine and puts it in force. False
-    // when there was nothing to read.
     private static bool Build(string folder)
     {
         var clock = Stopwatch.StartNew();
@@ -183,8 +150,6 @@ public static class BrowserAdblock
         return true;
     }
 
-    // uBlock Origin's scriptlets kept up to date (UboRelease). True when the conversion
-    // in force changed, so that the engine is built again.
     private static async Task<bool> RefreshUboResourcesAsync(HttpClient http, string folder, CancellationToken token)
     {
         Func<string, Task<string?>>? convert = Converter;

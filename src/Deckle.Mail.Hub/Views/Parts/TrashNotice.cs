@@ -3,10 +3,6 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Deckle.Mail.Hub;
 
-// The notice of the first trash (frame 1.9): where the mails go, what the
-// provider does with them and for how long Undo can bring them back. The
-// gesture happens only on its primary button; Cancel, the default, does
-// nothing.
 internal static class TrashNotice
 {
     public static async Task<bool> AskAsync(XamlRoot root, TriageSession session, MailSubject subject)

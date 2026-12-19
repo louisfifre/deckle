@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.Lighting.Ambient.Tests;
 
-// The Ambient heartbeat is a table row: consecutive periods compare column by
-// column whatever the values.
 [Trait("Category", "unit")]
 public sealed class AmbientTableTemplateTests
 {

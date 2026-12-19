@@ -6,22 +6,12 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Deckle.Folders.Views;
 
-// What the self-check reads of the window's chrome and its surfaces: the title
-// bar's text, the buttons of the top row, the cards the content and the details
-// panel stand on, the gaps between them, the fill of the menus that are open,
-// and the place of the "..." in the pane. Each is a measure taken on the drawn
-// tree, so a step can assert the look it was asked to have.
 public sealed partial class FoldersWindow
 {
     public bool PaneOpenForReview => Nav.IsPaneOpen;
 
-    // The title text the title bar draws, and the window's own title (the
-    // taskbar's and Alt+Tab's). The first is empty and the second is not.
     public (string TitleBar, string Window) TitlesForReview => (AppTitleBar.Title ?? "", AppWindow.Title);
 
-    // The four buttons Back, Forward, Up and Refresh as drawn: the side of
-    // each, its glyph's size, and the gap between one and the next. Only the
-    // buttons that show are measured.
     public NavButtonsReview NavButtonsForReview()
     {
         Button[] shown = [.. new[] { BackButton, ForwardButton, UpButton, RefreshButton }.Where(b => b.Visibility == Visibility.Visible && b.ActualWidth > 0)];
@@ -37,8 +27,6 @@ public sealed partial class FoldersWindow
             gaps.DefaultIfEmpty(0).Max());
     }
 
-    // The cards of the window as drawn, in the root's coordinates: the content
-    // card, the details panel when it shows, and what each stands on.
     public SurfacesReview SurfacesForReview()
     {
         Windows.Foundation.Rect Box(FrameworkElement e) =>
@@ -56,9 +44,6 @@ public sealed partial class FoldersWindow
             ContentCard.CornerRadius.TopLeft, DetailsPanel.CornerRadius.TopLeft);
     }
 
-    // True while every menu or flyout open in the window has a fill of its
-    // own: a presenter whose background is neither empty nor fully transparent.
-    // Nothing open is true as well; OpenPresentersForReview says how many.
     public bool OpenMenusHaveFillForReview() => OpenMenuPresenters().All(p => HasFill(p.Background));
 
     public int OpenPresentersForReview => OpenMenuPresenters().Count;
@@ -67,11 +52,9 @@ public sealed partial class FoldersWindow
     {
         null => false,
         SolidColorBrush solid => solid.Color.A > 0,
-        _ => true, // an acrylic or any other brush paints
+        _ => true,
     };
 
-    // How far the "..." of the pane's item for that folder stands from the
-    // item's right edge; null when the pane has no such item drawn.
     public double? PaneMoreGapForReview(string path)
     {
         FolderItem? parts = _folderItems.FirstOrDefault(p => FolderPaths.Comparer.Equals(p.Folder.Path, path));
@@ -81,11 +64,8 @@ public sealed partial class FoldersWindow
         return parts.Item.ActualWidth - more.Right;
     }
 
-    // Whether the navigation pane is the minimal one (opened over the page).
     public bool PaneMinimalForReview => Nav.PaneDisplayMode == NavigationViewPaneDisplayMode.LeftMinimal;
 
-    // How far the details toggle's right edge stands left of the caption
-    // buttons' strip, in DIPs: negative when the top row runs under them.
     public double TopRowClearanceForReview()
     {
         double scale = RootGrid.XamlRoot?.RasterizationScale ?? 1;
@@ -96,13 +76,9 @@ public sealed partial class FoldersWindow
         return captionStart - right;
     }
 
-    // Whether the tools are folded into the More button, and whether that
-    // button is drawn.
     public bool MoreFoldedForReview => _topRowFolded;
     public bool MoreShownForReview => TopRowMore.Visibility == Visibility.Visible && TopRowMore.ActualWidth > 0;
 
-    // The visible elements of the top row that stand outside the window's
-    // content width or under the caption buttons, by name; empty when none.
     public IReadOnlyList<string> TopRowClippedForReview()
     {
         double scale = RootGrid.XamlRoot?.RasterizationScale ?? 1;
@@ -118,17 +94,10 @@ public sealed partial class FoldersWindow
         return clipped;
     }
 
-    // The address field's width as drawn.
-    // The address's column, which carries the floor (AddressMinWidth, the
-    // column's MinWidth); the field inside keeps its margin of 2 on each side.
     public double AddressWidthForReview => TopRow.ColumnDefinitions[1].ActualWidth;
 
-    // Opens the More menu and presses its details item as a click takes it;
-    // returns false when the menu has no such item.
     public async Task<bool> PressMoreDetailsForReviewAsync()
     {
-        // Built as its opening builds it, never shown: a menu shown from a
-        // window off every monitor is brought onto one (MoreItemsForReview).
         OnMoreFlyoutOpening(null, EventArgs.Empty);
         await Task.Delay(100);
         ToggleMenuFlyoutItem? item = MoreFlyout.Items.OfType<ToggleMenuFlyoutItem>().FirstOrDefault(i => Equals(i.Tag, MoreDetailsTag));
@@ -138,18 +107,14 @@ public sealed partial class FoldersWindow
         return true;
     }
 
-    // The names the More menu holds, in order.
     public IReadOnlyList<string> MoreItemsForReview()
     {
         OnMoreFlyoutOpening(null, EventArgs.Empty);
         return [.. MoreFlyout.Items.OfType<MenuFlyoutItem>().Select(i => i.Text)];
     }
 
-    // Whether the details panel, when it shows, lies over the content, and
-    // whether it shows.
     public (bool Overlaid, bool Shown) DetailsPlaceForReview => (DetailsOverlaid, DetailsPanel.Visibility == Visibility.Visible);
 
-    // The content bar's buttons as drawn: whether they show only their glyph.
     public bool ContentBarCompactForReview => Bar.IsCompact;
 }
 

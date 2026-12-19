@@ -12,10 +12,6 @@
         <vm:BoolToVisibilityConverter x:Key="BoolToVisibility" />
     </Page.Resources>
 
-    <!-- One rewrite profile, opened from its card on the Rewriting page, as
-         Windows 11 Settings opens one device under Bluetooth & devices: one
-         card per field, the control on the trailing edge, the long prompt
-         under its own header. Everything auto-saves through the view model. -->
     <ScrollViewer Padding="32,24,32,24"
                   VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled">
@@ -24,10 +20,6 @@
                     HorizontalAlignment="Stretch"
                     Spacing="{StaticResource SettingsCardSpacing}">
 
-            <!-- Title is the profile's name, set in code and kept current; the
-                 trail reads "Rewriting › name" (ParentPageTag). Nothing to reset
-                 on one profile: the Profiles section of the parent page resets
-                 the list. -->
             <catalog:SettingsPageHeader x:Name="Header"
                                         HasResetAll="False" />
 
@@ -47,10 +39,6 @@
                           SelectionChanged="ProviderBox_SelectionChanged" />
             </controls:SettingsCard>
 
-            <!-- Not an editable ComboBox: its dropdown-arrow mouse interaction
-                 is unreliable in WinUI 3. Text is OneWay (VM → UI) so the stored
-                 model name shows even when it is not in the suggestion list
-                 (provider offline, model renamed); the handlers carry UI → VM. -->
             <controls:SettingsCard x:Uid="LlmProfilePage_ModelCard">
                 <AutoSuggestBox x:Uid="LlmProfilePage_ModelBox"
                                 Text="{x:Bind Profile.Model, Mode=OneWay}"
@@ -74,9 +62,6 @@
                          HorizontalAlignment="Stretch" />
             </controls:SettingsCard>
 
-            <!-- Hidden, not greyed, for a hosted provider that takes no
-                 sampling hints. Top P and the repeat penalty are not exposed
-                 (triage of 2026-10-14): a profile keeps the model's defaults. -->
             <controls:SettingsCard x:Uid="LlmProfilePage_TemperatureCard"
                                    Visibility="{x:Bind Profile.ShowsGenerationHints, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel Orientation="Horizontal" Spacing="12">
@@ -112,9 +97,6 @@
                 </StackPanel>
             </controls:SettingsCard>
 
-            <!-- The reasoning level and the shortcut are composed in code after
-                 this point (ComposeCards), so the shortcut gets the same chord
-                 editor as the Shortcuts page. The removal card stays last. -->
             <controls:SettingsCard x:Name="RemoveCard"
                                    x:Uid="LlmProfilePage_RemoveCard">
                 <Button x:Uid="LlmProfilePage_RemoveButton"

@@ -6,13 +6,8 @@ public enum PermissionKind { Camera, Microphone, Geolocation, Notifications, Cli
 
 public enum PermissionDecision { Allow, Block }
 
-/// <summary>One stored answer, as the site settings list it.</summary>
 public sealed record StoredPermission(string Origin, PermissionKind Kind, PermissionDecision Decision, string Scheme = "");
 
-// What the person answered when a site asked for a permission: per origin and
-// per kind, Allow or Block. No stored answer means the browser asks. Kept as
-// JSON in a file; a missing or corrupt file is an empty store, never an
-// exception.
 public sealed class SitePermissions
 {
     private readonly Dictionary<(string Origin, PermissionKind Kind, string Scheme), PermissionDecision> _answers = [];
@@ -27,7 +22,6 @@ public sealed class SitePermissions
 
     public bool Remove(string origin, PermissionKind kind, string scheme = "") => _answers.Remove((Key(origin), kind, Key(scheme)));
 
-    /// <summary>The stored answers of one origin, in kind order.</summary>
     public IReadOnlyList<StoredPermission> ForOrigin(string origin)
     {
         string key = Key(origin);

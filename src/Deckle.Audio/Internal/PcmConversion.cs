@@ -1,10 +1,7 @@
 namespace Deckle.Audio;
 
-// PCM16 mono ↔ float helpers for this module's capture, render and telemetry.
-// All functions are pure; they hold no state and touch no device.
 internal static class PcmConversion
 {
-    // PCM16 little-endian → float [-1, 1].
     public static float[] PcmToFloat(byte[] pcm)
     {
         int n = pcm.Length / 2;
@@ -17,10 +14,6 @@ internal static class PcmConversion
         return result;
     }
 
-    // float [-1, 1] → PCM16 little-endian. Clamps out-of-range input so a
-    // synthesis overshoot can't wrap around to the opposite sign. Scales by
-    // 32767 (full-scale positive); PcmToFloat divides by 32768, so the
-    // round-trip stays within one LSB.
     public static byte[] FloatToPcm16(float[] samples)
     {
         var pcm = new byte[samples.Length * 2];
@@ -36,14 +29,9 @@ internal static class PcmConversion
         return pcm;
     }
 
-    // Linear RMS → dBFS. Floors at -120 dBFS for a pure-zero buffer so the
-    // log domain never sees 0 (the conventional "digital silence" floor).
     public static double ToDbfs(float linear) =>
         linear > 0f ? 20.0 * System.Math.Log10(linear) : -120.0;
 
-    // Full-buffer dBFS — single pass over a PCM16 mono buffer, returns the
-    // 20*log10(rms) value floored at -120 dBFS for a pure-zero buffer (so the
-    // log domain never sees 0).
     public static double ComputeBufferDbfs(byte[] pcm16)
     {
         int nSamples = pcm16.Length / 2;

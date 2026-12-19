@@ -2,10 +2,7 @@
   <PropertyGroup>
     <RootNamespace>Deckle.Setup</RootNamespace>
     <UseWinUI>true</UseWinUI>
-    <!-- Neutral language for the lib's PRI fallback. -->
     <DefaultLanguage>en-US</DefaultLanguage>
-    <!-- Generates the lib's own .pri so x:Uid lookups in the wizard pages
-         resolve against this library's Strings/en-US resw. -->
     <EnableMsixTooling>true</EnableMsixTooling>
   </PropertyGroup>
 
@@ -23,28 +20,13 @@
     <ProjectReference Include="..\Deckle.Localization\Deckle.Localization.csproj" />
     <ProjectReference Include="..\Deckle.Catalog\Deckle.Catalog.csproj" />
     <ProjectReference Include="..\Deckle.Diagnostics\Deckle.Diagnostics.csproj" />
-    <!-- Presence catalogue — the module selector (ModulesPage) reads the
-         registry and records the choice through ModulePresence. -->
     <ProjectReference Include="..\Deckle.Modules\Deckle.Modules.csproj" />
-    <!-- WindowChrome: shared TitleBar caption-inset correction. -->
     <ProjectReference Include="..\Deckle.Shell.WindowChrome\Deckle.Shell.WindowChrome.csproj" />
-    <!-- Windows-integration primitives shared with the download stub — the
-         install-mode pages (Folders/Deploy) place the app, register it in
-         Installed apps, and write DECKLE_DATA_ROOT through them; the update
-         check resolves releases through the shared ReleaseResolver. -->
     <ProjectReference Include="..\Deckle.Install\Deckle.Install.csproj" />
-    <!-- The update check's one user-facing prompt (SetupNotifications) rides
-         the notification catalogue; the App registers it at boot. -->
     <ProjectReference Include="..\Deckle.Notifications\Deckle.Notifications.csproj" />
-    <!-- Complete per-module provisioning gestures the install plan composes:
-         each backend owns detection, download, placement and validation. -->
     <ProjectReference Include="..\Deckle.Vad\Deckle.Vad.csproj" />
     <ProjectReference Include="..\Deckle.Anytype\Deckle.Anytype.csproj" />
-    <!-- Transcription parent owns the transcription settings the plan reads
-         (where the model folder is). -->
     <ProjectReference Include="..\Deckle.Transcription\Deckle.Transcription.csproj" />
-    <!-- The Parakeet model catalog (files, hashes, download) the install plan
-         composes, and the folder layout that says when it is complete. -->
     <ProjectReference Include="..\Deckle.Transcription.Parakeet\Deckle.Transcription.Parakeet.csproj" />
   </ItemGroup>
 </Project>

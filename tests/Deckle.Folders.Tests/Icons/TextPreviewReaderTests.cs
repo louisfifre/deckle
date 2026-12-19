@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The beginning of a text file, as the gallery's tile shows it: the usual
-// encodings decoded, a character the byte limit cut dropped, at most
-// MaxLines lines, nothing for bytes that are not text.
 [Trait("Category", "unit")]
 public sealed class TextPreviewReaderTests
 {
@@ -79,7 +76,6 @@ public sealed class TextPreviewReaderTests
     [Fact]
     public void BytesThatAreNotUtf8ReadInTheGivenAnsiCodePage()
     {
-        // Notepad on a Russian machine wrote Windows-1251, not 1252.
         const string text = "Привет, мир";
         Encoding cp1251 = CodePagesEncodingProvider.Instance.GetEncoding(1251)!;
 
@@ -138,8 +134,6 @@ public sealed class TextPreviewReaderTests
     }
 }
 
-// The reader against files of a scratch folder: a file far larger than the
-// limit is read in bounded bytes, a missing one answers null.
 [Trait("Category", "integration")]
 public sealed class TextPreviewReaderFileTests
 {

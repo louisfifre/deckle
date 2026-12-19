@@ -3,7 +3,6 @@ using Deckle.Anytype;
 
 namespace Deckle.Home;
 
-// Pure body edits. The caller holds the Home write scope across GET/PATCH/read-back.
 internal static class HomeBodyEditor
 {
     public static string Edit(string current, string? appendText, HomeSectionEdit? section)
@@ -29,8 +28,6 @@ internal static class HomeBodyEditor
         };
     }
 
-    // Anytype escapes Markdown literals and reflows blank lines on export.
-    // Compare the complete intended body, including untouched text, after those known normalizations.
     public static bool Matches(string expected, string actual) => Normalize(expected) == Normalize(actual);
 
     private static string Normalize(string value)

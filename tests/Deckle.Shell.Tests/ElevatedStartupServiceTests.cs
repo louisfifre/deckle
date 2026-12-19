@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Shell.Tests;
 
-// What the Start elevated switch tells the person: a refused prompt apart from
-// a failed task, and a task left pointing at another exe apart from no task.
 [Trait("Category", "unit")]
 public sealed class ElevatedStartupServiceTests
 {

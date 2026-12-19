@@ -1,10 +1,6 @@
-# Execution Journal and Tracking Panel layout.
-
 function Get-TerminalJournalSegment {
     param([Parameter(Mandatory)][AllowNull()][object]$Line)
 
-    # A Journal line is plain text or an object carrying its own role, as the
-    # action log classifies its records; the role is admitted presentation.
     if ($null -ne $Line -and $null -ne $Line.PSObject.Properties['Text']) {
         $roleProperty = $Line.PSObject.Properties['PresentationRole']
         $role = if ($null -ne $roleProperty -and $roleProperty.Value) { [string]$roleProperty.Value } else { 'Body' }

@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The Sizes engine on folders made for each test: totals, links, unreadable
-// folders, cancelling, running again, the heaviest files and moving down.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class SizeScanTests
@@ -42,9 +40,6 @@ public sealed class SizeScanTests
         Assert.Equal(0, report.UnreadableFolders);
     }
 
-    // A folder of thousands of small files (the sizes list must stay usable on
-    // one): the totals of every level add up exactly, and the scan reports each
-    // folder once, whatever the number of workers.
     [Fact]
     public async Task AGeneratedTreeOfThousandsOfSmallFilesAddsUpExactly()
     {
@@ -99,8 +94,6 @@ public sealed class SizeScanTests
         Assert.Single(report.Heaviest);
     }
 
-    // The cloud placeholders carry the recall attributes, which cannot be set
-    // by hand; FILE_ATTRIBUTE_OFFLINE can, and takes the same path in the reader.
     [Fact]
     [Trait("Category", "regression")]
     public async Task AnOnlineOnlyFileIsNotCountedInTheSizesAndIsCountedApart()
@@ -300,14 +293,13 @@ public sealed class SizeScanTests
         SizeProgress progress = scan.Progress;
 
         Assert.Equal(SizeScanState.Completed, progress.State);
-        Assert.Equal(4, progress.FoldersSeen); // the place, A, B, C
+        Assert.Equal(4, progress.FoldersSeen);
         Assert.Equal(3, progress.FilesSeen);
         Assert.Equal(12, progress.BytesSummed);
         Assert.Equal(2, progress.ChildFolders);
         Assert.Equal(2, progress.ChildFoldersMeasured);
     }
 
-    // mklink /J needs no elevation, unlike a directory symbolic link.
     private static void CreateJunction(string link, string target)
     {
         using Process process = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"")
@@ -320,8 +312,6 @@ public sealed class SizeScanTests
         Assert.True(Directory.Exists(link), "the junction could not be created");
     }
 
-    // Denies the current user the listing of a folder, and gives it back when
-    // disposed so the scratch folder can be removed.
     private static IDisposable DenyListing(string folder)
     {
         var info = new DirectoryInfo(folder);

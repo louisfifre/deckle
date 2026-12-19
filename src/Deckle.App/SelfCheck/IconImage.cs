@@ -4,13 +4,6 @@ using Windows.Storage.Streams;
 
 namespace Deckle.App.SelfCheck;
 
-// The icon the taskbar is given, as an image. A self-check window is shown off
-// every monitor with no taskbar button (OffscreenWindow), so the button itself
-// cannot be photographed; what the taskbar draws on it can. Two sources feed a
-// button: the window's own big icon (what AppWindow.SetIcon sets, read back
-// with WM_GETICON) and the icon embedded in Deckle.exe (the group, a pinned
-// button, the Start shortcut). Each is written as a PNG with its alpha, or
-// reported missing: Windows' generic icon is never drawn in its place.
 internal static class IconImage
 {
     private const uint WM_GETICON = 0x007F;
@@ -18,8 +11,6 @@ internal static class IconImage
     private const int GCLP_HICON = -14;
     private const uint SMTO_ABORTIFHUNG = 0x0002;
 
-    // The window's big icon, the class icon when it has none. Null when the
-    // window carries no icon of its own.
     public static nint WindowIcon(nint hwnd)
     {
         if (SendMessageTimeout(hwnd, WM_GETICON, ICON_BIG, 0, SMTO_ABORTIFHUNG, 1000, out nint icon) != 0 && icon != 0)
@@ -27,8 +18,6 @@ internal static class IconImage
         return GetClassLongPtr(hwnd, GCLP_HICON);
     }
 
-    // The exe's first icon at `size` pixels, the frame the shell would pick.
-    // The caller owns it (DestroyIcon). Null when the exe has none.
     public static nint ExeIcon(string exePath, int size)
     {
         int hr = SHDefExtractIcon(exePath, 0, 0, out nint large, out nint small, (uint)size | (16u << 16));
@@ -41,8 +30,6 @@ internal static class IconImage
         if (icon != 0) DestroyIcon(icon);
     }
 
-    // Writes the icon's colour bitmap, straight alpha, to `path`. Returns its
-    // side in pixels.
     public static async Task<int> SaveAsync(nint icon, string path)
     {
         if (!GetIconInfo(icon, out ICONINFO info))
@@ -58,7 +45,7 @@ internal static class IconImage
             {
                 biSize = (uint)Marshal.SizeOf<BITMAPINFOHEADER>(),
                 biWidth = width,
-                biHeight = -height, // top-down
+                biHeight = -height,
                 biPlanes = 1,
                 biBitCount = 32,
             };

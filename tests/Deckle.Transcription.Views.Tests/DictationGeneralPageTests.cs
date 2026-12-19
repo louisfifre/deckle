@@ -4,33 +4,28 @@ using Xunit;
 
 namespace Deckle.Transcription.Views.Tests;
 
-// Dictation > General as the search and the page's cards agree on it. A search
-// hit lands on the card whose Tag equals the entry's LabelKey, and the composer
-// stamps that Tag from the descriptor's LabelKey, so the entries and the
-// manifests the page composes must name the same top-level cards. The strings of
-// an entry must exist in the resw of the assembly it is registered under.
 [Trait("Category", "unit")]
 public class DictationGeneralPageTests
 {
-    // The manifests TranscriptionPage composes in the sections that are always
-    // shown, in page order.
     private static IEnumerable<string> ShownCards()
     {
         var vm = new TranscriptionViewModel();
-        return vm.StreamingSwitch
+        return vm.CutSettings
+            .Concat(vm.StreamingSwitch)
             .Concat(vm.BehaviourSettings)
             .Concat(vm.RecordingLimitSettings)
-            .Concat(vm.SpeechEngineSettings)
+            .Concat(vm.EncoderPrecisionSettings)
             .Concat(vm.ModelsDirectorySettingsManifest)
+            .Concat(vm.ParakeetFolderSettings)
             .Concat(vm.UseGpuSettingsManifest)
+            .Concat(new TranscriptionTelemetryViewModel().Settings)
             .Select(d => d.LabelKey);
     }
 
-    // The Segmentation section: developer mode only, so never searched.
-    private static IEnumerable<string> SegmentationCards()
+    private static IEnumerable<string> SilenceGuardCards()
     {
         var vm = new TranscriptionViewModel();
-        return vm.SegmentationSettings.Concat(vm.SilenceGuardSettings).Select(d => d.LabelKey);
+        return vm.SilenceGuardSettings.Select(d => d.LabelKey);
     }
 
     [Fact]
@@ -42,16 +37,15 @@ public class DictationGeneralPageTests
     }
 
     [Fact]
-    public void TheSegmentationCardsAreInNoSearchList()
+    public void TheSilenceGuardCardsAreInNoSearchList()
     {
         string[] searched = SettingsSearch.Entries
             .Concat(SettingsSearch.LexiconEntries)
             .Select(e => e.LabelKey)
             .ToArray();
 
-        foreach (string card in SegmentationCards())
+        foreach (string card in SilenceGuardCards())
             Assert.DoesNotContain(card, searched);
-        Assert.DoesNotContain("TranscriptionCutCurveCard", searched);
         Assert.DoesNotContain("TranscriptionSilenceGuardsFold", searched);
     }
 
@@ -75,6 +69,27 @@ public class DictationGeneralPageTests
         string[] keywords = Entry("RecordingLimitCard").Keywords.ToArray();
         foreach (string word in new[] { "cut off", "stop", "length", "time", "minutes", "recording", "limit" })
             Assert.Contains(word, keywords);
+    }
+
+    [Fact]
+    public void TheSpeechModelFolderIsItsOwnFolderSettingWithItsFilesState()
+    {
+        var vm = new TranscriptionViewModel();
+        SettingDescriptor[] cards = vm.ParakeetFolderSettings.ToArray();
+        Dictionary<string, string> resw = ReadResw();
+
+        Assert.Equal(["TranscriptionParakeetFolderCard", "TranscriptionParakeetFilesCard"], cards.Select(c => c.LabelKey));
+        Assert.Equal(SettingKind.Path, cards[0].Kind);
+        Assert.True(((PathArgs)cards[0].Args!).ShowValue);
+        Assert.Equal(vm.ParakeetModelDirectory, cards[0].GetValue());
+        Assert.Equal(SettingKind.Editor, cards[1].Kind);
+        Assert.Null(cards[1].Default);
+        Assert.Equal("Speech model folder", resw["TranscriptionParakeetFolderCard.Header"]);
+        Assert.Equal("Where the speech model's files are. Leave empty to use the models folder.",
+            resw["TranscriptionParakeetFolderCard.Description"]);
+        Assert.Contains("parakeet", Entry("TranscriptionParakeetFolderCard").Keywords);
+        Assert.Contains("speech model", Entry("TranscriptionParakeetFolderCard").Keywords);
+        Assert.Contains("folder", Entry("TranscriptionParakeetFolderCard").Keywords);
     }
 
     [Fact]
@@ -106,9 +121,25 @@ public class DictationGeneralPageTests
         Assert.Equal("How you dictate, and how Deckle transcribes it.", resw["TranscriptionPageHeader.Description"]);
         Assert.Equal("While you speak", resw["TranscriptionPageWhileYouSpeakSection.Title"]);
         Assert.Equal("Segmentation", resw["TranscriptionPageSegmentationSection.Title"]);
-        Assert.Equal(
-            "Shown in developer mode only.",
-            resw["TranscriptionPageSegmentationSection.Caption"]);
+        Assert.False(resw.ContainsKey("TranscriptionPageSegmentationSection.Caption"));
+    }
+
+    [Fact]
+    public void TheRecordingsSectionIsOnTheGeneralPageAndNotOnDiagnostics()
+    {
+        Dictionary<string, string> resw = ReadResw();
+        string root = RepoRoot();
+        string page = File.ReadAllText(Path.Combine(root, "src", "Deckle.Transcription.Views", "TranscriptionPage.xaml"));
+        string diagnostics = File.ReadAllText(Path.Combine(root, "src", "Deckle.Diagnostics.Logging.Views", "DiagnosticsPage.xaml"));
+        string diagnosticsResw = File.ReadAllText(Path.Combine(root, "src", "Deckle.Diagnostics.Logging.Views", "Strings", "en-US", "Resources.resw"));
+
+        Assert.Equal("Recordings", resw["TranscriptionPageRecordingsSection.Title"]);
+        Assert.Contains("TranscriptionPageRecordingsSection", page);
+        Assert.True(page.LastIndexOf("TranscriptionPageModelEngineSection", StringComparison.Ordinal)
+            < page.IndexOf("TranscriptionPageRecordingsSection", StringComparison.Ordinal));
+        Assert.Contains("GeneralCorpusExpander", SettingsSearch.Entries.Select(e => e.LabelKey));
+        Assert.DoesNotContain("Corpus", diagnostics);
+        Assert.DoesNotContain("DiagnosticsPageCorpusSection", diagnosticsResw);
     }
 
     [Fact]

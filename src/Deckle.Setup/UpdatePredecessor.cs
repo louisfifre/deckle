@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Deckle.Diagnostics;
 
 namespace Deckle.Setup;
 
@@ -13,8 +14,6 @@ internal interface IUpdatePredecessorProcessSource
     IUpdatePredecessorProcess? Open(int processId);
 }
 
-// A PID is only a lookup key. The executable image proves that the opened
-// process is still the installed Deckle instance that initiated this update.
 internal static class UpdatePredecessor
 {
     private static readonly TimeSpan DefaultWait = TimeSpan.FromSeconds(30);
@@ -40,16 +39,11 @@ internal static class UpdatePredecessor
         }
         catch (TimeoutException)
         {
-            // The ordinary running-process gate remains authoritative after the
-            // bounded handoff wait; timeout never authorizes payload replacement.
             DeckleSetupSource.Log.PredecessorWaitTimedOut(id, (long)timeout.TotalMilliseconds);
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            // The handle could not be waited on, so the hand-off was not
-            // observed. Same stance as the timeout: the gate decides, and the
-            // update must not die on a wait that is only a courtesy.
-            DeckleSetupSource.Log.PredecessorWaitFailed(id, ex.GetType().Name, ex.HResult);
+            DeckleSetupSource.Log.PredecessorWaitFailed(id, ExceptionTypeName.Of(ex), ex.HResult);
         }
     }
 

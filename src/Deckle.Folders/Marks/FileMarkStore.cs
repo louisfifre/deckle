@@ -1,12 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Deckle.Core;
+using Deckle.Diagnostics;
 
 namespace Deckle.Folders;
 
-// The marks the boards draw (12.4): "Keep" (K) and "Delete" (X), and
-// a photo with neither is "unmarked". Two marks only: spec, Open question 3,
-// drawn A.
 public enum FileMark
 {
     None,
@@ -14,30 +12,8 @@ public enum FileMark
     Delete,
 }
 
-// The three counters above the gallery (12.4): "215 unmarked · 160 to
-// keep · 37 to delete".
 public readonly record struct MarkCounts(int Unmarked, int Keep, int Delete);
 
-// The marks of one folder's files, of any type, kept in the app's own store and never next to the
-// files: "Marking a file changes nothing on the disk" (spec, Behaviours). The
-// directory keeps the name "photo-marks" it was first given: renaming it would
-// lose the marks already given.
-//
-// Why not in XMP sidecars, as darktable reads them: once darktable has
-// imported a photo, its database wins over the sidecar (darktable manual,
-// "sidecar files"), so a mark written there after the hand-over would be
-// ignored, and writing next to the photos is what the spec rules out while
-// sorting. Writing the marks to XMP stays, at most, a later export.
-//
-// One small JSON file per folder, <module>\photo-marks\<key>.json, where the
-// key is a hash of the folder's path: a mark changes on every key press while
-// sorting, and rewriting one folder's few hundred entries stays cheap where a
-// single file for every folder would grow without end. The file also holds
-// the folder's path, so a reader can tell which folder it is for.
-//
-// Marks are keyed by file name inside the folder, case ignored as NTFS does.
-// A photo renamed or removed outside the app loses its mark; a mark whose file
-// is gone counts for nothing (Count reads the folder's current photos).
 public sealed class FileMarkStore
 {
     public const string DirectoryName = "photo-marks";
@@ -62,25 +38,16 @@ public sealed class FileMarkStore
 
     public string FilePath => _path;
 
-    // True when the file could not be read at load: it was set aside as
-    // <path>.bad and the folder opened unmarked. The view says so, since the
-    // counters would otherwise read 0 as if nothing had ever been marked.
     public bool LoadDamaged { get; private set; }
 
-    // True after a Save that failed, false after one that succeeded: the marks
-    // shown are then ahead of the file and are lost when the app closes.
     public bool SaveFailed { get; private set; }
 
     public event Action? Changed;
 
-    // Raised when SaveFailed changes, on the thread that saved (the mark
-    // queue's, a pool thread): a view marshals to its own thread.
     public event Action? SaveFailedChanged;
 
     public FileMark MarkOf(string fileName) => _marks.GetValueOrDefault(fileName, FileMark.None);
 
-    // One photo or a selection of several, saved at once: one write per
-    // gesture, however many photos it marks.
     public void Mark(string fileName, FileMark mark) => Mark([fileName], mark);
 
     public void Mark(IEnumerable<string> fileNames, FileMark mark)
@@ -107,8 +74,6 @@ public sealed class FileMarkStore
         return new MarkCounts(unmarked, keep, delete);
     }
 
-    // After the application: a recycled photo's mark goes with it, a renamed
-    // photo's mark follows its new name, both in one write.
     internal void Settle(IEnumerable<string> removed, IEnumerable<(string From, string To)> renamed)
     {
         bool changed = false;
@@ -145,7 +110,7 @@ public sealed class FileMarkStore
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            DeckleFoldersSource.Log.PhotoMarksLoadFailed(ex.GetType().Name);
+            DeckleFoldersSource.Log.PhotoMarksLoadFailed(ExceptionTypeName.Of(ex));
             LoadDamaged = true;
             _marks.Clear();
             try { File.Copy(_path, _path + ".bad", overwrite: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
@@ -169,7 +134,7 @@ public sealed class FileMarkStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeckleFoldersSource.Log.PhotoMarksSaveFailed(ex.GetType().Name);
+            DeckleFoldersSource.Log.PhotoMarksSaveFailed(ExceptionTypeName.Of(ex));
             SetSaveFailed(true);
         }
     }

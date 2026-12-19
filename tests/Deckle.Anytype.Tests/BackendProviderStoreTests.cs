@@ -261,8 +261,6 @@ public sealed class BackendProviderStoreTests
             Assert.Equal(BackendInstallation.LegacyBundleVersion, store.ActiveVersion());
             Assert.True(File.Exists(Path.Combine(
                 store.VersionDirectory(BackendInstallation.LegacyBundleVersion), "anytype.exe")));
-            // The legacy payload must not be filed under the pin, or the wizard
-            // would later treat an old binary as the pinned version.
             Assert.False(store.IsInstalled(BackendInstallation.CurrentBundle.Version));
             Assert.False(Directory.Exists(store.VersionDirectory(BackendInstallation.CurrentBundle.Version)));
         }

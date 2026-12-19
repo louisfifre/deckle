@@ -4,16 +4,6 @@ using Deckle.Anytype;
 
 namespace Deckle.Anytype.Mcp;
 
-// Builds the base MCP tools over the gesture classes. Each descriptor pairs a
-// JSON Schema (2020-12, additionalProperties:false) with a handler that reads and
-// type-checks the arguments before invoking the gesture.
-//
-// Validation discipline: a missing required argument or a wrong-typed one throws
-// ArgumentException naming the argument. The host turns any handler exception into
-// a tools/call result with isError:true, so the model self-corrects — these throws
-// ARE the error channel, not failures to avoid. Selector and not-found semantics
-// live in the gestures; the catalog only guards shape.
-
 public static class ToolCatalog
 {
     public static IReadOnlyList<ToolDescriptor> Build(
@@ -25,7 +15,7 @@ public static class ToolCatalog
         {
             new(
                 "open_report",
-                "Open a work report on a task: create a journal report linked to it, dated today, and answer report_id, then one line « task title · project ». Call it as soon as work on a task starts; a report always belongs to a task. Pass the report_id to log.",
+                "Open a work report on a task: create a journal report linked to it, dated today, and answer report_id, then one line « task title · subject ». Call it as soon as work on a task starts; a report always belongs to a task. Pass the report_id to log.",
                 Schema(
                     required: [Prop("task", "string", "Task id, as task_properties gives it; names are refused.")]),
                 async (args, ct) =>
@@ -65,11 +55,9 @@ public static class ToolCatalog
                         NumOpt(args, "corrected_hours"), ct),
                 ToolExecutionContract.AdditiveRequiresDeduplicationWithStableTarget),
 
-            // ── typed reads: one per need, named by what they return ──────────
-
             new(
                 "task_properties",
-                "A task's id, title with its done box, and properties: type, priority, due date, slot, project by name, « Orchestré par », Définition de fini, estimated and real time. No body. For an orchestration task (type Orchestrer) it also lists the tasks it orchestrates, with their done box and id, and how many are still open.",
+                "A task's id, title with its done box, and properties: type, priority, due date, slot, subject by name, « Orchestré par », Définition de fini, estimated and real time. No body. For an orchestration task (type Orchestrer) it also lists the tasks it orchestrates, with their done box and id, and how many are still open.",
                 Schema(required: [Prop("task", "string", "Task, name or id.")]),
                 async (args, ct) => await reads.TaskPropertiesAsync(Str(args, "task"), ct),
                 ToolExecutionContract.ReadOnly),
@@ -103,33 +91,33 @@ public static class ToolCatalog
                 ToolExecutionContract.ReadOnly),
 
             new(
-                "project_overview",
-                "A project's id, title, properties (état, priority, Définition de fini, due date), its tasks one per line with their done box, and its last three reports with their ids.",
+                "subject_overview",
+                "A Sujet's (type key project) id, title, properties (état, priority, Définition de fini, due date), its tasks one per line with their done box, and its last three reports with their ids.",
                 Schema(
-                    required: [Prop("project", "string", "Project, name or id.")]),
+                    required: [Prop("subject", "string", "Sujet (type key project), name or id.")]),
                 async (args, ct) =>
-                    await projects.OverviewAsync(Str(args, "project"), ct),
+                    await projects.OverviewAsync(Str(args, "subject"), ct),
                 ToolExecutionContract.ReadOnly),
 
             new(
                 "today_overview",
-                "What to do now, in one read: the tasks neither done nor archived whose due date is today or past (late ones first, with their date), each with its project, type, priority, estimate and Définition de fini; then the projects En cours, one line each. Read it when a session opens, or to see what runs elsewhere instead of searching.",
+                "What to do now, in one read: the tasks neither done nor archived whose due date is today or past (late ones first, with their date), each with its subject, type, priority, estimate and Définition de fini; then the Sujets En cours, one line each. Read it when a session opens, or to see what runs elsewhere instead of searching.",
                 Schema(),
                 async (args, ct) => await projects.TodayAsync(ct),
                 ToolExecutionContract.ReadOnly),
 
             new(
-                "epic_properties",
-                "An epic's id, title and properties: priority, Définition de fini, budget and charge. Its projects are listed by list_projects.",
-                Schema(required: [Prop("epic", "string", "Epic, name or id.")]),
-                async (args, ct) => await reads.EpicPropertiesAsync(Str(args, "epic"), ct),
+                "project_properties",
+                "A Projet's (type key epic) id, title and properties: priority, Définition de fini, budget and charge. Its Sujets are listed by list_subjects.",
+                Schema(required: [Prop("project", "string", "Projet (type key epic), name or id.")]),
+                async (args, ct) => await reads.EpicPropertiesAsync(Str(args, "project"), ct),
                 ToolExecutionContract.ReadOnly),
 
             new(
                 "report_journal",
                 "A session report's id, title (it carries the date), linked tasks by name, and its last journal entries (20 by default), with the count of earlier entries.",
                 Schema(
-                    required: [Prop("report", "string", "Report, id (from open_report or project_overview) or name.")],
+                    required: [Prop("report", "string", "Report, id (from open_report or subject_overview) or name.")],
                     optional: [Prop("last", "integer", "How many trailing entries to return. Default 20.", minimum: 1, maximum: 200)]),
                 async (args, ct) =>
                     await reads.ReportJournalAsync(Str(args, "report"), IntOpt(args, "last") ?? 20, ct),
@@ -161,16 +149,17 @@ public static class ToolCatalog
 
             new(
                 "create_task",
-                "Create a task under a project, born from its type's default template. A task is small, about an hour, so ask for its done_definition and time_estimated, and its due_date only when it is placed on a day; slot takes Cap when omitted. Subtasks go in checklist, what to know in notes; both fill the template's sections. Answers with the new task's id.",
+                "Create a task under a Sujet (type key project), born from its type's default template. A task is small, about an hour, so ask for its done_definition and time_estimated, and its due_date only when it is placed on a day; slot takes Cap when omitted. Subtasks go in checklist, what to know in notes; both fill the template's sections. Answers with the new task's id.",
                 Schema(
                     required:
                     [
-                        Prop("project", "string", "Parent project, name or id."),
                         Prop("name", "string", "Task title."),
                         Prop("type", "string", "Task type, key or display name. Keys: orchestration (a long-running task that orchestrates other tasks and carries the orchestrator's report; done when every task it orchestrates is ticked or archived), production (build, deliver), research (investigate), organizing (structure, tidy), exchange (discuss, decide with someone), management (manage, admin), monitoring (watch for a measured recurrence)."),
                     ],
                     optional:
                     [
+                        Prop("subject", "string", "Parent Sujet (type key project), name or id."),
+                        Prop("project", "string", "Former name of subject; use subject."),
                         Prop("priority", "integer", "Priority 0-5, 5 = highest.", minimum: 0, maximum: 5),
                         ArrayProp("checklist", "Subtask labels, one checklist item each."),
                         Prop("notes", "string", "Markdown for the notes section: what to know before working on the task."),
@@ -182,7 +171,7 @@ public static class ToolCatalog
                     ]),
                 async (args, ct) =>
                     await tasks.CreateAsync(
-                        Str(args, "project"), Str(args, "name"), Str(args, "type"),
+                        SubjectArg(args), Str(args, "name"), Str(args, "type"),
                         IntOpt(args, "priority"), StrArrayOpt(args, "checklist"), StrOpt(args, "notes"),
                         dueDate: StrOpt(args, "due_date"), timeEstimated: NumOpt(args, "time_estimated"),
                         doneDefinition: StrOpt(args, "done_definition"), slot: StrOpt(args, "slot"),
@@ -191,7 +180,7 @@ public static class ToolCatalog
 
             new(
                 "complete",
-                "Set a task's built-in done checkbox: omit done to mark it done, pass done:false to reopen it. This is the completion signal of a task. A project has no such box and is refused here: it is closed with archive. Nothing is archived and inline checklist items are untouched.",
+                "Set a task's built-in done checkbox: omit done to mark it done, pass done:false to reopen it. This is the completion signal of a task. A Sujet has no such box and is refused here: it is closed with archive. Nothing is archived and inline checklist items are untouched.",
                 Schema(
                     required: [Prop("object", "string", "Task, name or id.")],
                     optional: [Prop("done", "boolean", "Completion state; omit to mark done, pass false to reopen.")]),
@@ -201,7 +190,7 @@ public static class ToolCatalog
 
             new(
                 "archive",
-                "Set an object's Archivé checkbox: omit archived to archive it (take it out of the views), pass archived:false to bring it back. Works on any object that carries the checkbox. This is how a project is closed, finished or abandoned alike: it is refused while one of its tasks is neither done nor archived, and the refusal lists them. A finished task is ticked with complete, never archived; an abandoned one is archived.",
+                "Set an object's Archivé checkbox: omit archived to archive it (take it out of the views), pass archived:false to bring it back. Works on any object that carries the checkbox. This is how a Sujet is closed, finished or abandoned alike: it is refused while one of its tasks is neither done nor archived, and the refusal lists them. A finished task is ticked with complete, never archived; an abandoned one is archived.",
                 Schema(
                     required: [Prop("object", "string", "Object, name or id.")],
                     optional: [Prop("archived", "boolean", "Archive state; omit to archive, pass false to restore.")]),
@@ -211,7 +200,7 @@ public static class ToolCatalog
 
             new(
                 "link",
-                "Link an object to targets via the natural relation of each (source, target) pair: task -> project (projects), report -> task(s) (tasks: a report links the task(s) it concerns; its project is derived through them), project -> project (depends_on: the source depends on the target), project -> epic (the epic property and the epic's collection, written together; one epic at a time, the new one replaces the old), project, task or report -> person or company (contacts: who the work was done with), project, task, epic or idea -> document (documents), person -> company (the person's company; one, the new one replaces the old). Other targets are appended, never replaced.",
+                "Link an object to targets via the natural relation of each (source, target) pair: task -> project (projects), report -> task(s) (tasks: a report links the task(s) it concerns; its Sujet is derived through them), project -> project (depends_on: the source depends on the target), project -> epic (Sujet to Projet: the epic property and the Projet's collection, written together; one Projet at a time, the new one replaces the old), project, task or report -> person or company (contacts: who the work was done with), project, task, epic or idea -> document (documents), person -> company (the person's company; one, the new one replaces the old). Other targets are appended, never replaced.",
                 Schema(
                     required:
                     [
@@ -224,7 +213,7 @@ public static class ToolCatalog
 
             new(
                 "unlink",
-                "Remove links that link set, over the same (source, target) pairs: task -> project, report -> task(s), project -> project (depends_on), project -> epic (property and collection), project, task or report -> person or company, project, task, epic or idea -> document, person -> company. Only the named targets are removed; a target that is not linked changes nothing. Refused when it would leave a task without a project or a report without a task: link the right target first, then unlink the wrong one.",
+                "Remove links that link set, over the same (source, target) pairs: task -> project, report -> task(s), project -> project (depends_on), project -> epic (property and collection), project, task or report -> person or company, project, task, epic or idea -> document, person -> company. Only the named targets are removed; a target that is not linked changes nothing. Refused when it would leave a task without a Sujet or a report without a task: link the right target first, then unlink the wrong one.",
                 Schema(
                     required:
                     [
@@ -236,8 +225,8 @@ public static class ToolCatalog
                 ToolExecutionContract.OverwritingIdempotent),
 
             new(
-                "list_projects",
-                "List the projects that are not archived, grouped by état (Prêt, En cours, En pause, Dormant); filter to one état if given.",
+                "list_subjects",
+                "List the Sujets (type key project) that are not archived, grouped by état (Prêt, En cours, En pause, Dormant); filter to one état if given.",
                 Schema(
                     optional: [Prop("state", "string", "État to filter on, key or display name: ready (Prêt), doing (En cours), paused (En pause), dormant (Dormant). Omit for all.")]),
                 async (args, ct) =>
@@ -246,12 +235,12 @@ public static class ToolCatalog
 
             new(
                 "search",
-                "Find objects by words in their name and body: one line per hit, type · name, no id. Pass context:true to tell candidates apart: project and task hits add Définition de fini, every hit adds up to three body lines. Then read the chosen object with its typed read, which answers with its id.",
+                "Find objects by words in their name and body: one line per hit, type · name, no id. Pass context:true to tell candidates apart: Sujet and task hits add Définition de fini, every hit adds up to three body lines. Then read the chosen object with its typed read, which answers with its id.",
                 Schema(
                     required: [Prop("text", "string", "Free-text query.")],
                     optional:
                     [
-                        ArrayProp("types", "Type keys to restrict the search; omit for any type.",
+                        ArrayProp("types", "Type keys to restrict the search (epic = Projet, project = Sujet); omit for any type.",
                                   itemEnum: ["epic", "project", "task", "report", "idea", "document", "person", "company"]),
                         Prop("context", "boolean", "Add Définition de fini and up to three body lines per hit. Omit for identities only."),
                     ]),
@@ -277,29 +266,20 @@ public static class ToolCatalog
                 ToolExecutionContract.OverwritingIdempotent),
 
             new(
-                "create_epic",
-                "Create an epic, a durable grouping of projects (a large application, an activity). It sits at the top of the Epic / Project / Task model and carries no état.",
+                "create_subject",
+                "Create a Sujet (type key project), a durable subject of the work (« Anytype », « Sécurité »), never a module, a deliverable nor a stage: its name lasts as long as the subject. Its default template applies. Ask for its état, priority and a broad done_definition (the subject is finished when…). The Sujet is attached to its Projet by the epic property and the Projet's collection together. Answers with the new Sujet's id.",
                 Schema(
-                    required: [Prop("name", "string", "Epic title.")]),
-                async (args, ct) =>
-                    await projects.CreateEpicAsync(Str(args, "name"), ct),
-                ToolExecutionContract.AdditiveRequiresDeduplication),
-
-            new(
-                "create_project",
-                "Create a project, a durable subject of the work (« Anytype », « Sécurité »), never a module, a deliverable nor a stage: its name lasts as long as the subject. Its default template applies. Ask for its état, priority and a broad done_definition (the subject is finished when…). The project is attached to its epic by the epic property and the epic's collection together. Answers with the new project's id.",
-                Schema(
-                    required: [Prop("name", "string", "Project title.")],
+                    required: [Prop("name", "string", "Sujet title.")],
                     optional:
                     [
-                        Prop("epic", "string", "Epic to attach the project to, name or id. Existing projects can be attached later with link."),
+                        Prop("project", "string", "Projet (type key epic) to attach the Sujet to, name or id. Existing Sujets can be attached later with link."),
                         Prop("state", "string", "Starting état, key or display name: ready (Prêt), doing (En cours), paused (En pause), dormant (Dormant). Default Prêt."),
                         Prop("priority", "integer", "Priority 0-5, 5 = highest.", minimum: 0, maximum: 5),
                         Prop("done_definition", "string", "Broad: when the subject will be finished. It can move as the subject grows."),
                     ]),
                 async (args, ct) =>
                     await projects.CreateAsync(
-                        Str(args, "name"), StrOpt(args, "epic"), StrOpt(args, "state"),
+                        Str(args, "name"), StrOpt(args, "project"), StrOpt(args, "state"),
                         IntOpt(args, "priority"), StrOpt(args, "done_definition"), ct),
                 ToolExecutionContract.AdditiveRequiresDeduplication),
 
@@ -404,10 +384,60 @@ public static class ToolCatalog
                     await query.ReplaceSectionAsync(
                         Str(args, "object"), Str(args, "heading"), Str(args, "content"), ct),
                 ToolExecutionContract.OverwritingIdempotent),
+
+            new(
+                "project_overview",
+                "Former name of subject_overview, kept for sessions that still call it; call subject_overview. A Sujet's (type key project) id, title, properties (état, priority, Définition de fini, due date), its tasks one per line with their done box, and its last three reports with their ids.",
+                Schema(
+                    required: [Prop("project", "string", "Sujet (type key project), name or id.")]),
+                async (args, ct) =>
+                    await projects.OverviewAsync(Str(args, "project"), ct),
+                ToolExecutionContract.ReadOnly),
+
+            new(
+                "epic_properties",
+                "Former name of project_properties, kept for sessions that still call it; call project_properties. A Projet's (type key epic) id, title and properties: priority, Définition de fini, budget and charge. Its Sujets are listed by list_subjects.",
+                Schema(required: [Prop("epic", "string", "Projet (type key epic), name or id.")]),
+                async (args, ct) => await reads.EpicPropertiesAsync(Str(args, "epic"), ct),
+                ToolExecutionContract.ReadOnly),
+
+            new(
+                "list_projects",
+                "Former name of list_subjects, kept for sessions that still call it; call list_subjects. List the Sujets (type key project) that are not archived, grouped by état (Prêt, En cours, En pause, Dormant); filter to one état if given.",
+                Schema(
+                    optional: [Prop("state", "string", "État to filter on, key or display name: ready (Prêt), doing (En cours), paused (En pause), dormant (Dormant). Omit for all.")]),
+                async (args, ct) =>
+                    await projects.ListAsync(StrOpt(args, "state"), ct),
+                ToolExecutionContract.ReadOnly),
+
+            new(
+                "create_project",
+                "Former name of create_subject, kept for sessions that still call it; call create_subject. Create a Sujet (type key project), a durable subject of the work (« Anytype », « Sécurité »), never a module, a deliverable nor a stage: its name lasts as long as the subject. Its default template applies. Ask for its état, priority and a broad done_definition (the subject is finished when…). The Sujet is attached to its Projet by the epic property and the Projet's collection together. Answers with the new Sujet's id.",
+                Schema(
+                    required: [Prop("name", "string", "Sujet title.")],
+                    optional:
+                    [
+                        Prop("epic", "string", "Projet (type key epic) to attach the Sujet to, name or id. Existing Sujets can be attached later with link."),
+                        Prop("state", "string", "Starting état, key or display name: ready (Prêt), doing (En cours), paused (En pause), dormant (Dormant). Default Prêt."),
+                        Prop("priority", "integer", "Priority 0-5, 5 = highest.", minimum: 0, maximum: 5),
+                        Prop("done_definition", "string", "Broad: when the subject will be finished. It can move as the subject grows."),
+                    ]),
+                async (args, ct) =>
+                    await projects.CreateAsync(
+                        Str(args, "name"), StrOpt(args, "epic"), StrOpt(args, "state"),
+                        IntOpt(args, "priority"), StrOpt(args, "done_definition"), ct),
+                ToolExecutionContract.AdditiveRequiresDeduplication),
+
+            new(
+                "create_epic",
+                "Creates a Projet; it keeps this name until create_project changes meaning. Create a Projet (type key epic), a durable grouping of Sujets (a large application, an activity). It sits at the top of the Projet / Sujet / Task model and carries no état.",
+                Schema(
+                    required: [Prop("name", "string", "Projet title.")]),
+                async (args, ct) =>
+                    await projects.CreateEpicAsync(Str(args, "name"), ct),
+                ToolExecutionContract.AdditiveRequiresDeduplication),
         };
     }
-
-    // ── Schema construction ───────────────────────────────────────────────────
 
     static JsonObject Schema(IReadOnlyList<(string Name, JsonObject Schema)>? required = null,
                              IReadOnlyList<(string Name, JsonObject Schema)>? optional = null)
@@ -460,9 +490,6 @@ public static class ToolCatalog
         });
     }
 
-    // Hard enums are reserved for strictly-keyed vocabularies (type keys). The
-    // select vocabularies (état, task type) accept key OR display name, so
-    // they stay prose-enumerated — an enum would reject the display-name form.
     static JsonArray ToEnum(IReadOnlyList<string> values)
     {
         var array = new JsonArray();
@@ -473,7 +500,15 @@ public static class ToolCatalog
     static (string, JsonObject) ObjectProp(string name, string description) =>
         (name, new JsonObject { ["type"] = "object", ["description"] = description });
 
-    // ── Argument reading ──────────────────────────────────────────────────────
+    static string SubjectArg(JsonObject? args)
+    {
+        var subject = StrOpt(args, "subject");
+        var project = StrOpt(args, "project");
+        if (subject is not null && project is not null)
+            throw new ArgumentException("Pass subject only.", "subject");
+        return subject ?? project
+            ?? throw new ArgumentException("Missing required argument 'subject'.", "subject");
+    }
 
     static string Str(JsonObject? args, string name)
     {
@@ -495,7 +530,6 @@ public static class ToolCatalog
     {
         if (args is null || !args.TryGetPropertyValue(name, out var node) || node is null)
             return null;
-        // JsonValue.TryGetValue<int> rejects fractional numbers and non-numeric kinds.
         if (node is not JsonValue value || !value.TryGetValue<int>(out var i))
             throw new ArgumentException($"Argument '{name}' must be an integer.", name);
         return i;
@@ -552,7 +586,6 @@ public static class ToolCatalog
             throw new ArgumentException($"Missing required argument '{name}'.", name);
         if (node is not JsonObject obj)
             throw new ArgumentException($"Argument '{name}' must be an object.", name);
-        // Detach from the parent document so the gesture owns a free-standing node.
         return (JsonObject)obj.DeepClone();
     }
 

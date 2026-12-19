@@ -5,7 +5,6 @@ namespace Deckle.Browser.Tests;
 [Trait("Category", "unit")]
 public sealed class MediaReadingTests
 {
-    // What ExecuteScriptAsync returns for a script that returns JSON.stringify(...): the JSON text of a string.
     private static string AsScriptResult(string json) => System.Text.Json.JsonSerializer.Serialize(json);
 
     [Fact]

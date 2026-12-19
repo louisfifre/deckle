@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Deckle.Audio.Tests;
 
-// FloatToPcm16 is the render-side conversion every spoken clip passes through
-// before waveOut; the round-trip checks PcmToFloat agrees with it within 16-bit
-// quantization.
 public class PcmConversionTests
 {
     [Fact]
@@ -27,13 +24,13 @@ public class PcmConversionTests
 
         Assert.Equal(samples.Length, back.Length);
         for (int i = 0; i < samples.Length; i++)
-            Assert.Equal(samples[i], (double)back[i], 3); // 16-bit quantization tolerance
+            Assert.Equal(samples[i], (double)back[i], 3);
     }
 
     [Theory]
     [Trait("Category", "unit")]
-    [InlineData(2f, 1.0)]    // above full-scale clamps to +1
-    [InlineData(-2f, -1.0)]  // below full-scale clamps to -1
+    [InlineData(2f, 1.0)]
+    [InlineData(-2f, -1.0)]
     public void FloatToPcm16_ClampsOutOfRange(float input, double expectedApprox)
     {
         byte[] pcm = PcmConversion.FloatToPcm16(new[] { input });

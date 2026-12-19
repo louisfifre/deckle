@@ -1,5 +1,3 @@
-# Pure projection from semantic descriptors and terminal metrics to a frame plan.
-
 function New-TerminalFramePlan {
     param(
         [Parameter(Mandatory)][object]$View,
@@ -237,11 +235,6 @@ function ConvertTo-TerminalMenuLayoutSections {
         $rows = [System.Collections.Generic.List[object]]::new()
         $pendingTargets = [System.Collections.Generic.List[object]]::new()
         $trailingTargets = @(if ($section.PSObject.Properties['Trailing']) { $section.Trailing })
-        # Consecutive plain targets form one row; the renderer fills the
-        # grid's columns with them and wraps the rest, like Variants. Right
-        # under an Action Row, such a row opens with a blank line: its targets
-        # are Actions of their own, not more Variants of the row above, and
-        # the gap says so where a heading would be too much.
         $flushTargets = {
             if ($pendingTargets.Count -eq 0) { return }
             $rows.Add([pscustomobject]@{
@@ -269,8 +262,6 @@ function ConvertTo-TerminalMenuLayoutSections {
                 continue
             }
 
-            # A Section without declared trailing targets still seats a final
-            # Exit target at the right end of its last line.
             if ($trailingTargets.Count -eq 0 -and $item.PresentationRole -eq 'Exit' -and $itemIndex -eq ($section.Items.Count - 1)) {
                 $trailingTargets = @($item)
                 continue
@@ -279,15 +270,11 @@ function ConvertTo-TerminalMenuLayoutSections {
         }
         & $flushTargets
         if ($trailingTargets.Count -gt 0) {
-            # The trailing targets seat at the right end of the Section's last
-            # lines, the last of them on its very last line.
             if ($rows.Count -eq 0) {
                 $rows.Add([pscustomobject]@{ Kind = 'TargetRow'; Label = ''; Targets = @(); TrailingTargets = @(); Spaced = $false })
             }
             $rows[$rows.Count - 1].TrailingTargets = $trailingTargets
         }
-        # A nested menu draws no Section heading: its Sections only order the
-        # rows, which read as one list.
         $layoutSections.Add([pscustomobject]@{
             Label = if ($Nested) { '' } else { $section.Label }
             Rows = @($rows)
@@ -311,9 +298,6 @@ function Get-TerminalActionLabelWidth {
 function Get-TerminalMinimumColumnWidth {
     param([AllowEmptyCollection()][object[]]$LayoutSections = @())
 
-    # A Variant cell shrinks with the terminal down to this floor only; past
-    # it the grid drops a column and the row wraps, so a cell never squeezes
-    # its label into a few characters first.
     $longest = 0
     foreach ($section in $LayoutSections) {
         foreach ($row in $section.Rows) {
@@ -332,8 +316,6 @@ function Get-TerminalMenuGrid {
         [Parameter(Mandatory)][int]$Width
     )
 
-    # The Variant rows set the column count; plain targets fill those columns
-    # and wrap, so a long list of Actions never narrows the grid.
     $columnCount = 2
     $trailingWidth = 0
     foreach ($section in $LayoutSections) {
@@ -345,9 +327,6 @@ function Get-TerminalMenuGrid {
         }
     }
 
-    # Action Row labels sit two cells past the Section heading, which is drawn
-    # at column 1: the indentation Deckle's first menu gave them, kept so the
-    # eye tells a Section from the rows it holds.
     $left = 3
     $right = $Width - 2
     $labelWidth = Get-TerminalActionLabelWidth -LayoutSections $LayoutSections
@@ -388,12 +367,8 @@ function Add-TerminalMenuRow {
         $targets = @(if ($Row.Kind -eq 'ActionRow') { $Row.Variants } else { $Row.Targets })
         $trailing = @($Row.TrailingTargets)
         $columns = [Math]::Max(1, $Grid.ColumnCount)
-        # The trailing targets reserve nothing from the grid: only a cell that
-        # would run under one of them is shortened to stop before it.
         $exitX = if ($trailing.Count -gt 0) { $Grid.Right - $Grid.TrailingWidth } else { $Grid.Right + 1 }
 
-        # First the cells take their lines, counted from the row's first one;
-        # drawing waits until the row knows how many lines it spans.
         $cells = [System.Collections.Generic.List[object]]::new()
         $lineOffset = 0
         $lastLineStart = [Math]::Floor(($targets.Count - 1) / $columns) * $columns
@@ -401,8 +376,6 @@ function Add-TerminalMenuRow {
         for ($i = 0; $i -lt $targets.Count; $i++) {
             if ($i -gt 0) { $column++ }
             if ($i -gt 0 -and $column -eq $columns) {
-                # Cells beyond the last column wrap beneath the first cell,
-                # never beneath the label, without a blank line.
                 $lineOffset++
                 $column = 0
             }
@@ -411,8 +384,6 @@ function Add-TerminalMenuRow {
             if ($i -ge $lastLineStart -and ($x + $width) -gt ($exitX - $Grid.Gap)) {
                 $width = $exitX - $Grid.Gap - $x
                 if ($width -lt 8) {
-                    # Too little room beside the last trailing target: the
-                    # cell takes a new line instead, the row's last line.
                     $lineOffset++
                     $column = 0
                     $x = $Grid.TargetX
@@ -424,9 +395,6 @@ function Add-TerminalMenuRow {
         }
         $lineCount = $lineOffset + 1
 
-        # The trailing targets above the last one sit on the lines above it; a
-        # row too short for them takes the blank lines that open it, and adds
-        # the ones missing. A cell under one of them is shortened too.
         $above = [Math]::Max(0, $trailing.Count - $lineCount)
         $blank = 0
         for ($index = $Frame.Lines.Count - 1; $index -ge 0 -and $blank -lt $above; $index--) {
@@ -511,10 +479,6 @@ function Add-TerminalActionMenuBody {
 
     for ($sectionIndex = 0; $sectionIndex -lt $layoutSections.Count; $sectionIndex++) {
         $section = $layoutSections[$sectionIndex]
-        # A blank line parts Sections only where a heading opens or closes
-        # one. Rows with no heading between them, such as the Sections of a
-        # nested menu, all read as rows of one list: label column on the
-        # left, choices on the right, each on the next line.
         $hasHeading = -not [string]::IsNullOrEmpty($section.Label)
         $previousHasHeading = $sectionIndex -gt 0 -and -not [string]::IsNullOrEmpty($layoutSections[$sectionIndex - 1].Label)
         if ($sectionIndex -gt 0 -and ($hasHeading -or $previousHasHeading)) {
@@ -615,7 +579,6 @@ function Get-TerminalInteractionFrame {
         [ValidateSet('Supported', 'Unsupported', 'Unknown')][string]$ColorCapability = 'Supported',
         [ValidateRange(0, 2147483647)][int]$BodyOffset = 0,
         [ValidateRange(0, 2147483647)][int]$JournalOffset = 0,
-        # Lines drawn above the Header when the terminal affords them.
         [AllowEmptyCollection()][string[]]$Logo = @()
     )
 

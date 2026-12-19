@@ -3,12 +3,6 @@ using Xunit;
 
 namespace Deckle.Orchestration.Tests;
 
-// What a person gets from the rules of a listed app: they apply when the app
-// comes to the front, and they are given back when the app quits, when it is
-// disabled or removed, and when Deckle stops. The runtime is driven through
-// its constructor's seams (a fake foreground monitor, fake effects); the
-// registry is the real service on an isolated data root, and the processes
-// are real children, because the exit watch waits on a real process handle.
 [Collection(OrchestrationObservabilityCollection.Name)]
 [Trait("Category", "unit")]
 public sealed class RuntimeRulesTests : IDisposable
@@ -129,7 +123,6 @@ public sealed class RuntimeRulesTests : IDisposable
 
         runtime.Stop();
 
-        // Synchronous: Deckle must not exit with a rule still applied.
         Assert.Equal(2, effect.Restored);
         Assert.Empty(runtime.Sessions);
     }
@@ -160,12 +153,9 @@ public sealed class RuntimeRulesTests : IDisposable
 
         foreground.Raise(app, StartChild().Id);
 
-        // What the first effect changed is given back at once...
         Assert.Equal(["apply first", "restore first"], first.Journal);
-        // ...the app is still a running listed app...
         Assert.Single(runtime.Sessions);
 
-        // ...and Deckle's stop does not undo it a second time.
         runtime.Stop();
         Assert.Equal(["apply first", "restore first"], first.Journal);
     }
@@ -194,8 +184,6 @@ public sealed class RuntimeRulesTests : IDisposable
         return entry;
     }
 
-    // A name no real process carries, so the one-shot enumeration of running
-    // processes on each reconcile cannot match it by accident.
     private static string UniqueName(string name) => $"{name}-{Guid.NewGuid():N}";
 
     private OrchestrationRuntime Compose(FakeForeground foreground, IReadOnlyList<IRuleEffect> effects)
@@ -207,8 +195,6 @@ public sealed class RuntimeRulesTests : IDisposable
         return runtime;
     }
 
-    // A process that lives until the test kills it, with an id the exit watch
-    // can really wait on.
     private Process StartChild()
     {
         Process child = Process.Start(new ProcessStartInfo("ping.exe", "-n 300 127.0.0.1")

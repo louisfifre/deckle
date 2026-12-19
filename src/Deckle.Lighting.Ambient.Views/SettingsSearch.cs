@@ -4,27 +4,6 @@ using Deckle.Localization;
 
 namespace Deckle.Lighting.Ambient.Views;
 
-// ── SettingsSearch ────────────────────────────────────────────────────────────
-//
-// The ambient-lighting module's contribution to the shell's cross-page settings
-// search: one SettingSearchEntry per findable card on AmbientPage. The shell resolves
-// each entry's text from this module's PRI subtree at boot (Loc.GetFrom on the page's
-// OwningAssembly) and answers queries over the resolved set — no page is ever composed.
-//
-// Each entry's LabelKey resolves "<key>/Header" and "<key>/Description" from the module
-// .resw and is the string on the card's Tag, the handle a hit scrolls into view: the
-// composer stamps it on the cards it builds from AmbientViewModel.Settings.cs, and the
-// bespoke cards carry Tag="<key>" in AmbientPage.xaml.
-//
-// Children of a composed fold (the band shape and depth under "Colour per zone", the
-// level under "Minimum brightness") are not indexed — a hit must be bringable into
-// view, and they hide with their master — so the fold's keywords bridge to them. The
-// per-light rows (LightZonesCard) are built at run time, so the Lights card's own
-// entry reaches them.
-//
-// Maintenance contract: a card added to AmbientPage that a user should be able to find
-// gets one entry here (and, when bespoke, a matching Tag in the XAML). The transient
-// NotPaired InfoBar is deliberately absent — it is a state banner, not a setting.
 public static class SettingsSearch
 {
     public static IReadOnlyList<SettingSearchEntry> Entries { get; } =

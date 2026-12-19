@@ -8,13 +8,6 @@
     CornerRadius="{ThemeResource OverlayCornerRadius}"
     HorizontalContentAlignment="Stretch">
 
-    <!-- One card per project (board H1): the name with its "..." button, one
-         meta line, and a footer that holds the main action's button or stays
-         empty at the same height, so the cards of a row line up. No icon and
-         no path. The card is a surface, not a Button: it holds two buttons,
-         and a button inside a button is neither valid for the keyboard nor for
-         a screen reader. Its fill is the card brush; the hover is the control
-         fill File Explorer's and Settings' clickable cards use. -->
     <Grid x:Name="Root"
           MinHeight="{StaticResource ProjectsCardMinHeight}"
           Padding="{StaticResource ProjectsCardPadding}"

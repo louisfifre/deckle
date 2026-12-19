@@ -163,9 +163,13 @@
   <data name="RecordingVoiceLevelCard.Header" xml:space="preserve">
     <value>Voice level</value>
   </data>
+  <data name="RecordingVoiceLevelCard.Description" xml:space="preserve">
+    <value>Sound above this level counts as voice, for the HUD outline and the no-voice warning.</value>
+  </data>
 
   <!-- Voice meter, the instrument inside the voice-level card (VoiceLevelMeter,
-       x:Uid on the toggle, the slider, the readouts and the voice-level
+       x:Uid on the toggle, the playback command and its check box, the
+       slider, the readouts and the voice-level
        caption). The compact block shows no empty text: the track is its own
        empty state. -->
   <data name="RecordingVoiceMeterListenToggle.Content" xml:space="preserve">
@@ -174,10 +178,25 @@
   <data name="RecordingVoiceMeterListenToggle.AutomationProperties.Name" xml:space="preserve">
     <value>Listen to the microphone level</value>
   </data>
+  <data name="RecordingVoiceMeterPlayBackButton.Content" xml:space="preserve">
+    <value>Play back</value>
+  </data>
+  <data name="RecordingVoiceMeterPlayBackButton.AutomationProperties.Name" xml:space="preserve">
+    <value>Play back the last seconds the microphone heard</value>
+  </data>
+  <data name="RecordingVoiceMeterWithPreprocessing.Content" xml:space="preserve">
+    <value>With pre-processing</value>
+  </data>
   <!-- The slider under the meter writes the voice level: its accessible name
        is the setting's, with its unit. -->
   <data name="RecordingVoiceMeterLevelSlider.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Voice level, dBFS</value>
+  </data>
+  <data name="RecordingVoiceMeterRawBarCaption.Text" xml:space="preserve">
+    <value>Microphone</value>
+  </data>
+  <data name="RecordingVoiceMeterProcessedBarCaption.Text" xml:space="preserve">
+    <value>After pre-processing</value>
   </data>
   <data name="RecordingVoiceMeterVoiceCaption.Text" xml:space="preserve">
     <value>voice level</value>
@@ -248,19 +267,7 @@
     <value>Lifts a quiet microphone before transcription.</value>
   </data>
 
-  <!-- Microphone level check (x:Uid) -->
-  <data name="RecordingPageMicCheckCard.Header" xml:space="preserve">
-    <value>Microphone level check</value>
-  </data>
-  <data name="RecordingPageMicCheckButton.Content" xml:space="preserve">
-    <value>Measure</value>
-  </data>
-  <data name="RecordingPageMicCheckButton.AutomationProperties.Name" xml:space="preserve">
-    <value>Measure microphone level</value>
-  </data>
-  <data name="RecordingPageMicCheckListening.Title" xml:space="preserve">
-    <value>Listening. Speak now…</value>
-  </data>
+  <!-- The microphone test's verdict, under the voice meter (x:Uid) -->
   <data name="RecordingPageMicAdviceRecommended.Title" xml:space="preserve">
     <value>Your microphone is quiet: pre-processing is recommended.</value>
   </data>
@@ -284,54 +291,8 @@
     <value>{0} dBFS → {1} dBFS · loudest tenth {2} dB below your voice level</value>
   </data>
 
-  <!-- Listening test (bespoke cards + InfoBars) -->
-  <data name="RecordingPageListeningTestCard.Header" xml:space="preserve">
-    <value>Listening test</value>
-  </data>
-  <data name="RecordingPageListeningTestCard.Description" xml:space="preserve">
-    <value>Nothing is saved or transcribed.</value>
-  </data>
-  <data name="RecordingPageListeningRecordButton.Content" xml:space="preserve">
-    <value>Record</value>
-  </data>
-  <data name="RecordingPageListeningRecordButton.AutomationProperties.Name" xml:space="preserve">
-    <value>Record a listening test</value>
-  </data>
-  <data name="RecordingPageListeningRecording.Title" xml:space="preserve">
-    <value>Recording. Speak now…</value>
-  </data>
-  <data name="RecordingPageListeningPlaybackCard.Header" xml:space="preserve">
-    <value>Play back</value>
-  </data>
-  <data name="RecordingPageListeningPlaybackCard.Description" xml:space="preserve">
-    <value>Off plays the raw microphone, On the pre-processed signal, 25 % and 75 % a blend.</value>
-  </data>
-  <data name="RecordingPageListeningPlayOff.Content" xml:space="preserve">
-    <value>Off</value>
-  </data>
-  <data name="RecordingPageListeningPlayOff.AutomationProperties.Name" xml:space="preserve">
-    <value>Play back raw microphone</value>
-  </data>
-  <data name="RecordingPageListeningPlay25.Content" xml:space="preserve">
-    <value>25 %</value>
-  </data>
-  <data name="RecordingPageListeningPlay25.AutomationProperties.Name" xml:space="preserve">
-    <value>Play back 25 % pre-processed</value>
-  </data>
-  <data name="RecordingPageListeningPlay75.Content" xml:space="preserve">
-    <value>75 %</value>
-  </data>
-  <data name="RecordingPageListeningPlay75.AutomationProperties.Name" xml:space="preserve">
-    <value>Play back 75 % pre-processed</value>
-  </data>
-  <data name="RecordingPageListeningPlayOn.Content" xml:space="preserve">
-    <value>On</value>
-  </data>
-  <data name="RecordingPageListeningPlayOn.AutomationProperties.Name" xml:space="preserve">
-    <value>Play back fully pre-processed</value>
-  </data>
   <data name="RecordingPageListeningError.Title" xml:space="preserve">
-    <value>Couldn't record or play back. Check the microphone above and your output device, then try again.</value>
+    <value>Couldn't play back. Check your output device, then try again.</value>
   </data>
 
   <!-- Audio input device combo (Loc.Get / Loc.Format from code-behind) -->

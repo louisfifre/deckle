@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Movies.App.Tests;
 
-// An EventSource with a duplicate id cannot build its event table, so the
-// whole provider goes silent. This test reads the [Event] attributes the
-// runtime reads and names the clash.
 [Trait("Category", "regression")]
 public sealed class DeckleMoviesAppSourceEventIdTests
 {
@@ -27,8 +24,6 @@ public sealed class DeckleMoviesAppSourceEventIdTests
     }
 }
 
-// Every template of the app's provider follows the shape of its level, as
-// TemplateDoctrine states it.
 [Trait("Category", "observability")]
 public sealed class MessageTemplateDoctrineTests
 {

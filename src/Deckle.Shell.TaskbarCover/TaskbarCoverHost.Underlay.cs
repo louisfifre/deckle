@@ -1,3 +1,5 @@
+using Deckle.Diagnostics;
+using Deckle.Shell.Foreground;
 using Deckle.Vision;
 using static Deckle.Shell.TaskbarCover.TaskbarCoverNativeMethods;
 
@@ -5,87 +7,18 @@ namespace Deckle.Shell.TaskbarCover;
 
 public sealed partial class TaskbarCoverHost
 {
-    // ── Underlay — the colour behind a faded taskbar ──────────────────────
-    //
-    // One state, one motion. A band's strip is there while a maximized app
-    // is on its monitor, and gone otherwise. It dissolves in, out and from
-    // one colour to the next, always the same fade (TaskbarUnderlay,
-    // UnderlayMotion).
-    //
-    // Which app: the topmost maximized window on the monitor, on the virtual
-    // desktop shown (TaskbarUnderlay.FindMaximizedApp walks the z-order).
-    // That rule needs no case of its own for Alt+Tab, for a virtual-desktop
-    // switch or for a window opened over the app. Alt+Tab's switcher is not
-    // a maximized app, so nothing changes until a window is chosen. A switch
-    // of desktop cloaks the old desktop's windows. A normal window over the
-    // app leaves the app below (measured 2026-11-27). A window that covers
-    // the whole monitor (a video or a game fullscreen) is not an app beside
-    // the taskbar, and takes the strip away; so does the foreground's
-    // fullscreen verdict (the band's suppression), which also catches what
-    // the walk leaves out, such as an always-on-top game.
-    //
-    // A strip whose app goes to a desktop not shown stays there, for the
-    // switch that returns (TaskbarUnderlay).
-    //
-    // Task view takes the strip away: it reads as the desktop. It covers the
-    // screen from the moment it takes the foreground until Windows hides it,
-    // some 370 ms after the app chosen in it took the foreground back
-    // (measured 2026-11-27). Windows draws no strip during Task view's
-    // closing animation, then draws it as it is: a strip left whole under
-    // Task view showed whole at once. So the strip fades away under Task
-    // view and comes back only once its window is hidden, following the
-    // window rather than the foreground. While Task view shows, the look
-    // runs every UnderlaySoonMs, so that its going is seen within a frame
-    // (TaskbarUnderlay.FindTaskView).
-    //
-    // Which colour: the app's own edge, read from the frames the app draws
-    // (WindowEdgeReader), never from the screen. The screen shows whatever is
-    // over the edge, the wallpaper during Windows' maximize animation or a
-    // flyout sliding past, and reading it meant waiting and comparing. The
-    // app's frame is the app's colour at every frame. A strip that appears
-    // starts from the theme's base colour, then dissolves to the edge's as
-    // soon as the first frame is read: the strip never waits to appear.
-    // When the theme changes, the strip goes to the new base at once and
-    // follows the app as it repaints.
-    //
-    // When it looks: a top-level window that moves, is maximized, restored,
-    // minimized, cloaked or uncloaked (the location hook), at most once per
-    // UnderlaySoonMs; the foreground; the layout; sleep and lock.
-    //
-    // The strip dissolves when Deckle's animations are on (the preference the
-    // App passes, which follows Windows' « Animation effects » by default),
-    // and changes at once when they are off. Its fades step once per frame of
-    // the display, on a frame clock (WM_APP_UNDERLAY_FRAME).
-    //
-    // An app that shows Mica or Acrylic gets a blur tinted with its edge
-    // colour instead of the plain colour, while it shows it: the focus moves
-    // through the foreground trigger, and the strip turns plain with the app.
-
     private static readonly UIntPtr UnderlaySoonTimer = 2;
-    // One look per frame at 60 Hz at most, however many windows move.
     private const uint UnderlaySoonMs = 16;
 
     private bool _underlaySoonPending;
-    // Task view's window while it shows, zero otherwise.
     private IntPtr _taskView;
-    // The foreground event can be read before Windows has settled: Task view
-    // took the foreground some 60 ms after a staging window of the shell,
-    // and a look made in between missed it for its whole life (measured
-    // 2026-11-27). After each foreground change the look runs every
-    // UnderlaySoonMs until this tick.
     private const long UnderlaySettleMs = 250;
     private long _underlaySettleUntil;
     private bool _underlayFailureLogged;
-    // The frame clock's generation: a clock thread runs while its number is
-    // the current one, so stopping it is a bump and a new one never meets
-    // the old.
     private int _underlayFrameClock;
     private bool _underlayMotionRunning;
-    // Each edge reader started gets a number, so a colour posted by a reader
-    // since replaced is recognised and dropped.
     private int _edgeReaderGeneration;
 
-    // From the hooks: at most one look per UnderlaySoonMs.
     private void ScheduleUnderlayRefresh()
     {
         if (_underlaySoonPending) return;
@@ -101,7 +34,6 @@ public sealed partial class TaskbarCoverHost
         RefreshUnderlays("window_moved");
     }
 
-    // WM_APP_UNDERLAY_FRAME: the display showed a frame.
     private void OnUnderlayFrame()
     {
         long now = Environment.TickCount64;
@@ -118,7 +50,6 @@ public sealed partial class TaskbarCoverHost
         if (taskView || Environment.TickCount64 < _underlaySettleUntil) ScheduleUnderlayRefresh();
     }
 
-    // Runs the frame clock while a strip fades, and only then.
     private void KeepUnderlayMotion()
     {
         bool moving = _bands.Any(b => b.Underlay is { Animating: true });
@@ -134,9 +65,6 @@ public sealed partial class TaskbarCoverHost
         Interlocked.Increment(ref _underlayFrameClock);
     }
 
-    // Posts one frame message per frame the compositor shows, until the
-    // generation moves on. A DwmFlush refused (no composition) falls back
-    // to an 8 ms sleep, a frame at 120 Hz.
     private void StartFrameClock(IntPtr hwnd, int generation)
     {
         var clock = new Thread(() =>
@@ -158,7 +86,12 @@ public sealed partial class TaskbarCoverHost
     private void RefreshUnderlay(CoverBand band, string reason, bool taskView)
     {
         bool possible = _layoutKnown && !_systemSuspended && !band.AppSuppressed && !taskView;
-        IntPtr app = possible ? TaskbarUnderlay.FindMaximizedApp(band.Monitor, band.MonitorRect) : IntPtr.Zero;
+        var foreground = _foreground.Current;
+        var scan = possible
+            ? TaskbarUnderlay.FindMaximizedApp(band.Monitor, band.MonitorRect, foreground.Hwnd)
+            : new MaximizedScan(IntPtr.Zero, MaximizedAppScan.NotScanned);
+        IntPtr app = scan.App;
+        ReportUnderlayDecision(band, reason, taskView, foreground, scan);
         bool animate = (possible || taskView) && _animationsEnabled();
 
         if (app == IntPtr.Zero)
@@ -175,13 +108,29 @@ public sealed partial class TaskbarCoverHost
         bool visible = shown.Visible;
         if (app != band.EdgeReaderApp) StartEdgeReader(band, app);
 
-        // A strip that appears starts from the theme's base, and one that
-        // passes to another app keeps its colour: either way the first frame
-        // read takes it to the app's edge.
         uint color = visible ? shown.Color : TaskbarUnderlay.ThemeBase();
         bool blur = visible && shown.EdgeVaried && TaskbarUnderlay.ShowsBackdrop(app);
         UpdateUnderlay(band, shown, app, color, blur, animate, desktopsShown: true);
         if (!visible && shown.Visible) DeckleShellTaskbarCoverSource.Log.UnderlayShown(band.Index, reason);
+    }
+
+    private void ReportUnderlayDecision(CoverBand band, string reason, bool taskView, ForegroundState foreground, MaximizedScan scan)
+    {
+        IntPtr focus = foreground.Hwnd;
+        var log = DeckleShellTaskbarCoverSource.Log;
+        if (!log.IsUnderlayDetailEnabled()) return;
+        bool maximized = focus != IntPtr.Zero && IsZoomed(focus);
+        var key = new UnderlayDecisionKey(_layoutKnown, _systemSuspended, band.AppSuppressed, taskView,
+            focus, maximized, band.MonitorRect, scan.App, scan.Reject);
+        if (band.LoggedDecision == key) return;
+        band.LoggedDecision = key;
+        var bounds = UnderlayProbe.Bounds(focus);
+        var monitor = band.MonitorRect;
+        log.UnderlayDecision(band.Index, reason, _layoutKnown, _systemSuspended, band.AppSuppressed, taskView,
+            foreground.ProcessName, UnderlayProbe.ClassName(focus), maximized,
+            bounds.left, bounds.top, bounds.right, bounds.bottom,
+            monitor.left, monitor.top, monitor.right, monitor.bottom,
+            scan.App != IntPtr.Zero, UnderlayProbe.ProcessName(scan.App), scan.Reject);
     }
 
     private void UpdateUnderlay(CoverBand band, TaskbarUnderlay underlay, IntPtr app, uint color, bool blur, bool animate, bool desktopsShown)
@@ -203,12 +152,6 @@ public sealed partial class TaskbarCoverHost
         }
     }
 
-    // ── The app's edge ────────────────────────────────────────────────────
-
-    // Reads app's edge beside the band's taskbar. A colour is posted only
-    // when it differs from the last one this reader posted: the app sends a
-    // frame each time it draws anything, and most frames leave its edge as
-    // it was.
     private void StartEdgeReader(CoverBand band, IntPtr app)
     {
         StopEdgeReader(band);
@@ -222,6 +165,9 @@ public sealed partial class TaskbarCoverHost
             TaskbarEdge.Right => WindowEdgeReader.Side.Right,
             _                 => WindowEdgeReader.Side.Bottom,
         };
+        band.LoggedEdge = null;
+        if (DeckleShellTaskbarCoverSource.Log.IsUnderlayDetailEnabled())
+            DeckleShellTaskbarCoverSource.Log.UnderlayEdgeReaderStarted(band.Index, UnderlayProbe.ProcessName(app), side.ToString());
         IntPtr hwnd = _hwnd;
         IntPtr where = (IntPtr)((band.Index << 16) | generation);
         long last = -1;
@@ -238,10 +184,7 @@ public sealed partial class TaskbarCoverHost
         }
         catch (Exception ex)
         {
-            // The strip stays at the colour it shows: a window that refuses
-            // the capture is rare (one gone already), and the next look
-            // tries again with the next app.
-            DeckleShellTaskbarCoverSource.Log.UnderlayEdgeReadFailed(band.Index, ex.GetType().Name);
+            DeckleShellTaskbarCoverSource.Log.UnderlayEdgeReadFailed(band.Index, ExceptionTypeName.Of(ex));
         }
     }
 
@@ -252,7 +195,6 @@ public sealed partial class TaskbarCoverHost
         band.EdgeReaderApp = IntPtr.Zero;
     }
 
-    // WM_APP_UNDERLAY_EDGE: a reader saw the app's edge change colour.
     private void OnUnderlayEdge(IntPtr wParam, IntPtr lParam)
     {
         int index = (int)((long)lParam >> 16), generation = (int)((long)lParam & 0xFFFF);
@@ -263,19 +205,22 @@ public sealed partial class TaskbarCoverHost
         long packed = (long)wParam;
         uint color = (uint)(packed & 0xFFFFFF);
         underlay.EdgeVaried = (packed >> 24 & 1) != 0;
-        // The blur only where the app's edge really shows through: an app can
-        // ask for Mica and paint its own opaque colour over it (T3 Code asks
-        // for Mica, type 2, and draws black), and a blur beside a plain edge
-        // shows the wallpaper the app hides.
-        bool blur = underlay.EdgeVaried && TaskbarUnderlay.ShowsBackdrop(underlay.App);
+        bool backdrop = TaskbarUnderlay.ShowsBackdrop(underlay.App);
+        bool blur = underlay.EdgeVaried && backdrop;
         UpdateUnderlay(band, underlay, underlay.App, color, blur, _animationsEnabled(), desktopsShown: true);
         KeepUnderlayMotion();
+        ReportUnderlayEdge(band, underlay.App, color, underlay.EdgeVaried, backdrop, blur);
     }
 
-    // The light or dark theme changed: every strip goes to the new theme's
-    // base at once, and its reader starts again so that the app's first
-    // frame in the new theme is posted even if it matches a colour posted
-    // before.
+    private static void ReportUnderlayEdge(CoverBand band, IntPtr app, uint color, bool varied, bool backdrop, bool blur)
+    {
+        var look = new UnderlayEdgeLook(varied, blur);
+        if (band.LoggedEdge == look || !DeckleShellTaskbarCoverSource.Log.IsUnderlayDetailEnabled()) return;
+        band.LoggedEdge = look;
+        DeckleShellTaskbarCoverSource.Log.UnderlayEdgeOutcome(
+            band.Index, UnderlayProbe.ProcessName(app), UnderlayProbe.Hex(color), varied, backdrop, blur);
+    }
+
     private void OnThemeChanged()
     {
         uint color = TaskbarUnderlay.ThemeBase();
@@ -295,7 +240,6 @@ public sealed partial class TaskbarCoverHost
         band.Underlay = null;
     }
 
-    // WM_ERASEBKGND for a window of the class other than the anchor.
     private bool TryPaintUnderlay(IntPtr hwnd, IntPtr hdc)
     {
         foreach (var band in _bands)

@@ -5,14 +5,8 @@ using Microsoft.UI.Xaml.Navigation;
 
 namespace Deckle.Movies.Views;
 
-// The sheet of one film: everything its file declares, read-only. A value the
-// file wrote none for, and the format fills in, carries a tag that says so in
-// words and is read so by a screen reader: colour never tells it alone. The
-// page is given the FilmEntry as its navigation parameter and draws the
-// FilmSheet built from it.
 public sealed partial class FilmSheetPage : Page
 {
-    // The width of the label column of a Windows Settings specification card.
     private const double LabelWidth = 220;
 
     private FilmSheet? _sheet;
@@ -33,7 +27,6 @@ public sealed partial class FilmSheetPage : Page
 
     internal bool IsFailureShown => FailureBar.IsOpen;
 
-    // The rows as drawn, flattened for the window's review surface.
     internal IReadOnlyList<(string Section, string Label, string Value, bool FormatDefault)> ShownRows =>
         _sheet is null
             ? []
@@ -61,7 +54,6 @@ public sealed partial class FilmSheetPage : Page
         }
     }
 
-    // The margin of a Windows Settings section header.
     private static TextBlock Header(string title) => new()
     {
         Text = title,
@@ -103,7 +95,6 @@ public sealed partial class FilmSheetPage : Page
 
         if (row.Source == SheetValueSource.FormatDefault)
         {
-            // The value, then on the same line the tag that says the file wrote none.
             var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             line.Children.Add(value);
             line.Children.Add(FormatDefaultTag());

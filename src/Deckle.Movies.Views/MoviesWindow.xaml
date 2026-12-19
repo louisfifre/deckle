@@ -4,8 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="Deckle Movies">
 
-    <!-- Hidden: an element that carries accelerators gets a tooltip naming the
-         first one, opened when keyboard focus lands anywhere inside it. -->
     <Grid x:Name="RootGrid" KeyboardAcceleratorPlacementMode="Hidden">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -16,10 +14,6 @@
             <KeyboardAccelerator Key="Left" Modifiers="Menu" Invoked="OnBackAccelerator" />
         </Grid.KeyboardAccelerators>
 
-        <!-- The top row is the title bar itself: the pane button, the back
-             button, the icon, the title, then Windows' caption buttons. The
-             window asks for the tall caption buttons, which take the row's
-             full height. -->
         <TitleBar x:Name="AppTitleBar"
                   Grid.Row="0"
                   Title="Deckle Movies"
@@ -33,14 +27,6 @@
             </TitleBar.IconSource>
         </TitleBar>
 
-        <!-- The pane of the films and the added folders, reduced to icons in a
-             rail, opened beside the content by the title bar's first button.
-             Its display mode is set in code (NavigationPane,
-             specs/navigation-pane/deckle-navigation-pane.md); its own toggle
-             and back button are hidden because the title bar's do both. Its
-             content area brings the layer fill and the stroke the boards draw;
-             the three resources below make it a card, rounded on its four
-             corners and inset from the window's right and bottom edges. -->
         <NavigationView x:Name="Nav"
                         Grid.Row="1"
                         IsPaneToggleButtonVisible="False"
@@ -50,16 +36,12 @@
                         AlwaysShowHeader="False"
                         SelectionFollowsFocus="Disabled"
                         ItemInvoked="OnNavItemInvoked">
-            <!-- Written out in four parts: a keyed Thickness of "1" ends the
-                 app in XAML parsing here. -->
             <NavigationView.Resources>
                 <Thickness x:Key="NavigationViewContentMargin">0,0,8,8</Thickness>
                 <StaticResource x:Key="NavigationViewContentGridCornerRadius" ResourceKey="OverlayCornerRadius" />
                 <Thickness x:Key="NavigationViewContentGridBorderThickness">1,1,1,1</Thickness>
             </NavigationView.Resources>
 
-            <!-- All films first, then its separator, then the added folders,
-                 which the window puts after them (PaneLeadingItems). -->
             <NavigationView.MenuItems>
                 <NavigationViewItem x:Name="AllFilmsItem">
                     <NavigationViewItem.Icon>

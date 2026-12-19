@@ -1,4 +1,3 @@
-//! The C ABI exercised the way the managed side calls it, with local rules only.
 use deckle_adblock::*;
 
 fn engine(rules: &str) -> *mut adblock::Engine {
@@ -40,7 +39,6 @@ fn cosmetic_selectors_come_back() {
 #[test]
 fn a_scriptlet_rule_yields_an_injected_script() {
     let e = engine("browser.test##+js(tiny-marker, hello)\n");
-    // "(function(){ window.__marker = '{{1}}'; })();" in base64
     let body = "window.__marker = '{{1}}';";
     let b64 = base64(body.as_bytes());
     let json = format!(r#"[{{"name":"tiny-marker.js","aliases":[],"kind":"template","content":"{b64}"}}]"#);

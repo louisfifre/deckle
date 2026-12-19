@@ -1,12 +1,10 @@
 using System.Text.Json;
+using Deckle.Diagnostics;
 
 namespace Deckle.Movies;
 
-// Reads what a film's file declares, through the playback core. Never throws
-// for a bad file: every way a read can end is a FilmReading.
 public static class FilmReader
 {
-    // The missing core is one incident, not one per film.
     private static int _coreMissingLogged;
 
     public static FilmReading Read(string path)
@@ -19,7 +17,7 @@ public static class FilmReader
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {
             if (Interlocked.Exchange(ref _coreMissingLogged, 1) == 0)
-                DeckleMoviesSource.Log.PlaybackCoreMissing(ex.GetType().Name);
+                DeckleMoviesSource.Log.PlaybackCoreMissing(ExceptionTypeName.Of(ex));
             return Fail(FilmReadFailureKind.CoreMissing, "The playback core is not available.");
         }
 
@@ -35,7 +33,6 @@ public static class FilmReader
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
         {
-            // An answer the core should never give: the shape drifted between the two sides.
             return Fail(FilmReadFailureKind.CoreFailed, "The playback core answered in a form this app does not read.");
         }
     }
@@ -52,7 +49,6 @@ public static class FilmReader
         "not_matroska" => FilmReadFailureKind.NotMatroska,
         "malformed" => FilmReadFailureKind.Damaged,
         "tracks_not_found" => FilmReadFailureKind.NoTrackList,
-        // bad_path, panic and a kind this build does not know.
         _ => FilmReadFailureKind.CoreFailed,
     };
 
@@ -99,7 +95,6 @@ public static class FilmReader
         e.GetProperty("played_sampling_frequency").GetDouble(),
         UInt(e, "bit_depth"));
 
-    // A property that is JSON null reads as null, as one that is absent does.
     private static JsonElement? Object(JsonElement e, string name) =>
         e.TryGetProperty(name, out JsonElement v) && v.ValueKind == JsonValueKind.Object ? v : null;
 

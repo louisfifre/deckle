@@ -7,18 +7,11 @@ namespace Deckle.Vision;
 
 public sealed partial class ScreenCaptureService
 {
-    // DXGI only ever returns one of the two requested formats, so anything
-    // that is not FP16 is BGRA8.
     private static DirectXPixelFormat MapDxgiFormat(uint dxgiFormat)
         => dxgiFormat == ScreenCaptureInterop.DXGI_FORMAT_R16G16B16A16_FLOAT
             ? DirectXPixelFormat.R16G16B16A16Float
             : DirectXPixelFormat.B8G8R8A8UIntNormalized;
 
-    // Expected Windows unavailability retries without limit; unexpected
-    // failures stop after MaxUnexpectedRecreateAttempts and a dead device
-    // stops at once. A false return without cancellation has already
-    // reported its terminal milestone; abandonReason names it for the
-    // loop's exit line and the stopped milestone.
     private bool TryRecreateDuplication(
         CancellationToken ct, CaptureIncidents incidents, out string abandonReason)
     {
@@ -32,11 +25,7 @@ public sealed partial class ScreenCaptureService
             uint oldDxgiFormat;
             try
             {
-                // Re-detect HDR on every attempt: the interruption is often an
-                // HDR desktop toggle, which flips both the pixel format and
-                // the peak luminance. DetectHdrState needs its fresh DXGI
-                // factory: one created before the mode change reports a stale
-                // colour space.
+                // Detect HDR with a fresh DXGI factory: one created before a mode change reports a stale colour space.
                 var hdr = ScreenCaptureInterop.DetectHdrState(_hmon);
                 _isHdrSession  = hdr.IsHdr;
                 _peakLuminance = hdr.PeakLuminance;
@@ -52,10 +41,6 @@ public sealed partial class ScreenCaptureService
                     Height = (int)desc.ModeDesc.Height,
                 };
 
-                // A format flip or a resize invalidates the sampler's GPU
-                // textures. Without FormatChanged the sampler keeps reading
-                // the new surface with the old layout and an HDR↔SDR toggle
-                // freezes the output silently.
                 oldDxgiFormat = _activeDxgiFormat;
                 uint newDxgiFormat = desc.ModeDesc.Format;
                 formatChanged = newDxgiFormat != oldDxgiFormat;
@@ -116,14 +101,14 @@ public sealed partial class ScreenCaptureService
                 if (!fatalDevice && attempt == 2)
                 {
                     DeckleVisionSource.Log.DuplicationRecreateAttemptFailed(
-                        attempt, ex.HResult, ex.GetType().Name, ex.Message);
+                        attempt, ex.HResult, ExceptionTypeName.Of(ex), ex.Message);
                     incidents.RecreateOpened();
                 }
 
                 if (detailOpen)
                 {
                     DeckleVisionSource.Log.DuplicationRecreateAttemptFailedDetail(
-                        attempt, ex.GetType().Name, ex.Message);
+                        attempt, ExceptionTypeName.Of(ex), ex.Message);
                 }
 
                 if (fatalDevice || (!expected && attempt >= MaxUnexpectedRecreateAttempts))
@@ -136,7 +121,7 @@ public sealed partial class ScreenCaptureService
                     else
                     {
                         DeckleVisionSource.Log.DuplicationRecreateAbandoned(
-                            attempt, ex.HResult, ex.GetType().Name, ex.Message);
+                            attempt, ex.HResult, ExceptionTypeName.Of(ex), ex.Message);
                         abandonReason = CaptureStopReasons.RecreateAbandoned;
                     }
 
@@ -156,8 +141,6 @@ public sealed partial class ScreenCaptureService
                 try { Task.Delay(backoffMs, ct).Wait(ct); }
                 catch (OperationCanceledException)
                 {
-                    // age_ms is relative to the session: the recreate has no
-                    // anchor of its own.
                     long ageMs = _startTimestamp != 0
                         ? (Stopwatch.GetTimestamp() - _startTimestamp) * 1000 / Stopwatch.Frequency
                         : -1;
@@ -170,8 +153,6 @@ public sealed partial class ScreenCaptureService
 
             if (formatChanged)
             {
-                // A display mode change the user caused (HDR toggle): one
-                // milestone, its before/after behind the detail gate.
                 DeckleVisionSource.Log.CaptureFormatRenegotiated();
                 DeckleVisionSource.Log.CaptureFormatRenegotiatedDetail(
                     MapDxgiFormat(oldDxgiFormat).ToString(),
@@ -181,12 +162,6 @@ public sealed partial class ScreenCaptureService
                     _lastSize.Width, _lastSize.Height, attempt);
             }
 
-            // Raised outside the recreate try: a throwing handler used to
-            // land in the failure branch, release a healthy duplication and
-            // count as a failed attempt. Raised after the duplication is
-            // live and the format/size fields are committed, so the
-            // consumer's rebuild reads consistent ActiveFormat / ContentSize
-            // / PeakLuminance.
             if (formatChanged || sizeChanged)
             {
                 try
@@ -196,7 +171,7 @@ public sealed partial class ScreenCaptureService
                 catch (Exception ex)
                 {
                     DeckleVisionSource.Log.SubscriberThrew(
-                        "format_changed", ex.GetType().Name, ex.Message);
+                        "format_changed", ExceptionTypeName.Of(ex), ex.Message);
                 }
             }
             return true;

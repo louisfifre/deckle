@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The self-check's shoot must read as a shoot: photos the tool lists, with
-// the capture data the panel shows, and one scan that holds none.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "integration")]
 public sealed class SamplePhotosTests

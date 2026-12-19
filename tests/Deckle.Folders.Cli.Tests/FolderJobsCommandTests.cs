@@ -3,8 +3,6 @@ using System.Text.Json;
 
 namespace Deckle.Folders.Cli.Tests;
 
-// list, sizes, map and rename pattern: what the screen does of a folder, through
-// the handler, on a temporary data root.
 [Trait("Category", "integration")]
 public sealed class FolderJobsCommandTests
 {

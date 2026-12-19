@@ -3,34 +3,10 @@ using Deckle.Autocorrect;
 
 namespace Deckle.Autocorrect.Lab;
 
-// ── PairModelTrainer ────────────────────────────────────────────────────────
-//
-// Offline builder of the left-context pair model the disambiguator reads. It
-// walks a French corpus, finds the ambiguous slots — folded keys that map to
-// two or more legal surface forms (the a/à kind) — and counts, per previous
-// token, which variant the writer actually chose.
-//
-// A row is `folded<TAB>variant<TAB>prev<TAB>count`:
-//   folded  = AccentFolding.Fold key of an ambiguous slot.
-//   variant = one realized surface form (the bare folded form is first-class —
-//             that is how "a" stays a candidate against "à").
-//   prev    = lowercased previous token in the same sentence, "" at sentence
-//             start AND for the per-slot unigram total (always present), or
-//             "prevPrev prev" for a trigram row.
-//
-// The trainer must split words exactly like the live tracker: it tokenizes
-// with WordBoundaries.Tokenize, so the prev it learns is the prev the engine
-// will hand the disambiguator at runtime. Sentence splitting is deliberately
-// terse — no NLP — because the only thing it gates is whether two tokens are
-// close enough to count as a bigram.
 public static class PairModelTrainer
 {
-    // Sentence terminators: hard stops plus the ellipsis and the clause breaks
-    // (; :) that reset left context. Newlines are handled separately.
     private static readonly char[] SentenceBreaks = { '.', '!', '?', ';', ':', '…' };
 
-    // Trains against the gate's own lexicon and index, so "ambiguous" means what
-    // it means to the runtime engine.
     public static PairModel Train(
         TextReader corpus,
         FrequencyLexicon french,
@@ -39,7 +15,6 @@ public static class PairModelTrainer
     {
         var opts = options ?? new TrainerOptions();
 
-        // folded → variant → prev → count. The "" prev row is the unigram total.
         var model = new Dictionary<string, Dictionary<string, Dictionary<string, long>>>(StringComparer.Ordinal);
 
         long sentences = 0;
@@ -57,9 +32,6 @@ public static class PairModelTrainer
 
                 foreach (string raw in WordBoundaries.Tokenize(sentence))
                 {
-                    // A token participates only if it carries a letter — digit
-                    // and symbol tokens never reach the gate, but they still
-                    // shift the context chain (they are what prev would be).
                     if (!HasLetter(raw))
                     {
                         prevPrev = prev;
@@ -75,11 +47,8 @@ public static class PairModelTrainer
                     {
                         ambiguousOccurrences++;
                         string prevKey = prev ?? string.Empty;
-                        Bump(model, folded, token, prevKey);       // the bigram
-                        Bump(model, folded, token, string.Empty);  // the unigram total
-                        // The trigram row exists only for a real two-word context
-                        // (mid-sentence, both prevs present); at the start or the
-                        // second word the disambiguator backs off to the bigram.
+                        Bump(model, folded, token, prevKey);
+                        Bump(model, folded, token, string.Empty);
                         if (opts.MaxOrder >= 3 && prev is not null && prevPrev is not null)
                             Bump(model, folded, token, prevPrev + " " + prev);
                     }
@@ -108,11 +77,6 @@ public static class PairModelTrainer
         return model.Report;
     }
 
-    // A slot is ambiguous when the folded key resolves to 2+ legal surface
-    // forms: every accented variant the index holds, plus the bare folded form
-    // itself when French accepts it as a word (a, ou, …). We only count the
-    // occurrence when the realized token is one of those candidates — a typo
-    // that merely folds to an ambiguous key is not a data point.
     private static bool IsAmbiguousAndContains(
         string folded, string token, FrequencyLexicon french, AccentIndex index)
     {
@@ -142,10 +106,6 @@ public static class PairModelTrainer
         byPrev[prev] = byPrev.TryGetValue(prev, out long c) ? c + 1 : 1;
     }
 
-    // Prunes the context tail per order, so adding trigrams leaves the bigram
-    // model unchanged: bigram keys (a bare prev) and trigram keys ("prevPrev
-    // prev", carrying a space) are capped in separate buckets. The "" unigram
-    // row is never pruned; it is the fallback the disambiguator leans on.
     private static long Prune(
         Dictionary<string, Dictionary<string, Dictionary<string, long>>> model,
         TrainerOptions opts)
@@ -211,20 +171,11 @@ public static class PairModelTrainer
     }
 }
 
-// Tuning for the trainer's pruning. Defaults lean toward a compact model: the
-// long tail of one-off bigrams is noise the disambiguator's evidence gate would
-// reject anyway.
 public sealed record TrainerOptions
 {
-    // Context rows (bigram and trigram) seen fewer times are dropped; the ""
-    // unigram rows always stay.
     public int MinPairCount { get; init; } = 3;
 
-    // Distinct contexts kept per (folded, variant) slot, heaviest first, capped
-    // per order (bigram and trigram contexts in separate buckets).
     public int MaxPrevPerSlot { get; init; } = 64;
 
-    // The highest n-gram order to train: 2 = bigram only, 3 = also count the
-    // trigram context "prevPrev prev". Lower orders are always present for backoff.
     public int MaxOrder { get; init; } = 3;
 }

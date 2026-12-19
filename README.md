@@ -57,7 +57,7 @@ Smaller touches outside the module list: a **taskbar fade** that fades the taskb
 
 | First commit | Commits | Active days | Lines added | Lines touched | Current tracked lines |
 |---:|---:|---:|---:|---:|---:|
-| 2026-04-01 | 5,602 | 148 | 770,360 | 1,172,069 | 369,276 |
+| 2026-04-01 | 6,725 | 166 | 900,272 | 1,397,357 | 407,159 |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/pulse-label-peak-dark.svg">
@@ -68,21 +68,21 @@ Smaller touches outside the module list: a **taskbar fade** that fades the taskb
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/pulse-commits-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/media/pulse-commits-light.svg">
-  <img alt="Commits per day, smoothed over 7 days, over the last 26 weeks: 4,714 in total, the busiest stretch averaged 118.6 a day." src="docs/media/pulse-commits-light.svg" width="100%" height="40">
+  <img alt="Commits per day, smoothed over 7 days, over the last 26 weeks: 5,326 in total, the busiest stretch averaged 118.6 a day." src="docs/media/pulse-commits-light.svg" width="100%" height="40">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/pulse-label-start-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/media/pulse-label-start-light.svg">
-  <img alt="From 30 May 2026" src="docs/media/pulse-label-start-light.svg" width="97" height="16" align="left">
+  <img alt="From 21 Jun 2026" src="docs/media/pulse-label-start-light.svg" width="97" height="16" align="left">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/pulse-label-end-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/media/pulse-label-end-light.svg">
-  <img alt="To 27 Nov 2026" src="docs/media/pulse-label-end-light.svg" width="97" height="16" align="right">
+  <img alt="To 19 Dec 2026" src="docs/media/pulse-label-end-light.svg" width="97" height="16" align="right">
 </picture>
 <br clear="all">
 
-<sub>Generated from Git history on 2026-11-27. Counts include tracked text files only for the current line total.</sub>
+<sub>Generated from Git history on 2026-12-19. Counts include tracked text files only for the current line total.</sub>
 <!-- deckle-stats:end -->
 
 ## Privacy and network use
@@ -120,10 +120,6 @@ pwsh scripts/build-run.ps1 -Configuration Release -NoRun  # build only
 The scripts and their switches are documented in [scripts/README.md](scripts/README.md). How the dictation chain works, file by file, is in [docs/transcription-audio-chain.md](docs/transcription-audio-chain.md).
 
 The code is split into `src/Deckle.*` modules behind one `Deckle.App` host, with tests in `tests/` and documentation in `docs/`.
-
-## Contributing
-
-Bug reports, reasoned proposals, and focused contributions are welcome. Ideas for extending the French-first corrector to other languages are especially useful; see [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
 ## About
 

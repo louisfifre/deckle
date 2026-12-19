@@ -6,9 +6,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The cleaning of a fresh space against a fake backend that keeps state: what
-// the preview lists, what the apply removes, and what it says when the server
-// answers 200 to a removal it does not do (measured on 2026-12-02).
 [Trait("Category", "unit")]
 public sealed class SpaceCleanGesturesTests
 {
@@ -17,19 +14,16 @@ public sealed class SpaceCleanGesturesTests
     static readonly string WeeklyTemplate = "bafyrei" + new string('b', 52);
     static readonly string MyTemplate = "bafyrei" + new string('c', 52);
 
-    // A fresh space as the proof read it, plus what a plan or a person adds.
     sealed class FreshSpace : HttpMessageHandler
     {
         public HashSet<string> Types = ["page", "collection", "template", "note", "project", "task", "audio", "ticket"];
         public HashSet<string> Properties = ["creator", "description", "done", "camera", "aperture", "status", "tag", "due_date", "ticket_state"];
-        // id -> (name, for, shipped by the app)
         public Dictionary<string, (string Name, string For, bool Shipped)> Templates = new()
         {
             [ExampleTemplate] = ("Project example", "project", true),
             [WeeklyTemplate] = ("Weekly Plan", "page", true),
             [MyTemplate] = ("Ticket", "ticket", false),
         };
-        // Removals the server answers 200 to and does not do.
         public HashSet<string> KeptByServer = ["page", "collection", "template", "audio", "creator", "description", "done"];
         public List<string> Deletes = [];
 

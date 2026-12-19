@@ -7,45 +7,16 @@ using static Deckle.Hosting.SelfCheck.SelfCheckCapture;
 
 namespace Deckle.Browser.App;
 
-// The D1.3 probe of the quality rubric: coming back to a pinned site that is
-// still awake (U4), timed in the app.
-//
-// What the time is: from the press of the pinned tile (its UI Automation peer's
-// invoke, which raises the grid's ItemInvoked as a click does) to the first
-// frame the XAML framework renders with the pinned site shown. It is read on the
-// rendering clock (RenderedClock: CompositionTarget.Rendered, which fires on the UI
-// thread just after a frame is rendered); never by a poll. "Shown" is read from the visual
-// tree: the site's web view is Visible, loaded and laid out, and the tab's web
-// view is no longer Visible (BrowserWindow.ShownInTreeForReview).
-//
-// What it is not: the physical click before the invoke, and the display's
-// scan-out after the frame, are outside it (the rubric's D1 preamble says so).
-// The page's own paint inside the web view is the engine's, and is not read here.
-//
-// Set-up, not timed: a tab and one pinned site on local pages; the pinned tile
-// pressed once and waited on, so the site is loaded. The site is kept awake the
-// way the product keeps one awake: it plays sound (a looped tone, muted at the
-// web view so nothing reaches the speakers), since the product suspends a hidden
-// page unless it plays sound.
-// Thirty presses, each after the tab is shown again and 400 ms of quiet.
-//
-// One JSON line per press goes in pinned-return.jsonl, the summary in
-// measures.txt. A press on a site not awake is recorded with awake=false; the run
-// fails when no press is both awake and answered in time.
 internal static class PinnedReturnWalk
 {
     private const int Presses = 30;
 
-    // The tone's amplitude, of 32767: about -61 dBFS. Low so that a slip of the
-    // mute is still inaudible, yet above Chromium's silence threshold, so the
-    // page counts as playing audio and the product keeps it awake.
     private const int ToneAmplitude = 30;
 
     public static async Task RunAsync(BrowserWalkContext context, BrowserWindow browser)
     {
         (_, _, bool answered) = await PressesAsync(context, browser);
 
-        // The window as the last press leaves it: the pinned site shown.
         context.Report.Surfaces.Add(await InstrumentWork.CaptureWindowFrameAsync(
             context.Run, browser, "browser", "pinned-return", "The window with the pinned site shown", answered, 0));
 
@@ -53,10 +24,6 @@ internal static class PinnedReturnWalk
             throw new InvalidOperationException($"pinned-return: no press was both awake and answered ({Presses} presses)");
     }
 
-    // The set-up and the thirty presses, without the capture: the timed target
-    // (TimedWalk) runs the same presses as its first part, so D1.3 is read the
-    // one way whichever target made it. Returns the tab and the site, and whether
-    // one press was both awake and answered in time.
     public static async Task<(Guid Tab, Guid Site, bool Answered)> PressesAsync(BrowserWalkContext context, BrowserWindow browser)
     {
         string folder = context.OutputFolder;
@@ -75,13 +42,11 @@ internal static class PinnedReturnWalk
         if (!browser.ClickPinnedTileForReview(site)) throw new InvalidOperationException("the pinned tile offered no invoke");
         await browser.WaitAnswersForReviewAsync(site);
 
-        // Muted before the sound starts; the site is shown, so the script runs in it.
         if (!browser.SetMutedForReview(site, true)) throw new InvalidOperationException("the pinned site has no web view to mute");
         await browser.ExecuteScriptAsync("document.getElementById('a').play(); 0");
         bool plays = await Until(() => browser.MediaCardShownForReview, 4000);
         if (!plays)
         {
-            // A page may not start sound on its own: the start is made a gesture's.
             await browser.CallDevToolsForReviewAsync("Runtime.evaluate",
                 "{\"expression\":\"document.getElementById('a').play()\",\"userGesture\":true,\"awaitPromise\":true}");
             plays = await Until(() => browser.MediaCardShownForReview, 8000);
@@ -151,7 +116,6 @@ internal static class PinnedReturnWalk
         return true;
     }
 
-    // A tone in a WAV file: 16-bit mono, 2 seconds, generated here.
     private static byte[] Tone()
     {
         const int rate = 22050, seconds = 2;

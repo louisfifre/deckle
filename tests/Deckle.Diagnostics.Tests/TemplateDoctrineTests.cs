@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Deckle.Diagnostics.Tests;
 
-// The check every suite runs on its providers' templates. Its verdicts are
-// pinned here on literal templates, so a wrong verdict cannot hide behind a
-// suite's list of known breaches.
 [Trait("Category", "unit")]
 public sealed class TemplateDoctrineTests
 {
@@ -97,8 +94,6 @@ public sealed class TemplateDoctrineTests
         Assert.Contains("stale: FakeSource.Renamed", failure);
     }
 
-    // MicrophoneUnavailable(string, uint) wrote its code as text in v0.88.0:
-    // the call bound to WriteEvent(string, long).
     [Theory]
     [InlineData(nameof(BindingSource.Widened))]
     [InlineData(nameof(BindingSource.MixedIntAndLong))]
@@ -127,34 +122,71 @@ public sealed class TemplateDoctrineTests
         Assert.All(failures, f => Assert.StartsWith("binding: BindingSource.", f));
     }
 
-    // Only the [Event] attributes are read, so the methods need no EventSource.
+    [Fact]
+    public void EachVocabularyRuleNamesItsBreach()
+    {
+        IReadOnlyList<string> failures = TemplateDoctrine.Violations(
+            [typeof(VocabularySource)], new Dictionary<string, string>());
+
+        Assert.Equal(
+            ["dead id:", "excluded:", "id:", "keywords:", "label:", "level:", "level:"],
+            failures.Select(f => f[..(f.IndexOf(':') + 1)]).Order(StringComparer.Ordinal));
+    }
+
     private sealed class FakeSource
     {
-        [Event(1, Level = EventLevel.Informational, Message = "The work started")]
+        [Event(1, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "The work started")]
         public void Shaped(string work_id) { }
 
-        [Event(2, Level = EventLevel.Informational, Message = "The work started | work_id={0}")]
+        [Event(2, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "The work started | work_id={0}")]
         public void Unshaped(string work_id) { }
     }
 
     private sealed class BindingSource
     {
-        [Event(1, Level = EventLevel.Informational, Message = "A")]
+        [Event(1, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "A")]
         public void Widened(string phase, uint code) { }
 
-        [Event(2, Level = EventLevel.Informational, Message = "B")]
+        [Event(2, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "B")]
         public void MixedIntAndLong(int count, long duration_ms) { }
 
-        [Event(3, Level = EventLevel.Informational, Message = "C")]
+        [Event(3, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "C")]
         public void Exact(string phase, int count) { }
 
-        [Event(4, Level = EventLevel.Informational, Message = "D")]
+        [Event(4, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "D")]
         public void Empty() { }
 
-        [Event(5, Level = EventLevel.Informational, Message = "E")]
+        [Event(5, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "E")]
         public void ThroughTheParamsOverload(string phase, uint code, string name) { }
 
-        [Event(6, Level = EventLevel.Informational, Message = "F")]
+        [Event(6, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "F")]
         public void ABoolAlone(bool on) { }
+    }
+
+    private sealed class VocabularySource
+    {
+        public const int EvtShared = 1;
+        public const int EvtRetired = 9;
+
+        [Event(EvtShared, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "A")]
+        public void First() { }
+
+        [Event(EvtShared, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "B")]
+        public void Second() { }
+
+        [Event(2, Level = EventLevel.Informational, Message = "C")]
+        public void NoKeyword() { }
+
+        [Event(3, Level = EventLevel.Verbose, Keywords = (EventKeywords)1, Tags = ObservationTags.Milestone, Message = "phase={0}")]
+        public void VerboseMilestone(string phase) { }
+
+        [Event(4, Level = EventLevel.Informational, Keywords = (EventKeywords)1, Message = "D")]
+        public void StepDetail() { }
+
+        [Event(5, Level = EventLevel.Verbose, Keywords = (EventKeywords)1, Message = "api_token={0}")]
+        public void Secret(string api_token) { }
+
+        [Event(6, Level = EventLevel.Verbose, Keywords = (EventKeywords)1, Message = "ms={0}")]
+        public void Mislabelled(long duration_ms) { }
     }
 }

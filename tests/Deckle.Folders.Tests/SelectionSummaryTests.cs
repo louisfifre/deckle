@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// Several items selected read in the panel as File Explorer's details pane
-// reads them: how many, of which kinds, and the size of the files alone.
 [Trait("Category", "unit")]
 public sealed class SelectionSummaryTests
 {

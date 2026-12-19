@@ -3,16 +3,12 @@ using System.Text.Json.Nodes;
 
 namespace Deckle.Anytype;
 
-// The few v2 calls the space plan makes, in one place: a read, a paged list, a
-// write. Everything goes through the client's one gate, so the stream stays a
-// single in-flight request (the desktop gateway does not stand many at once).
 internal sealed class PlanApi(AnytypeV2Client client, string spaceId)
 {
     private const int PageLimit = 100;
 
     public string SpaceId => spaceId;
 
-    // The path of one object: the id is checked and escaped, never pasted.
     public static string ObjectPath(string id) => $"objects/{AnytypeObjectId.Segment(id, nameof(id))}";
 
     public async Task<JsonObject?> TryGetAsync(string path, CancellationToken ct)
@@ -56,7 +52,6 @@ internal sealed class PlanApi(AnytypeV2Client client, string spaceId)
         return rows;
     }
 
-    // A write. The idempotency key makes a resend after a 5xx safe.
     public async Task<JsonObject> SendAsync(HttpMethod method, string path, JsonNode? body, CancellationToken ct) =>
         (await client.SendAsync(
             new AnytypeV2Request(method, path, body, IdempotencyKey: Guid.NewGuid().ToString("N"), SpaceId: spaceId), ct)

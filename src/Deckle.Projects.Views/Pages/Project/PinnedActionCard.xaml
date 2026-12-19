@@ -5,11 +5,6 @@
     xmlns:local="using:Deckle.Projects.Views"
     HorizontalContentAlignment="Stretch">
 
-    <!-- One pinned action (boards P1, P3): the menu's label, the script's file
-         name with its variant, and a footer with the state line and the button.
-         The card is a surface and only its button acts: the action starts from
-         "Run", never from a click on the card, so a stray click cannot start a
-         build. Same card brushes and corner as Home's cards. -->
     <Grid x:Name="Root"
           MinHeight="{StaticResource ProjectsCardMinHeight}"
           Padding="{StaticResource ProjectsCardPadding}"

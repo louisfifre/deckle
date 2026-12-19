@@ -3,8 +3,6 @@ using Deckle.FolderMap;
 
 namespace Deckle.Folders;
 
-// A section of the gallery: what FolderArrangement says of it (its kind, its
-// family or its mark, for the header) and the photos in it.
 public sealed record PhotoSection(FolderSection Section, IReadOnlyList<PhotoFile> Photos);
 
 public sealed record PhotoArranged(
@@ -14,9 +12,6 @@ public sealed record PhotoArranged(
     public IEnumerable<PhotoFile> Photos => Sections.SelectMany(s => s.Photos);
 }
 
-// The gallery's sort, filters and grouping are the file tool's: the photos go
-// through FolderArrangement as entries, so the two tools order, hide and group
-// alike, and the photos are found again by their path.
 public static class PhotoArrangement
 {
     public static PhotoArranged Arrange(

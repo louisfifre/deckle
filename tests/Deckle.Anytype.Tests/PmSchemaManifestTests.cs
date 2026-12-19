@@ -5,19 +5,11 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The v6 manifest of the project-management space must load through the real
-// schema-admin parser, and DevSpace, the keys the gestures send, must say exactly
-// what the manifest says: the same types, the same properties in the same order,
-// the same formats, labels and select options. The space is built from the
-// manifest and used through DevSpace, so any drift between the two is a tool that
-// breaks on the day the space is recreated.
 [Trait("Category", "unit")]
 public sealed class PmSchemaManifestTests
 {
     const string ResourceName = "Deckle.Anytype.Schema.pm-schema-manifest.json";
 
-    // The v5 keys of the space of 2026-11-04 and the v6 key each one became. It
-    // documents the rename; the test below holds the new side to the manifest.
     static readonly Dictionary<string, string> KeyRename = new()
     {
         ["etat"] = "status",
@@ -114,8 +106,6 @@ public sealed class PmSchemaManifestTests
                 Assert.True(spec.Name == def.Label, $"{type.Key}.{def.Key}: label « {def.Label} », manifest « {spec.Name} ».");
                 Assert.True(spec.Format == def.Format, $"{type.Key}.{def.Key}: format {def.Format}, manifest {spec.Format}.");
 
-                // A select carries its options in DevSpace and in the manifest,
-                // key, name and order alike.
                 IReadOnlyList<(string Key, string Name)> declared =
                     spec.Tags.Select(t => (t.Key ?? t.MatchKey, t.Name)).ToList();
                 IReadOnlyList<(string Key, string Name)> frozen =
@@ -126,9 +116,6 @@ public sealed class PmSchemaManifestTests
             }
     }
 
-    // The server refuses a second option with a key an earlier one holds, even
-    // under another property: « tag key "research" already exists », measured
-    // on a real space (2026-11-09). One option key therefore names one option.
     [Fact]
     public void NoOptionKeyIsDeclaredTwiceAcrossTheManifest()
     {
@@ -148,7 +135,6 @@ public sealed class PmSchemaManifestTests
         SchemaManifest manifest = Load();
         HashSet<string> declared = manifest.Properties.Select(p => p.Key).ToHashSet();
 
-        // « tag » is Anytype's own transversal property, outside the manifest.
         HashSet<string> named = ConstantValues(typeof(DevSpace.Props)).Where(k => k != DevSpace.Props.Tag).ToHashSet();
 
         Assert.Equal(declared.Order(StringComparer.Ordinal), named.Order(StringComparer.Ordinal));

@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Mail.App.Tests;
 
-// What keeps Deckle Mail apart from the published Deckle: its identity decides
-// the data root, the log folder and the resident mutex, and its composition
-// carries Mail alone.
 [Trait("Category", "unit")]
 public sealed class MailAppIdentityTests
 {
@@ -47,7 +44,6 @@ public sealed class MailAppIdentityTests
         Assert.Empty(host.Descriptors);
     }
 
-    // The host builds no window until one is asked for, so none of these runs.
     private sealed class NoWindowServices : IContributionHostServices
     {
         public Window CreateOrLog(string name, Func<Window> create) => throw new NotSupportedException();

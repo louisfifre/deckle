@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Deckle.Llm.Rewrite.Tests;
 
-// Who uses a profile, as the Rewriting page states it on the profile's card,
-// and which provider paragraph correction also uses.
 [Trait("Category", "unit")]
 public sealed class ProfileUsersTests
 {
@@ -87,8 +85,6 @@ public sealed class ProfileUsersTests
 
         Assert.Empty(ProfileUsers.Of(profile, settings));
     }
-
-    // ── The provider paragraph correction also uses ─────────────────────
 
     [Fact]
     public void TheOllamaProviderIsUsedByParagraphCorrectionWhileItIsOn()

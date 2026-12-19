@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Deckle.Catalog;
+using Deckle.Diagnostics;
 using Deckle.Lighting;
 using Deckle.Shell;
 using Microsoft.UI.Xaml;
@@ -15,25 +16,14 @@ namespace Deckle.Lighting.Ambient.Views;
 
 public sealed partial class AmbientPage
 {
-    // Hue pairing local state. The countdown CTS is owned by this page
-    // so the Unloaded handler can cancel an in-flight pair if the user
-    // navigates away. _hueIsPairing guards double-clicks on the Pair
-    // button. _hueGroupComboSuppress prevents the SelectionChanged
-    // handler from firing while ListGroupsAsync is repopulating the
-    // combo's Items collection.
     private CancellationTokenSource? _huePairCts;
     private bool _hueIsPairing;
     private HueBridge? _hueDiscoveredBridge;
     private IReadOnlyList<HueGroup> _hueGroups = [];
     private bool _hueGroupComboSuppress;
 
-    // ── Hue pairing handlers ────────────────────────────────────────
-
     private void OnHueBridgeChanged()
     {
-        // BridgeChanged can fire from any thread (Pair runs on a worker
-        // task, Forget is direct from UI thread). Marshal to the UI
-        // thread because the sync touches XAML elements.
         if (DispatcherQueue.HasThreadAccess) SyncHueBridgeUi();
         else                                 DispatcherQueue.TryEnqueueObserved(
             operation: "ui-update", caller: "ambient-page-hue",
@@ -41,11 +31,6 @@ public sealed partial class AmbientPage
             rejectSource: "AMBIENT", rejectWhat: "hue bridge sync");
     }
 
-    // Project HuePairingService state into the Hue expander visuals.
-    // Idempotent : called on Loaded and on every BridgeChanged. The pair
-    // status text is owned by the individual handlers — this method only
-    // touches the steady-state "Paired" / "Not paired" label so it doesn't
-    // stomp transient UI mid-pair.
     private void SyncHueBridgeUi()
     {
         var paired = HuePairingService.Instance.PairedBridge;
@@ -57,8 +42,6 @@ public sealed partial class AmbientPage
             HueBridgeStatusText.Text  = Loc.Get("AmbientHue_Status_NotPaired");
             HuePairLabel.Text         = Loc.Get("AmbientHue_PairLabel_Pair");
 
-            // Nothing to load or forget until a bridge is paired: the cards
-            // are out of the way rather than greyed.
             HueGroupCard.Visibility  = Visibility.Collapsed;
             HueForgetCard.Visibility = Visibility.Collapsed;
 
@@ -81,9 +64,6 @@ public sealed partial class AmbientPage
     private static Brush GetThemeBrush(string resourceKey)
         => (Brush)Application.Current.Resources[resourceKey];
 
-    // Set the transient pair status caption — auto-collapse the
-    // surrounding TextBlock when empty so the row disappears entirely
-    // (vs leaving a hollow caption slot below the address card).
     private void SetHuePairStatus(string text)
     {
         HuePairStatusText.Text = text;
@@ -114,7 +94,6 @@ public sealed partial class AmbientPage
             {
                 _hueDiscoveredBridge = bridges[0];
                 HueBridgeIpTextBox.Text = _hueDiscoveredBridge.InternalIpAddress;
-                // The filled address is the confirmation.
                 if (useCloud)
                     HueCloudDiscoverButton.Visibility = Visibility.Collapsed;
             }
@@ -131,12 +110,12 @@ public sealed partial class AmbientPage
         {
             if (useCloud)
             {
-                DeckleLightingSource.Log.DiscoveryFailed(ex.GetType().Name, ex.Message);
+                DeckleLightingSource.Log.DiscoveryFailed(ExceptionTypeName.Of(ex), ex.Message);
             }
             else
             {
                 DeckleLightingSource.Log.LocalDiscoveryFailed(
-                    ex.GetType().Name,
+                    ExceptionTypeName.Of(ex),
                     ex.Message,
                     (ex as System.ComponentModel.Win32Exception)?.NativeErrorCode ?? 0);
             }
@@ -159,12 +138,6 @@ public sealed partial class AmbientPage
             return;
         }
 
-        // Re-pairing over a LIVE pairing is destructive: PairAsync overwrites the
-        // persisted ip/id/username, dropping the bridge we currently hold. So gate
-        // it behind the shared destructive-confirm — but ONLY when a bridge is
-        // already paired. The very first pairing has nothing to lose and stays
-        // friction-free. Wording lives under AmbientHue_RepairDialog_* (mirrored in
-        // Deckle.App); the service owns the Cancel verb.
         if (HuePairingService.Instance.IsPaired)
         {
             bool confirmed = await ConfirmationService.RequestAsync(
@@ -177,7 +150,7 @@ public sealed partial class AmbientPage
             if (!confirmed) return;
         }
 
-        try { _huePairCts?.Cancel(); } catch { /* best effort */ }
+        try { _huePairCts?.Cancel(); } catch { }
         _huePairCts?.Dispose();
         _huePairCts = new CancellationTokenSource();
         _hueIsPairing = true;
@@ -195,9 +168,6 @@ public sealed partial class AmbientPage
             await HuePairingService.Instance
                 .PairAsync(target, ct: _huePairCts.Token)
                 .ConfigureAwait(true);
-            // SyncHueBridgeUi fires via BridgeChanged event and flips
-            // the dot to success + label to Re-pair. The areas load at once,
-            // as Load areas would: the status row clears with it.
             await ListHueGroupsAsync().ConfigureAwait(true);
         }
         catch (OperationCanceledException)
@@ -211,7 +181,7 @@ public sealed partial class AmbientPage
         catch (Exception ex)
         {
             SetHuePairStatus(Loc.Format("AmbientHue_PairStatus_Failed_Format", ex.Message));
-            DeckleAmbientSource.Log.AmbientPagePairFailed(ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.AmbientPagePairFailed(ExceptionTypeName.Of(ex), ex.Message);
         }
         finally
         {
@@ -223,7 +193,6 @@ public sealed partial class AmbientPage
     private async void OnHueListGroupsClick(object sender, RoutedEventArgs e)
         => await ListHueGroupsAsync().ConfigureAwait(true);
 
-    // Load areas: the button's routine, also run once a pairing succeeds.
     private async Task ListHueGroupsAsync()
     {
         if (!HuePairingService.Instance.IsPaired) return;
@@ -236,12 +205,12 @@ public sealed partial class AmbientPage
         }
         catch (HueBridgeUnreachableException ex)
         {
-            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ExceptionTypeName.Of(ex), ex.Message);
             await RelocateHueBridgeAsync(ex).ConfigureAwait(true);
         }
         catch (Exception ex)
         {
-            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ExceptionTypeName.Of(ex), ex.Message);
             SetHuePairStatus(Loc.Get("AmbientHue_ListGroups_Failed"));
         }
         finally
@@ -250,13 +219,6 @@ public sealed partial class AmbientPage
         }
     }
 
-    // The listing went unanswered, most often because the bridge took a new
-    // address after a move or a router change. The search starts at once
-    // rather than waiting for a click: it stays on the local network, takes
-    // a few seconds, and needs no link-button press, since the stored
-    // credentials are tried against what discovery finds. Only when that
-    // search finds nothing does the page hand the person the manual path,
-    // Find bridge then pairing again.
     private async Task RelocateHueBridgeAsync(HueBridgeUnreachableException cause)
     {
         string silentAddress = HuePairingService.Instance.PairedBridge?.InternalIpAddress ?? "";
@@ -271,8 +233,7 @@ public sealed partial class AmbientPage
         }
         catch (Exception ex)
         {
-            // The service has already logged why the search failed.
-            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ExceptionTypeName.Of(ex), ex.Message);
             SetHuePairStatus(Loc.Format("AmbientHue_ListGroups_NotFound_Format", silentAddress));
             return;
         }
@@ -285,15 +246,13 @@ public sealed partial class AmbientPage
         }
         catch (Exception ex)
         {
-            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ExceptionTypeName.Of(ex), ex.Message);
             SetHuePairStatus(Loc.Get("AmbientHue_ListGroups_Failed"));
         }
     }
 
     private async Task LoadHueGroupsAsync()
     {
-        // Entertainment areas only: Ambient streams to one, and an ordinary
-        // room or zone would only lead to a start that fails.
         _hueGroups = HueGroupSelection.EntertainmentAreas(await HuePairingService.Instance
             .ListGroupsAsync()
             .ConfigureAwait(true));
@@ -309,8 +268,6 @@ public sealed partial class AmbientPage
             });
         }
 
-        // The suppression holds through the preselection: it shows the stored
-        // choice, it is not a new one to save.
         HueGroupComboBox.IsEnabled = _hueGroups.Count > 0;
         if (_hueGroups.Count > 0)
         {
@@ -328,9 +285,6 @@ public sealed partial class AmbientPage
         _hueGroupComboSuppress = false;
     }
 
-    // The page opens with the area it keeps: the list is read once, quietly,
-    // so the picker is not empty until Load areas is pressed. A failure is
-    // said in the status line like a pressed Load areas would.
     private async Task LoadStoredHueGroupAsync()
     {
         if (HueGroupComboBox.Items.Count > 0 || !HuePairingService.Instance.IsPaired) return;
@@ -342,7 +296,7 @@ public sealed partial class AmbientPage
         }
         catch (Exception ex)
         {
-            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ex.GetType().Name, ex.Message);
+            DeckleAmbientSource.Log.AmbientPageListGroupsFailed(ExceptionTypeName.Of(ex), ex.Message);
             SetHuePairStatus(Loc.Get("AmbientHue_ListGroups_Failed"));
         }
     }
@@ -352,19 +306,12 @@ public sealed partial class AmbientPage
         if (_hueGroupComboSuppress) return;
         if (HueGroupComboBox.SelectedItem is not ComboBoxItem { Tag: HueGroup group }) return;
 
-        // Persist the chosen group so AmbientEngine.StartAsync finds it
-        // on the next pipeline start. The save's Changed event is also what
-        // makes LightZonesCard resolve the new group's lights.
         AmbientSettingsService.Instance.Current.HueLastGroupId = group.Id;
         AmbientSettingsService.Instance.Save();
     }
 
     private async void OnHueForgetClick(object sender, RoutedEventArgs e)
     {
-        // Clearing the pairing goes through the shared destructive-confirm gate
-        // (Close is the default button; the verb must be reached on purpose).
-        // The AmbientHue_ForgetDialog_* wording is mirrored in Deckle.App; the
-        // service owns the Cancel verb.
         bool confirmed = await ConfirmationService.RequestAsync(
             this.XamlRoot,
             new ConfirmationRequest(
@@ -375,8 +322,6 @@ public sealed partial class AmbientPage
         if (!confirmed) return;
 
         HuePairingService.Instance.Forget();
-        // SyncHueBridgeUi fires via BridgeChanged event ; we just clear
-        // any transient pair status text so the row reads clean.
         SetHuePairStatus("");
         HueBridgeIpTextBox.Text = "";
     }

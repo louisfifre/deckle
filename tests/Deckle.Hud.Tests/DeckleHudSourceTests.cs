@@ -6,8 +6,6 @@ using Xunit;
 
 namespace Deckle.Hud.Tests;
 
-// The admission reader is process-wide static state: the collection keeps
-// these tests from racing on it.
 [Collection(HudObservabilityCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class DeckleHudSourceTests : IDisposable
@@ -62,9 +60,6 @@ public sealed class DeckleHudSourceTests : IDisposable
         Assert.Equal(3, ev.Payload?[2]);
     }
 
-    // Regression: HUD detail used the bare listener level, which the
-    // always-on log listener satisfies, so per-show and per-frame detail
-    // reached the log whatever the Windowing verbosity said.
     [Fact]
     public void HudDetailIsRejectedWhileWindowingDetailIsOff()
     {
@@ -97,7 +92,22 @@ public sealed class DeckleHudSourceTests : IDisposable
         Assert.Equal("The parameter is incorrect.", ev.Payload?[2]);
     }
 
-    // The event is written by default, without the detailed logs.
+    [Fact]
+    public void SurfaceCoveredRepairedNamesTheWindowAboveWithoutDetailedLogs()
+    {
+        OperationalLogAdmission.Configure(static _ => false);
+        using var listener = new TestEventListener("Deckle-Hud");
+
+        DeckleHudSource.Log.SurfaceCoveredRepaired("hud", "DeckleFolders", "InputSiteWindowClass");
+
+        var ev = Assert.Single(listener.Events);
+        Assert.Equal(DeckleHudSource.EvtSurfaceCoveredRepaired, ev.EventId);
+        Assert.Equal(EventLevel.Warning, ev.Level);
+        Assert.Equal("hud", ev.Payload?[0]);
+        Assert.Equal("DeckleFolders", ev.Payload?[1]);
+        Assert.Equal("InputSiteWindowClass", ev.Payload?[2]);
+    }
+
     [Fact]
     public void HudFirstFramePresentedIsWrittenWithoutDetailedLogs()
     {
@@ -113,7 +123,6 @@ public sealed class DeckleHudSourceTests : IDisposable
         Assert.Equal(42, ev.Payload?[1]);
     }
 
-    // One event per armed state change, however many frames follow.
     [Fact]
     public void FirstFrameProbeWritesOncePerArm()
     {
@@ -149,5 +158,32 @@ public sealed class DeckleHudSourceTests : IDisposable
 
         var ev = Assert.Single(listener.Events);
         Assert.Equal("Transcribing", ev.Payload?[0]);
+    }
+
+    [Fact]
+    public void SurfaceSnapshotsAreWindowingDetail()
+    {
+        using var listener = new TestEventListener("Deckle-Hud");
+
+        DeckleHudSource.Log.SurfaceTheme("hud", "System", "Dark", "Default", "Dark", "Dark", false, "#C5FFFFFF", "#FFFFFFFF");
+        DeckleHudSource.Log.SurfacePlacement("hud", 0, 0, 1920, 1080, 0, 0, 1920, 1032, 824, 858, 1096, 936,
+            "Bottom", 0, 1032, 1920, 1080, false, "explorer", "CabinetWClass", "None", 0, 0, 960, 1032, true);
+        OperationalLogAdmission.Configure(static _ => false);
+        DeckleHudSource.Log.SurfaceTheme("hud", "System", "Dark", "Default", "Dark", "Dark", false, "", "");
+
+        Assert.Collection(listener.Events,
+            theme =>
+            {
+                Assert.Equal(DeckleHudSource.EvtSurfaceTheme, theme.EventId);
+                Assert.Equal(EventLevel.Verbose, theme.Level);
+                Assert.Equal("#C5FFFFFF", theme.Payload?[7]);
+            },
+            placement =>
+            {
+                Assert.Equal(DeckleHudSource.EvtSurfacePlacement, placement.EventId);
+                Assert.True(placement.HasKeyword(Keywords.Windowing));
+                Assert.Equal("Bottom", placement.Payload?[13]);
+                Assert.Equal(true, placement.Payload?[26]);
+            });
     }
 }

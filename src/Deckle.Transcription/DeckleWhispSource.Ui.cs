@@ -5,12 +5,6 @@ namespace Deckle.Transcription;
 
 public sealed partial class DeckleWhispSource
 {
-    // ── UserFeedback ────────────────────────────────────────────────────
-    //
-    // Canonical channel for user notifications (HUD Replacement / Overlay).
-    // Severity 0/1/2 = Info/Warning/Error, role 0/1 = Replacement/Overlay.
-    // Filtered by HudFeedbackSink.
-
     [Event(EvtUserFeedbackEmitted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Push,
@@ -19,8 +13,6 @@ public sealed partial class DeckleWhispSource
     {
         if (IsEnabled()) WriteEvent(EvtUserFeedbackEmitted, severity, title, body, role);
     }
-
-    // ── Llm-side observation from TranscriptionEngine ─────────────────────────
 
     [Event(EvtManualProfileNotFound,
            Level = EventLevel.Warning,
@@ -39,8 +31,6 @@ public sealed partial class DeckleWhispSource
     {
         if (IsEnabled()) WriteEvent(EvtManualProfileNotFoundDetail, profile_name);
     }
-
-    // ── Dispose ─────────────────────────────────────────────────────────
 
     [Event(EvtDisposeStart,
            Level = EventLevel.Verbose,
@@ -78,8 +68,6 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtDisposeWorkerJoined, join_ms);
     }
 
-    // The three lines of a quit that waits for the work in flight. work_id is
-    // the one of the App's ShutdownRequested, so the file pairs them.
     [Event(EvtShutdownDrainStarted,
            Level = EventLevel.Informational,
            Keywords = (EventKeywords)Keywords.Lifecycle,
@@ -191,13 +179,10 @@ public sealed partial class DeckleWhispSource
         if (IsEnabled()) WriteEvent(EvtPageResetAll);
     }
 
-    // The settings store's anomaly callbacks (TranscriptionSettingsService):
-    // every module provider carries this pair, same shape, so the store stays
-    // provider-agnostic.
     [Event(EvtSettingsLoadWarning,
            Level = EventLevel.Warning,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The transcription settings store worked around a problem\ndetail={0}")]
+           Message = "The transcription settings store worked around a problem\nmessage={0}")]
     public void SettingsLoadWarning(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadWarning, message);
@@ -206,14 +191,12 @@ public sealed partial class DeckleWhispSource
     [Event(EvtSettingsLoadError,
            Level = EventLevel.Error,
            Keywords = (EventKeywords)Keywords.Lifecycle,
-           Message = "The transcription settings could not be saved or applied\ndetail={0}")]
+           Message = "The transcription settings could not be saved or applied\nmessage={0}")]
     public void SettingsLoadError(string message)
     {
         if (IsEnabled()) WriteEvent(EvtSettingsLoadError, message);
     }
 
-    // Verbose detail behind PageInitFailed / PageLoadedFailed: a stack trace is
-    // multi-line, which a milestone message must not be.
     [Event(EvtPageStackTrace,
            Level = EventLevel.Verbose,
            Keywords = (EventKeywords)Keywords.Lifecycle,

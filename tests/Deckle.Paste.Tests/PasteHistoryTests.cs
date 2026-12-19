@@ -2,8 +2,6 @@ using Xunit;
 
 namespace Deckle.Paste.Tests;
 
-// The window's list of what was pasted since it opened: newest first, one row
-// per saved file, a problem row that carries its reason, emptied on close.
 [Trait("Category", "unit")]
 public sealed class PasteHistoryTests
 {

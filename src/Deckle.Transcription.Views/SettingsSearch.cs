@@ -34,11 +34,13 @@ namespace Deckle.Transcription.Views;
 // the XAML so a hit can scroll to it.
 public static class SettingsSearch
 {
-    // The module's General page, the Dictation node's first: the streaming
-    // switch, the overlay and the recording length ("While you speak"), then
-    // engine and models folder. The segmentation cards (the cut curve and the
-    // silence and noise filtering fold) are in no list: they show in developer
-    // mode only, so a search never offers them.
+    // The module's General page, the Dictation node's first: the two cut
+    // lengths (Segmentation), the streaming switch, the overlay and the
+    // recording length ("While you speak"), then the encoder precision, the
+    // models folder, the speech model folder, its model files and the GPU
+    // switch (Model), then the dictation recordings (Recordings). The silence and noise filtering
+    // fold is in no list: it shows in developer mode only, so a search never
+    // offers it.
     public static IReadOnlyList<SettingSearchEntry> Entries { get; } =
     [
         // "Transcribe as you speak" — the streaming switch. The words of the
@@ -48,6 +50,18 @@ public static class SettingsSearch
         {
             LabelKey = "TranscriptionStreamingEnabledCard",
             Keywords = ["transcription", "streaming", "realtime", "live", "segmenter", "utterance"],
+        },
+
+        new SettingSearchEntry
+        {
+            LabelKey = "TranscriptionCutSilenceCard",
+            Keywords = ["silence", "pause", "cut", "send", "delay", "utterance", "segmenter"],
+        },
+
+        new SettingSearchEntry
+        {
+            LabelKey = "TranscriptionParagraphPauseCard",
+            Keywords = ["paragraph", "pause", "line break", "new line", "silence"],
         },
 
         // "Show the overlay while recording" — the overlay group (fade / position
@@ -67,13 +81,10 @@ public static class SettingsSearch
             Keywords = ["recording", "duration", "length", "limit", "minutes", "cap", "stop", "cut off", "time"],
         },
 
-        // "Speech engine" — the engine fold (the Parakeet model folder, the state
-        // of its files and the encoder precision ride under it).
         new SettingSearchEntry
         {
-            LabelKey = "TranscriptionSpeechEngineFold",
-            Keywords = ["parakeet", "engine", "nvidia", "model", "folder",
-                        "encoder", "precision", "fp16", "fp32"],
+            LabelKey = "TranscriptionParakeetEncoderCard",
+            Keywords = ["encoder", "precision", "fp16", "fp32", "memory"],
         },
 
         // GPU acceleration (composed toggle).
@@ -89,16 +100,35 @@ public static class SettingsSearch
             LabelKey = "TranscriptionModelsDirCard",
             Keywords = ["directory", "path", "storage"],
         },
+
+        new SettingSearchEntry
+        {
+            LabelKey = "TranscriptionParakeetFolderCard",
+            Keywords = ["parakeet", "speech model", "folder", "directory", "path"],
+        },
+
+        new SettingSearchEntry
+        {
+            LabelKey = "TranscriptionParakeetFilesCard",
+            Keywords = ["parakeet", "speech model", "files", "missing", "vocab"],
+        },
+
+        new SettingSearchEntry
+        {
+            LabelKey = "GeneralCorpusExpander",
+            Keywords = ["corpus", "dataset", "recording", "training", "audio", "dictation", "transcription"],
+        },
     ];
 
-    // The Lexicon page: the person's words and the switch of the boost.
+    // The words section of the Lexicon page: the person's words and the switch
+    // of the boost. Registered under that page with this module's assembly.
     public static IReadOnlyList<SettingSearchEntry> LexiconEntries { get; } =
     [
         new SettingSearchEntry
         {
             LabelKey = "LexiconAddCard",
             Keywords = ["vocabulary", "words", "names", "proper nouns", "dictionary",
-                        "capital", "case", "hotwords"],
+                        "capital", "case", "hotwords", "heard", "forms", "replace"],
         },
         new SettingSearchEntry
         {
@@ -107,16 +137,4 @@ public static class SettingsSearch
         },
     ];
 
-    // The dictation corpus, composed in the Corpus section of Settings >
-    // Diagnostics (TranscriptionTelemetryViewModel); registered under that page with
-    // this module's assembly, where its words live. The WAV opt-in and its
-    // content radio ride under it as composed children.
-    public static IReadOnlyList<SettingSearchEntry> TelemetryEntries { get; } =
-    [
-        new SettingSearchEntry
-        {
-            LabelKey = "GeneralCorpusExpander",
-            Keywords = ["corpus", "dataset", "recording", "training", "audio", "dictation", "transcription"],
-        },
-    ];
 }

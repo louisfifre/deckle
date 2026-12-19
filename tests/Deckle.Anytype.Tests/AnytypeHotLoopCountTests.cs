@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Deckle.Anytype.Tests;
 
-// The health probe is the loop the stall watch reads: its count has to exist
-// even when no listener asks for the event.
-// The class joins a serialized collection: the events it emits belong to the
-// process-wide Deckle-Anytype provider, which listeners of parallel tests hear.
 [Collection(AnytypeHotLoopCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class AnytypeHotLoopCountTests

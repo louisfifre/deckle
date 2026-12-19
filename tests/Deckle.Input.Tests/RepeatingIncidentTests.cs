@@ -18,9 +18,6 @@ public sealed class RepeatingIncidentTests
         Assert.True(incident.Record(2));
         Assert.True(incident.IsOpen);
 
-        // Further occurrences join the open incident instead of opening another,
-        // and the incident counts the whole streak: the occurrences that opened
-        // it, the single one after, and the burst.
         Assert.False(incident.Record(3));
         Assert.False(incident.Record(4, occurrences: burst));
         Assert.Equal(threshold + 1 + burst, incident.Occurrences);
@@ -36,7 +33,6 @@ public sealed class RepeatingIncidentTests
         Assert.False(incident.Clear(2, out int total));
         Assert.Equal(0, total);
 
-        // The streak restarted, so two more occurrences do not reach three.
         Assert.False(incident.Record(3));
         Assert.False(incident.Record(4));
         Assert.False(incident.IsOpen);

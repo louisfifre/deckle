@@ -4,11 +4,6 @@ using Xunit;
 
 namespace Deckle.Folders.Tests;
 
-// The real launcher on paths the test makes sure are gone. An item that
-// exists would open an application or a File Explorer window on the machine
-// running the tests, so that path is left to the self-check's eyes and to the
-// person: what can be checked here is that a missing item opens nothing,
-// says so, and logs it without its name or its path.
 [Collection(FoldersProviderCollection.Name)]
 [Trait("Category", "observability")]
 public sealed class ShellFileLauncherTests

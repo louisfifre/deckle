@@ -41,7 +41,7 @@ public sealed partial class TranscriptionPage : Page
         }
         catch (Exception ex)
         {
-            DeckleWhispSource.Log.PageInitFailed(ex.GetType().Name, ex.Message);
+            DeckleWhispSource.Log.PageInitFailed(ExceptionTypeName.Of(ex), ex.Message);
             DeckleWhispSource.Log.PageStackTrace(ex.StackTrace ?? "(no stack)");
             throw;
         }
@@ -80,7 +80,7 @@ public sealed partial class TranscriptionPage : Page
             }
             catch (Exception ex)
             {
-                DeckleWhispSource.Log.PageLoadedFailed(ex.GetType().Name, ex.Message);
+                DeckleWhispSource.Log.PageLoadedFailed(ExceptionTypeName.Of(ex), ex.Message);
                 DeckleWhispSource.Log.PageStackTrace(ex.StackTrace ?? "(no stack)");
             }
         };
@@ -102,32 +102,40 @@ public sealed partial class TranscriptionPage : Page
     // off is the person's choice, not a value, so neither the reset nor its gate
     // reads it.
     private readonly List<SettingsComposer> _composers = new();
-    // The Segmentation section's composers: counted by Reset all and its gate
-    // only while the section is shown (developer mode on at navigation).
-    private readonly List<SettingsComposer> _segmentationComposers = new();
+    // The silence and noise filtering fold's composers: counted by Reset all and
+    // its gate only while the fold is shown (developer mode on at navigation).
+    private readonly List<SettingsComposer> _silenceGuardComposers = new();
     private SettingsComposer? _switchComposer;
+    private SettingsComposer? _cutComposer;
     private SettingsComposer? _overlayComposer;
     private SettingsComposer? _recordingLimitComposer;
-    private bool _segmentationShown;
+    private bool _silenceGuardsShown;
 
     private void ComposeSettings()
     {
         _switchComposer = new SettingsComposer(StreamingSwitchHost, ViewModel);
         _switchComposer.Compose(ViewModel.StreamingSwitch);
 
+        _cutComposer = ComposeRegion(CutHost, ViewModel.CutSettings);
+        FrameCutCards();
         _overlayComposer = ComposeRegion(BehaviourHost, ViewModel.BehaviourSettings);
         _recordingLimitComposer = ComposeRegion(RecordingLimitHost, ViewModel.RecordingLimitSettings);
 
-        ComposeRegion(SpeechEngineHost, ViewModel.SpeechEngineSettings);
+        ComposeRegion(EncoderPrecisionHost, ViewModel.EncoderPrecisionSettings);
         ComposeRegion(ModelsDirectoryHost, ViewModel.ModelsDirectorySettingsManifest);
+        ComposeRegion(ParakeetFolderHost, ViewModel.ParakeetFolderSettings);
         ComposeRegion(UseGpuHost, ViewModel.UseGpuSettingsManifest);
 
-        ComposeRegion(SegmentationHost, ViewModel.SegmentationSettings, _segmentationComposers);
-        ComposeRegion(SilenceGuardsHost, ViewModel.SilenceGuardSettings, _segmentationComposers);
-        // The lexicon manifest composes on LexiconPage, this module's other
-        // page; the dataset consents compose on the Diagnostics page
-        // (TranscriptionTelemetryViewModel).
+        ComposeRegion(SilenceGuardsHost, ViewModel.SilenceGuardSettings, _silenceGuardComposers);
+
+        _recordingsComposer = new SettingsComposer(RecordingsHost, RecordingsModel);
+        _recordingsComposer.DirtyChanged += (_, _) => GateResetAll();
+        _recordingsComposer.Compose(RecordingsModel.Settings);
+        _composers.Add(_recordingsComposer);
     }
+
+    private TranscriptionTelemetryViewModel RecordingsModel { get; } = new();
+    private SettingsComposer? _recordingsComposer;
 
     private SettingsComposer ComposeRegion(
         Panel host,
@@ -142,11 +150,25 @@ public sealed partial class TranscriptionPage : Page
         return composer;
     }
 
+    // The cut lengths sit inside the panel's frame, so their cards give up their own.
+    private void FrameCutCards()
+    {
+        foreach (UIElement child in CutHost.Children)
+        {
+            if (child is not CommunityToolkit.WinUI.Controls.SettingsCard card) continue;
+            card.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            card.BorderThickness = new Thickness(0);
+        }
+    }
+
     // The composers Reset all covers right now: the page's own, plus the
-    // Segmentation section's while it is shown. Hidden values are neither reset
-    // nor counted by the gate.
+    // filtering fold's while it is shown. Hidden values are neither reset nor
+    // counted by the gate.
     private IEnumerable<SettingsComposer> ResettableComposers() =>
-        _segmentationShown ? _composers.Concat(_segmentationComposers) : _composers;
+        _silenceGuardsShown ? _composers.Concat(_silenceGuardComposers) : _composers;
+
+    private IEnumerable<SettingsComposer> SegmentationComposers() =>
+        _silenceGuardsShown ? _silenceGuardComposers.Append(_cutComposer!) : [_cutComposer!];
 
     // The page-level "Reset all" is active-when-dirty: enabled only while some
     // value on the page differs from its default. Re-gated off every composer's
@@ -155,9 +177,12 @@ public sealed partial class TranscriptionPage : Page
     private void GateResetAll()
     {
         Header.IsResetAllEnabled = ResettableComposers().Any(c => c.IsDirty());
-        // The section's own wheel follows its two composed regions, not the switch.
+        // Each section's own wheel follows its composed regions, not the switch.
+        SegmentationSection.IsResetEnabled = _cutComposer is not null && SegmentationComposers().Any(c => c.IsDirty());
         WhileYouSpeakSection.IsResetEnabled =
-            (_overlayComposer?.IsDirty() ?? false) || (_recordingLimitComposer?.IsDirty() ?? false);
+            (_overlayComposer?.IsDirty() ?? false)
+            || (_recordingLimitComposer?.IsDirty() ?? false);
+        RecordingsSection.IsResetEnabled = _recordingsComposer?.IsDirty() ?? false;
     }
 
     // NavigationCacheMode.Required reuses the page instance. On every navigation
@@ -167,17 +192,18 @@ public sealed partial class TranscriptionPage : Page
         base.OnNavigatedTo(e);
         _initializing = true;
         ViewModel.Load();
+        RecordingsModel.Load();
         _startupUseGpu = ViewModel.UseGpu;
         _startupParakeetFolder = ViewModel.ParakeetModelDirectory;
         _startupParakeetEncoder = ViewModel.ParakeetEncoder;
         _initializing = false;
         UpdateRestartState();
 
-        // The Segmentation section follows developer mode, read here at each
-        // navigation: a person who turns it on in General finds the section on
+        // The filtering fold follows developer mode, read here at each
+        // navigation: a person who turns it on in General finds the fold on
         // coming back to this page.
-        _segmentationShown = SettingsService.Instance.Current.Developer.DeveloperMode;
-        SegmentationSection.Visibility = _segmentationShown ? Visibility.Visible : Visibility.Collapsed;
+        _silenceGuardsShown = SettingsService.Instance.Current.Developer.DeveloperMode;
+        SilenceGuardsHost.Visibility = _silenceGuardsShown ? Visibility.Visible : Visibility.Collapsed;
         GateResetAll();
 
         // Speech isn't provisioned until the model is on disk. When it isn't,
@@ -239,14 +265,31 @@ public sealed partial class TranscriptionPage : Page
 
     // ── Reset handlers ──────────────────────────────────────────────────────
 
-    // The section's reset covers the overlay and the recording length, never the
-    // streaming switch.
+    // The section's reset covers the cut lengths, and the filtering fold while
+    // it is shown.
+    private void ResetSegmentation_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (SettingsComposer composer in SegmentationComposers().ToList()) composer.ResetAll();
+        DeckleSettingsUxSource.Log.SectionReset();
+        DeckleSettingsUxSource.Log.SectionResetDetail("Segmentation");
+    }
+
+    // The section's reset covers the overlay and the recording length, never
+    // the streaming switch.
     private void ResetWhileYouSpeak_Click(object sender, RoutedEventArgs e)
     {
         _overlayComposer?.ResetAll();
         _recordingLimitComposer?.ResetAll();
         DeckleSettingsUxSource.Log.SectionReset();
         DeckleSettingsUxSource.Log.SectionResetDetail("While you speak");
+    }
+
+    private void ResetRecordings_Click(object sender, RoutedEventArgs e)
+    {
+        _recordingsComposer?.ResetAll();
+        RecordingsModel.TurnOff();
+        DeckleSettingsUxSource.Log.SectionReset();
+        DeckleSettingsUxSource.Log.SectionResetDetail("Recordings");
     }
 
     // ── Restart state — highlight + footer ─────────────────────────────────
@@ -302,10 +345,11 @@ public sealed partial class TranscriptionPage : Page
         // Resets exactly the cards this page shows: every card is composed, so
         // each composer drives its cards to their POCO-sourced defaults. The
         // lexicon values live in the same TranscriptionSettings but belong to
-        // their own page, so they stay; so does the streaming switch, and the
-        // Segmentation values while the section is hidden. The overlay card
+        // the Lexicon page, so they stay; so does the streaming switch, and the
+        // filtering values while the fold is hidden. The overlay card
         // lives in AppSettings and the recording length in the capture settings.
         foreach (SettingsComposer composer in ResettableComposers().ToList()) composer.ResetAll();
+        RecordingsModel.TurnOff();
         UpdateRestartState();
     }
 }

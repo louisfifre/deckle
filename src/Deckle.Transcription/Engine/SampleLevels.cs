@@ -1,7 +1,5 @@
 namespace Deckle.Transcription;
 
-// RMS and peak of a float PCM buffer in dBFS, for the log. -120 stands for
-// silence or an empty buffer, the floor the heartbeat uses too.
 internal static class SampleLevels
 {
     internal const double SilenceDbfs = -120.0;

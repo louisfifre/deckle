@@ -5,10 +5,6 @@ using Deckle.Llm.Rewrite;
 
 namespace Deckle.App;
 
-// The Transcribe and rewrite window, opened from the tray. The App hands it
-// the shared transcription engine (null while speech is not set up), one
-// rewrite service built from the live provider list, and the way to the
-// Rewriting page of Settings.
 public partial class App
 {
     private TranscribeRewriteWindow? _transcribeRewriteWindow;
@@ -20,8 +16,6 @@ public partial class App
         DeckleAppSource.Log.WindowOpened("transcribe-rewrite");
     }
 
-    // The window created and wired, not shown: the self-check shows it without
-    // activating it (SelfCheck/OffscreenWindow.cs).
     private TranscribeRewriteWindow EnsureTranscribeRewriteWindow()
     {
         if (_transcribeRewriteWindow is null)

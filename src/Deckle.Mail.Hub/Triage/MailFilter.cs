@@ -1,9 +1,5 @@
 namespace Deckle.Mail.Hub;
 
-// What a page keeps of Triage: everything (Triage itself), one mailbox (its
-// Inbox, or the single item of a mailbox without aliases), or one alias.
-// Inbox stands for the whole mailbox, its aliases included: it is the page of
-// the mailbox, not of its main address alone (spec, Navigation).
 public sealed record MailFilter(string? MailboxId = null, string? AliasId = null)
 {
     public static MailFilter All { get; } = new();

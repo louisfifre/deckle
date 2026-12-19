@@ -6,14 +6,6 @@
     xmlns:llm="using:Deckle.Llm.Rewrite.Views"
     xmlns:catalog="using:Deckle.Catalog">
 
-    <!-- The dictation steps (specs/dictation/deckle-dictation.md): the
-         switch alone, then, while it is on, "Rewrite while I speak" (on
-         streaming transcription only), the timeline, one card per step and
-         "Add a step". No fold: the timeline and the steps show whatever
-         "Rewrite while I speak" says, since the steps also rewrite at Stop
-         (Louis, 2026-12-09). No caption and no step description: the section
-         carries as few words as it can. The reset is a command (the steps
-         back to one), not a dirty-tracked value, so the wheel stays enabled. -->
     <catalog:SettingsSection x:Uid="LlmDictationBlock"
                              Tag="LlmDictationSection"
                              HasReset="True"
@@ -26,30 +18,46 @@
                               Toggled="EnableToggle_Toggled" />
             </controls:SettingsCard>
 
-            <StackPanel x:Name="StepsPanel"
-                        Spacing="{StaticResource SettingsCardSpacing}"
-                        Visibility="Collapsed">
-                <controls:SettingsCard x:Name="WhileSpeakingCard"
-                                       x:Uid="LlmDictationWhileSpeakingCard"
-                                       Tag="LlmDictationWhileSpeakingCard">
-                    <ToggleSwitch x:Name="WhileSpeakingToggle"
-                                  Toggled="WhileSpeakingToggle_Toggled" />
-                </controls:SettingsCard>
-                <controls:SettingsCard x:Name="TimelineRow"
-                                       ContentAlignment="Vertical"
-                                       HorizontalContentAlignment="Stretch">
-                    <llm:RewriteStepTimeline x:Name="Timeline"
-                                             HorizontalAlignment="Stretch" />
-                </controls:SettingsCard>
-                <StackPanel x:Name="StepRows"
-                            Spacing="{StaticResource SettingsCardSpacing}" />
-                <controls:SettingsCard x:Name="AddStepRow"
-                                       ContentAlignment="Left">
-                    <Button x:Name="AddStepButton"
-                            x:Uid="LlmAddStepButton"
-                            Click="AddStep_Click" />
-                </controls:SettingsCard>
-            </StackPanel>
+            <Border x:Name="StepsPanel"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{ThemeResource ControlCornerRadius}"
+                    Visibility="Collapsed">
+                <StackPanel>
+                    <controls:SettingsCard x:Name="WhileSpeakingCard"
+                                           x:Uid="LlmDictationWhileSpeakingCard"
+                                           Tag="LlmDictationWhileSpeakingCard"
+                                           Background="Transparent"
+                                           BorderThickness="0">
+                        <ToggleSwitch x:Name="WhileSpeakingToggle"
+                                      Toggled="WhileSpeakingToggle_Toggled" />
+                    </controls:SettingsCard>
+                    <controls:SettingsCard ContentAlignment="Vertical"
+                                           HorizontalContentAlignment="Stretch"
+                                           Background="Transparent"
+                                           BorderThickness="0">
+                        <StackPanel Spacing="12">
+                            <llm:RewriteStepTimeline x:Name="Timeline"
+                                                     HorizontalAlignment="Stretch" />
+                            <Grid x:Name="StepRows"
+                                  ColumnSpacing="12"
+                                  RowSpacing="{StaticResource SettingsCardSpacing}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="120" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                            </Grid>
+                            <Button x:Name="AddStepButton"
+                                    x:Uid="LlmAddStepButton"
+                                    Click="AddStep_Click" />
+                        </StackPanel>
+                    </controls:SettingsCard>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </catalog:SettingsSection>
 </UserControl>

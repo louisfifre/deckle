@@ -2,10 +2,6 @@ using Deckle.Anytype;
 
 namespace Deckle.Anytype.Mcp;
 
-// A surface is the unit the resident host mounts for one authenticated client.
-// The host owns transport and identity; the surface opens a fresh tool graph for
-// every stateless request and owns its model-facing descriptor. Domain adapters
-// can declare surfaces from their own assemblies without being referenced here.
 public sealed record McpSurface(
     string Id,
     Func<AnytypeApiClient, McpSurfaceBinding> Open);
@@ -19,25 +15,25 @@ public sealed record McpSurfaceDescriptor(string Name, string Title, string Inst
     public static readonly McpSurfaceDescriptor ProjectManagement = new(
         "deckle-anytype",
         "Deckle Anytype",
-        "Anytype project-management space for Deckle. Shared model: Epic, then "
-        + "Project, then Task. Deckle is the permanent Epic. A Project is a durable "
+        "Anytype project-management space for Deckle. Shared model: Projet, then "
+        + "Sujet, then Task (type keys epic, project, task; tool names and arguments keep these keys). Deckle is the permanent Projet. A Sujet is a durable "
         + "subject of the work, such as transcription, the design system or "
         + "observability, never a module, a deliverable nor a stage: its name does "
-        + "not change with the work, and the work is added to it as tasks. A project "
+        + "not change with the work, and the work is added to it as tasks. A Sujet "
         + "has no done checkbox; it is closed by archiving it, finished or abandoned "
         + "alike, and archive refuses while one of its tasks is open. A Task is one "
         + "executable unit that moves its subject forward, about an hour of work; "
         + "the built-in done checkbox is the completion signal of a task, which is "
         + "ticked when finished and archived without the tick when abandoned. New "
-        + "work joins the project of its subject, dormant ones included, and a "
-        + "project is created only for a subject the space does not hold yet. "
+        + "work joins the Sujet of its subject, dormant ones included, and a "
+        + "Sujet is created only for a subject the space does not hold yet. "
         + "Subtasks are inline '- [ ]' checklist items "
-        + "in the task body, not separate objects. État is kept on projects only and "
-        + "changed by the person or on their request; epics and tasks carry a hidden "
+        + "in the task body, not separate objects. État is kept on Sujets only and "
+        + "changed by the person or on their request; Projets and tasks carry a hidden "
         + "one that is never written. "
         + "Work on a task follows one ritual. Place yourself first: search, or a "
-        + "typed read given words (project_overview of a project, task_properties "
-        + "of a task). See the project's tasks, read the task, then call "
+        + "typed read given words (project_overview of a Sujet, task_properties "
+        + "of a task). See the Sujet's tasks, read the task, then call "
         + "open_report with the task id. If the work deserves a task and none "
         + "exists, create it first. A report always belongs to a task and is "
         + "opened as soon as work on a task starts: no report without a task. "
@@ -53,13 +49,13 @@ public sealed record McpSurfaceDescriptor(string Name, string Title, string Inst
         + "single match wins, else the candidates are listed. So a typed read given "
         + "words finds the object and reads it in one call; search is only for when "
         + "the type is not known. When the work belongs to "
-        + "a task of this space, open the first answer by placing it in its project, "
+        + "a task of this space, open the first answer by placing it in its Sujet, "
         + "so the person sees at once whether the session aims at the right one. "
-        + "Shared vocabulary — project états: "
+        + "Shared vocabulary — Sujet états: "
         + "ready (Prêt), doing (En cours), paused (En pause), dormant (Dormant); "
         + "priority 0-5, 5 highest; content is French. Fill properties at "
-        + "creation: on a project, état, priority and a broad done_definition "
-        + "(the subject is finished when…); on a task, type, project, a fine "
+        + "creation: on a Sujet, état, priority and a broad done_definition "
+        + "(the subject is finished when…); on a task, type, Sujet, a fine "
         + "done_definition (what lets it be ticked), time_estimated and, once it "
         + "is placed on a day, due_date. A task's real time is computed from its "
         + "reports by close_report, never typed. Documents and contacts are linked "

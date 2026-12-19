@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Deckle.Lighting.Ambient.Tests;
 
-// The push heartbeat is a summary the always-on log keeps: log.jsonl admits a
-// Verbose event only through its tag, so a heartbeat that loses the tag drops
-// out of the file without any other test noticing.
 [Trait("Category", "observability")]
 public sealed class SummaryTagTests
 {
