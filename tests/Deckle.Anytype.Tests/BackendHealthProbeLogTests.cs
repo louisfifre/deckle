@@ -45,8 +45,6 @@ public sealed class BackendHealthProbeLogTests
         Assert.Equal(3, listener.Events.Count(e => e.EventId == DeckleAnytypeSource.EvtBackendHealthProbed));
     }
 
-    // A loopback listener that answers every request with Status and closes
-    // the connection, standing in for the backend's REST listener.
     private sealed class LoopbackBackend : IDisposable
     {
         private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
