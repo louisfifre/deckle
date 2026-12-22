@@ -150,14 +150,15 @@ public sealed partial class TranscriptionPage : Page
         return composer;
     }
 
-    // The cut lengths sit inside the panel's frame, so their cards give up their own.
+    // The cut lengths sit inside the panel's frame, so their cards keep only the line above them.
     private void FrameCutCards()
     {
         foreach (UIElement child in CutHost.Children)
         {
             if (child is not CommunityToolkit.WinUI.Controls.SettingsCard card) continue;
             card.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-            card.BorderThickness = new Thickness(0);
+            card.BorderThickness = new Thickness(0, 1, 0, 0);
+            card.CornerRadius = new CornerRadius(0);
         }
     }
 

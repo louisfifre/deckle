@@ -557,7 +557,7 @@
 
   <!-- ─── TranscriptionPage — Streaming pipeline ─────────────────────────────
        The streaming switch, then the two cut lengths (TranscriptionViewModel
-       .CutSettings) and the words of the timeline under them (CutTimeline). -->
+       .CutSettings) and the words of the timeline above them (CutTimeline). -->
   <data name="TranscriptionStreamingEnabledCard.Header" xml:space="preserve">
     <value>Transcribe as you speak</value>
   </data>
@@ -573,10 +573,10 @@
   <data name="TranscriptionParagraphPauseCard.Header" xml:space="preserve">
     <value>Start a paragraph after a pause of</value>
   </data>
-  <data name="TranscriptionCutTimelineTextSent.Text" xml:space="preserve">
+  <data name="TranscriptionCutTimeline_TextSent" xml:space="preserve">
     <value>Text sent</value>
   </data>
-  <data name="TranscriptionCutTimelineNewParagraph.Text" xml:space="preserve">
+  <data name="TranscriptionCutTimeline_NewParagraph" xml:space="preserve">
     <value>New paragraph</value>
   </data>
   <!-- {0} a number of seconds, written on a silence of the timeline. -->
