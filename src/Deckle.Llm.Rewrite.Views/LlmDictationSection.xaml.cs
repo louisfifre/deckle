@@ -4,6 +4,7 @@ using System.Linq;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Deckle.Catalog;
 using Deckle.Localization;
 
 namespace Deckle.Llm.Rewrite.Views;
@@ -13,6 +14,8 @@ public sealed partial class LlmDictationSection : UserControl
     private const string Module = "Deckle.Llm.Rewrite.Views";
 
     private const int SecondStepChars = 2000;
+
+    private const double StepRowMinHeight = 64;
 
     private bool _loading;
 
@@ -102,7 +105,7 @@ public sealed partial class LlmDictationSection : UserControl
         List<RewriteStep> steps = Dictation.Steps;
         for (int i = 0; i < steps.Count; i++)
         {
-            StepRows.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            StepRows.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto, MinHeight = StepRowMinHeight });
             AddStepRow(i);
         }
 
@@ -113,7 +116,7 @@ public sealed partial class LlmDictationSection : UserControl
     private void ApplyState()
     {
         StepsPanel.Visibility = Dictation.Enabled ? Visibility.Visible : Visibility.Collapsed;
-        WhileSpeakingCard.Visibility = TranscriptionStreams ? Visibility.Visible : Visibility.Collapsed;
+        WhileSpeakingCard.Visibility = Dictation.Enabled && TranscriptionStreams ? Visibility.Visible : Visibility.Collapsed;
         Visibility blocks = RewritesWhileSpeaking ? Visibility.Visible : Visibility.Collapsed;
         foreach (FrameworkElement field in _blockFields) field.Visibility = blocks;
         AddStepButton.IsEnabled = NextStep() is not null;
@@ -202,6 +205,11 @@ public sealed partial class LlmDictationSection : UserControl
             LlmSettingsService.Instance.Save();
             RebuildSteps();
         };
+        var divider = ThemedElement.Create<Border>("BorderBrush", "CardStrokeColorDefaultBrush");
+        divider.BorderThickness = new Thickness(0, 1, 0, 0);
+        divider.Margin = new Thickness(-StepRows.Padding.Left, 0, -StepRows.Padding.Right, 0);
+        Grid.SetColumnSpan(divider, StepRows.ColumnDefinitions.Count);
+        Place(divider, 0);
         profileCombo.HorizontalAlignment = HorizontalAlignment.Stretch;
         Place(profileCombo, 0);
         Place(length, 1);

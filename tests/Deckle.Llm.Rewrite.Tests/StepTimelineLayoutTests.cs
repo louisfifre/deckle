@@ -28,71 +28,58 @@ public sealed class StepTimelineLayoutTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void BothModesHaveOneRowPerStepAndTheSameScale(bool whileSpeaking)
+    public void BothModesShowEveryStepAtItsLength(bool whileSpeaking)
     {
         StepTimelineLayout layout = StepTimelineLayout.For(Example(whileSpeaking), Name, transcriptionStreams: true);
 
-        Assert.Equal(["Affinage", "Lissage", "Arrangement"], layout.Rows.Select(row => row.Name));
-        Assert.Equal(20000, layout.AxisChars);
-        Assert.Equal([0, 10000, 20000], layout.Ticks);
+        Assert.Equal(
+            [("Affinage", 1000, 4000), ("Lissage", 4000, 12000), ("Arrangement", 12000, layout.LengthChars)],
+            layout.Steps.Select(step => (step.Name, step.FromChars, step.ToChars)));
+        Assert.True(layout.LengthChars > 12000);
         Assert.Equal(whileSpeaking, layout.WhileSpeaking);
     }
 
     [Fact]
-    public void OffEachRowShowsTheRangeItsStepTakes()
+    public void OffEachStepIsOneSpan()
     {
         StepTimelineLayout layout = StepTimelineLayout.For(Example(false), Name, transcriptionStreams: true);
 
-        Assert.Equal(
-            [[new TimelineSpan(1000, 4000, false)], [new TimelineSpan(4000, 12000, false)], [new TimelineSpan(12000, 20000, false)]],
-            layout.Rows.Select(row => row.Spans.ToArray()));
+        Assert.All(layout.Steps, step =>
+            Assert.Equal([new TimelineSpan(step.FromChars, step.ToChars)], step.Spans));
     }
 
     [Fact]
-    public void OnEachRowShowsItsBlocksAndTheOnesBeforeItsLengthArePale()
+    public void OnEachStepIsCutAtTheMultiplesOfItsBlock()
     {
         StepTimelineLayout layout = StepTimelineLayout.For(Example(true), Name, transcriptionStreams: true);
 
         Assert.Equal(
-            [
-                new TimelineSpan(0, 2000, true), new TimelineSpan(2000, 4000, true),
-                new TimelineSpan(4000, 6000, false), new TimelineSpan(6000, 8000, false),
-                new TimelineSpan(8000, 10000, false), new TimelineSpan(10000, 12000, false),
-            ],
-            layout.Rows[1].Spans);
+            [new(1000, 1200), new(1200, 1800), new(1800, 2400), new(2400, 3000), new(3000, 3600), new(3600, 4000)],
+            layout.Steps[0].Spans);
         Assert.Equal(
-            [new TimelineSpan(0, 6000, true), new TimelineSpan(6000, 12000, true),
-             new TimelineSpan(12000, 18000, false), new TimelineSpan(18000, 20000, false)],
-            layout.Rows[2].Spans);
-        Assert.Equal(new TimelineSpan(0, 600, true), layout.Rows[0].Spans[0]);
-        Assert.Equal(new TimelineSpan(3600, 4000, false), layout.Rows[0].Spans[^1]);
+            [new(4000, 6000), new(6000, 8000), new(8000, 10000), new(10000, 12000)],
+            layout.Steps[1].Spans);
     }
 
     [Fact]
-    public void SwitchingTheModeMovesNoLength()
-    {
-        var off = StepTimelineLayout.For(Example(false), Name, transcriptionStreams: true);
-        var on = StepTimelineLayout.For(Example(true), Name, transcriptionStreams: true);
-
-        Assert.Equal(off.Rows.Select(row => (row.FromChars, row.ToChars)), on.Rows.Select(row => (row.FromChars, row.ToChars)));
-    }
-
-    [Fact]
-    public void AFirstStepFromZeroRunsFromTheBeginning()
-    {
-        StepTimelineLayout layout = StepTimelineLayout.For(Example(true, firstFrom: 0), Name, transcriptionStreams: true);
-
-        Assert.Equal(0, layout.Rows[0].FromChars);
-        Assert.DoesNotContain(layout.Rows[0].Spans, span => span.Pale);
-    }
-
-    [Fact]
-    public void WithoutStreamingTranscriptionEveryRowShowsItsRange()
+    public void WithoutStreamingTranscriptionEachStepIsOneSpan()
     {
         StepTimelineLayout layout = StepTimelineLayout.For(Example(true), Name, transcriptionStreams: false);
 
         Assert.False(layout.WhileSpeaking);
-        Assert.All(layout.Rows, row => Assert.Single(row.Spans));
+        Assert.All(layout.Steps, step => Assert.Single(step.Spans));
+    }
+
+    [Fact]
+    public void ALoneStepFromZeroFillsTheTimeline()
+    {
+        DictationRewriteSettings dictation = Example(false, firstFrom: 0);
+        dictation.Steps.RemoveRange(1, 2);
+
+        StepTimelineLayout layout = StepTimelineLayout.For(dictation, Name, transcriptionStreams: true);
+
+        Assert.True(layout.LengthChars > 0);
+        Assert.Equal([new TimelineSpan(0, layout.LengthChars)], layout.Steps[0].Spans);
     }
 
     [Fact]
@@ -103,9 +90,10 @@ public sealed class StepTimelineLayoutTests
 
         StepTimelineLayout layout = StepTimelineLayout.For(dictation, Name, transcriptionStreams: true);
 
-        Assert.Equal("gone", layout.Rows[2].Name);
+        Assert.Equal("gone", layout.Steps[2].Name);
     }
 }
+
 [Trait("Category", "unit")]
 public sealed class RemoveProfileFromStepsTests
 {

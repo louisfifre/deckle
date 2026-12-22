@@ -18,6 +18,14 @@
                               Toggled="EnableToggle_Toggled" />
             </controls:SettingsCard>
 
+            <controls:SettingsCard x:Name="WhileSpeakingCard"
+                                   x:Uid="LlmDictationWhileSpeakingCard"
+                                   Tag="LlmDictationWhileSpeakingCard"
+                                   Visibility="Collapsed">
+                <ToggleSwitch x:Name="WhileSpeakingToggle"
+                              Toggled="WhileSpeakingToggle_Toggled" />
+            </controls:SettingsCard>
+
             <Border x:Name="StepsPanel"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -25,37 +33,26 @@
                     CornerRadius="{ThemeResource ControlCornerRadius}"
                     Visibility="Collapsed">
                 <StackPanel>
-                    <controls:SettingsCard x:Name="WhileSpeakingCard"
-                                           x:Uid="LlmDictationWhileSpeakingCard"
-                                           Tag="LlmDictationWhileSpeakingCard"
-                                           Background="Transparent"
-                                           BorderThickness="0">
-                        <ToggleSwitch x:Name="WhileSpeakingToggle"
-                                      Toggled="WhileSpeakingToggle_Toggled" />
-                    </controls:SettingsCard>
-                    <controls:SettingsCard ContentAlignment="Vertical"
-                                           HorizontalContentAlignment="Stretch"
-                                           Background="Transparent"
-                                           BorderThickness="0">
-                        <StackPanel Spacing="12">
-                            <llm:RewriteStepTimeline x:Name="Timeline"
-                                                     HorizontalAlignment="Stretch" />
-                            <Grid x:Name="StepRows"
-                                  ColumnSpacing="12"
-                                  RowSpacing="{StaticResource SettingsCardSpacing}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="120" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                            </Grid>
-                            <Button x:Name="AddStepButton"
-                                    x:Uid="LlmAddStepButton"
-                                    Click="AddStep_Click" />
-                        </StackPanel>
-                    </controls:SettingsCard>
+                    <llm:RewriteStepTimeline x:Name="Timeline"
+                                             Margin="16,16,16,12" />
+                    <Grid x:Name="StepRows"
+                          Padding="16,0"
+                          ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                    </Grid>
+                    <Border Padding="16,12"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="0,1,0,0">
+                        <Button x:Name="AddStepButton"
+                                x:Uid="LlmAddStepButton"
+                                Click="AddStep_Click" />
+                    </Border>
                 </StackPanel>
             </Border>
         </StackPanel>

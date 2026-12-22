@@ -60,13 +60,9 @@
                                 BorderThickness="1"
                                 CornerRadius="{ThemeResource ControlCornerRadius}">
                             <StackPanel>
-                                <controls:SettingsCard ContentAlignment="Vertical"
-                                                       HorizontalContentAlignment="Stretch"
-                                                       Background="Transparent"
-                                                       BorderThickness="0">
-                                    <local:CutTimeline CutSilenceMs="{x:Bind ViewModel.CutSilenceMs, Mode=OneWay}"
-                                                       ParagraphPauseMs="{x:Bind ViewModel.ParagraphPauseMs, Mode=OneWay}" />
-                                </controls:SettingsCard>
+                                <local:CutTimeline Margin="16,16,16,12"
+                                                   CutSilenceMs="{x:Bind ViewModel.CutSilenceMs, Mode=OneWay}"
+                                                   ParagraphPauseMs="{x:Bind ViewModel.ParagraphPauseMs, Mode=OneWay}" />
                                 <StackPanel x:Name="CutHost" />
                             </StackPanel>
                         </Border>

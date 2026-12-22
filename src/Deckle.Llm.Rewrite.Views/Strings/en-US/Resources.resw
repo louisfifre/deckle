@@ -380,8 +380,11 @@
   <data name="LlmDictationWhileSpeakingCard.Header" xml:space="preserve">
     <value>Rewrite while I speak</value>
   </data>
-  <data name="LlmTimeline_Caption" xml:space="preserve">
-    <value>Pale blocks: when a step takes over, it first rewrites what you already said.</value>
+  <data name="LlmTimeline_CaptionOnStop" xml:space="preserve">
+    <value>When you stop, the last step reached rewrites the whole dictation.</value>
+  </data>
+  <data name="LlmTimeline_CaptionWhileSpeaking" xml:space="preserve">
+    <value>Each block is rewritten as you speak. When a step takes over, it first rewrites what you already said.</value>
   </data>
   <data name="LlmTimeline_Length_Format" xml:space="preserve">
     <value>{0} ≈ {1} min</value>
@@ -390,9 +393,6 @@
   <data name="LlmTimeline_LengthUnderMinute_Format" xml:space="preserve">
     <value>{0} &lt; 1 min</value>
     <comment>{0} a length in characters, shorter than a minute of speech.</comment>
-  </data>
-  <data name="LlmTimeline_Name" xml:space="preserve">
-    <value>Rewriting steps</value>
   </data>
   <data name="LlmStep_From" xml:space="preserve">
     <value>From</value>
@@ -407,13 +407,13 @@
   <data name="LlmStep_BlockName" xml:space="preserve">
     <value>Block size in characters</value>
   </data>
-  <data name="LlmTimeline_RowRange_Format" xml:space="preserve">
+  <data name="LlmTimeline_StepRange_Format" xml:space="preserve">
     <value>{0}: from {1} to {2} characters</value>
     <comment>{0} a profile name, {1} and {2} lengths in characters.</comment>
   </data>
-  <data name="LlmTimeline_RowBlocks_Format" xml:space="preserve">
-    <value>{0}: blocks of {1} characters, up to {2}</value>
-    <comment>{0} a profile name, {1} a block size and {2} a length, in characters.</comment>
+  <data name="LlmTimeline_StepBlocks_Format" xml:space="preserve">
+    <value>{0}: from {1} to {2} characters, in blocks of {3}</value>
+    <comment>{0} a profile name, {1} and {2} lengths and {3} a block size, in characters.</comment>
   </data>
   <data name="LlmStep_LengthName" xml:space="preserve">
     <value>Length in characters</value>
