@@ -32,13 +32,16 @@ public sealed class DispatchEventListener : EventListener
 
     public DispatchEventListener()
     {
+        EventSource[] early;
         lock (_earlySources)
         {
             _ready = true;
-            foreach (var src in _earlySources)
-                EnableEvents(src, EventLevel.LogAlways, EventKeywords.All);
+            early = _earlySources.ToArray();
             _earlySources.Clear();
         }
+        // EnableEvents takes the runtime's listener lock, which OnEventSourceCreated already holds when it asks for _earlySources
+        foreach (var src in early)
+            EnableEvents(src, EventLevel.LogAlways, EventKeywords.All);
     }
 
     public void AddSink(ILogSink sink, bool replayBoot = false)

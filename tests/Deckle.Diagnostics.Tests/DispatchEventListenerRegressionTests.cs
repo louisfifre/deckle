@@ -131,4 +131,29 @@ public sealed class DispatchEventListenerRegressionTests
         Assert.Equal(@"Access to the path '%USERPROFILE%\Documents\take.wav' is denied.", entry.Payload["ex_message"]);
         Assert.DoesNotContain(profile, entry.FormattedMessage, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void Listeners_and_providers_created_at_the_same_time_never_wait_on_each_other()
+    {
+        using var existing = new EventSource("Deckle-DispatchConstructionExisting");
+        using var start = new Barrier(2);
+
+        var listeners = new Thread(() =>
+        {
+            start.SignalAndWait();
+            for (int i = 0; i < 2000; i++) new DispatchEventListener().Dispose();
+        }) { IsBackground = true };
+        var providers = new Thread(() =>
+        {
+            start.SignalAndWait();
+            for (int i = 0; i < 2000; i++) new EventSource($"Deckle-DispatchConstruction{i}").Dispose();
+        }) { IsBackground = true };
+
+        listeners.Start();
+        providers.Start();
+
+        // A deadlock here holds the runtime's process-wide listener lock, so every other test would hang after a plain failure
+        if (!listeners.Join(TimeSpan.FromSeconds(60)) || !providers.Join(TimeSpan.FromSeconds(60)))
+            Environment.FailFast("DispatchEventListener deadlocked with a provider created during its construction");
+    }
 }
